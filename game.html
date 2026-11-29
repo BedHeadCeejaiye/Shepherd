@@ -257,23 +257,11 @@
     gap: 10px;
     overflow: hidden;
   }
-  #codex-main-column {
-    flex-grow: 1;
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    padding-right: 4px;
-  }
-  #codex-main-column::-webkit-scrollbar {
-    width: 6px;
-  }
-  #codex-main-column::-webkit-scrollbar-thumb {
-    background: #5c4033;
-    border-radius: 3px;
-  }
   #codex-content {
+    flex-grow: 1;
     font-size: 12px;
     color: #bc6c25;
+    overflow-y: auto;
     line-height: 1.6;
     white-space: pre-wrap;
     padding-right: 5px;
@@ -281,41 +269,12 @@
   #codex-overlay.amber-tinted #codex-content {
     color: #d99b38;
   }
-
-  /* Recorded Whispers List inside Codex (hidden until first whisper) */
-  #codex-whispers-section {
-    margin-top: 8px;
-    padding-top: 8px;
-    border-top: 1px dashed #3e2b22;
-    display: none;
-    flex-direction: column;
-    gap: 6px;
+  #codex-content::-webkit-scrollbar {
+    width: 6px;
   }
-  #codex-overlay.amber-tinted #codex-whispers-section {
-    border-top-color: #6e501c;
-  }
-  .codex-section-label {
-    font-size: 11px;
-    font-weight: bold;
-    color: #e6b86a;
-    letter-spacing: 0.6px;
-  }
-  .whisper-card {
-    background: rgba(10, 8, 6, 0.72);
-    border: 1px solid #4a3525;
-    border-left: 3px solid #b8862d;
+  #codex-content::-webkit-scrollbar-thumb {
+    background: #5c4033;
     border-radius: 3px;
-    padding: 6px 8px;
-  }
-  #codex-overlay.amber-tinted .whisper-card {
-    border-color: #6e501c;
-    border-left-color: #ffd700;
-  }
-  .whisper-encoded {
-    font-size: 11px;
-    color: #f3c677;
-    word-break: break-word;
-    line-height: 1.4;
   }
 
   /* Easter egg slot strip on the right margin of the parchment */
@@ -469,13 +428,7 @@
         <span style="cursor: pointer; color: #dda15e;" onclick="toggleCodex()">[CLOSE]</span>
       </div>
       <div id="codex-body">
-        <div id="codex-main-column">
-          <div id="codex-content">Unraveling the parchment...</div>
-          <div id="codex-whispers-section">
-            <div class="codex-section-label" id="codex-whispers-heading">[ RECORDED WHISPERS ]</div>
-            <div id="codex-whispers-list"></div>
-          </div>
-        </div>
+        <div id="codex-content">Unraveling the parchment...</div>
         <div id="codex-margin"></div>
       </div>
       <div id="codex-footer">Press [C] or click [CLOSE] to return to the path.</div>
@@ -515,9 +468,6 @@ const riddleAnswerInput = document.getElementById("riddle-answer-input");
 
 const codexOverlay = document.getElementById("codex-overlay");
 const codexContent = document.getElementById("codex-content");
-const codexWhispersSection = document.getElementById("codex-whispers-section");
-const codexWhispersHeading = document.getElementById("codex-whispers-heading");
-const codexWhispersList = document.getElementById("codex-whispers-list");
 const codexMargin = document.getElementById("codex-margin");
 
 const consoleOverlay = document.getElementById("console-overlay");
@@ -711,30 +661,6 @@ function hasUnwoundWiseTreeAnswer() {
     }
   }
   return false;
-}
-
-function renderRecordedWhispersUI() {
-  codexWhispersList.innerHTML = "";
-
-  if (recordedWhispers.size === 0) {
-    codexWhispersSection.style.display = "none";
-    return;
-  }
-
-  codexWhispersSection.style.display = "flex";
-  codexWhispersHeading.innerText = `[ RECORDED WHISPERS (${recordedWhispers.size}) ]`;
-
-  recordedWhispers.forEach((line) => {
-    const card = document.createElement("div");
-    card.className = "whisper-card";
-
-    const encSpan = document.createElement("div");
-    encSpan.className = "whisper-encoded";
-    encSpan.innerText = line;
-
-    card.appendChild(encSpan);
-    codexWhispersList.appendChild(card);
-  });
 }
 
 // ==================== CODEX EASTER EGG SLOTS ====================
@@ -1600,14 +1526,13 @@ const pitSigilLore = [
 ];
 
 // Mixed Numbers + Letters (A1Z26 + Caesar Shift +3)
-// Watcher's whispers carry [+2] to combine with the Wise Tree's 5 roots (5 - 2 = 3 backward shift).
 const watcherProximityWhispers = [
-  "[+2] 02-24-X  04-21-H  17-18-W  W-11-H  09-12-21-22-W",
-  "[+2] 12-W  W-24-21-17-22  04-10-04-12-17",
-  "[+2] 07-18  17-18-W  26-08-04-21  W-11-H  21-12-17-10-22",
-  "[+2] 12  22-08-H  W-11-H  22-19-04-21-14",
-  "[+2] 07-18  17-18-W  05-08-06-18-16-H  16-H",
-  "[+2] W-11-H  07-18-18-21  12-22  04  26-04-25-18-24-W",
+  "02-24-X  04-21-H  17-18-W  W-11-H  09-12-21-22-W",
+  "12-W  W-24-21-17-22  04-10-04-12-17",
+  "07-18  17-18-W  26-08-04-21  W-11-H  21-12-17-10-22",
+  "12  22-08-H  W-11-H  22-19-04-21-14",
+  "07-18  17-18-W  05-08-06-18-16-H  16-H",
+  "W-11-H  07-18-18-21  12-22  04  26-04-25-18-24-W",
   "05-21-H-04-N  W-11-H  26-K-H-08-O",
   "05-21-H-04-N  W-11-H  26-K-H-08-O"
 ];
@@ -1779,13 +1704,17 @@ function buildCodexManuscript() {
     } else {
       manuscript += "  * [ Unanswered... ] *\n";
     }
-    if (recordedWhispers.size > 0) {
-      manuscript += "\n";
-    }
+    manuscript += "\n";
+  }
+
+  if (recordedWhispers.size > 0) {
+    manuscript += "[ RECORDED WHISPERS ]\n";
+    recordedWhispers.forEach((line) => {
+      manuscript += "  " + line + "\n";
+    });
   }
 
   codexContent.innerText = manuscript;
-  renderRecordedWhispersUI();
 }
 
 function toggleCodex() {
@@ -2774,7 +2703,7 @@ function update(dt) {
   if (isUpsideDown && Math.random() < (emptySheol ? 0.035 : 0.05)) {
     const texts = emptySheol
       ? ["0x7FFF", "THRONE_EMPTY", "01..26", "SHEOL", "05-21-H-04-N  W-11-H  26-K-H-08-O"]
-      : ["0x7FFF", "ABANDON", "01..26", "[+2] 02-24-X", "SHEOL"];
+      : ["0x7FFF", "ABANDON", "01..26", "02-24-X", "SHEOL"];
     subliminalGlyphs.push({
       text: texts[Math.floor(Math.random() * texts.length)],
       x: Math.random() * (canvas.width - 140),
