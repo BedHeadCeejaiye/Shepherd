@@ -261,11 +261,17 @@
     flex-grow: 1;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  #codex-main-column::-webkit-scrollbar {
+    width: 6px;
+  }
+  #codex-main-column::-webkit-scrollbar-thumb {
+    background: #5c4033;
+    border-radius: 3px;
   }
   #codex-content {
-    flex-grow: 1;
-    overflow-y: auto;
     font-size: 12px;
     color: #bc6c25;
     line-height: 1.6;
@@ -275,51 +281,49 @@
   #codex-overlay.amber-tinted #codex-content {
     color: #d99b38;
   }
-  #codex-content::-webkit-scrollbar {
-    width: 6px;
-  }
-  #codex-content::-webkit-scrollbar-thumb {
-    background: #5c4033;
-    border-radius: 3px;
-  }
-  /* Cipher Decoder Bar inside Codex */
-  #codex-cipher-bar {
-    display: none;
-    align-items: center;
-    gap: 6px;
-    margin-top: 6px;
-    padding-top: 6px;
+
+  /* Recorded Whispers List inside Codex */
+  #codex-whispers-section {
+    margin-top: 8px;
+    padding-top: 8px;
     border-top: 1px dashed #3e2b22;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  #codex-overlay.amber-tinted #codex-whispers-section {
+    border-top-color: #6e501c;
+  }
+  .codex-section-label {
     font-size: 11px;
+    font-weight: bold;
+    color: #e6b86a;
+    letter-spacing: 0.6px;
   }
-  #codex-cipher-input {
-    flex-grow: 1;
-    background: rgba(10, 8, 6, 0.85);
-    border: 1px solid #5c4033;
-    color: #f0c45a;
-    font-family: 'Courier New', Courier, monospace;
+  .whisper-card {
+    background: rgba(10, 8, 6, 0.72);
+    border: 1px solid #4a3525;
+    border-left: 3px solid #b8862d;
+    border-radius: 3px;
+    padding: 6px 8px;
+  }
+  #codex-overlay.amber-tinted .whisper-card {
+    border-color: #6e501c;
+    border-left-color: #ffd700;
+  }
+  .whisper-encoded {
     font-size: 11px;
-    padding: 3px 6px;
-    outline: none;
-    text-transform: uppercase;
+    color: #f3c677;
+    word-break: break-word;
+    line-height: 1.4;
   }
-  #codex-cipher-input::placeholder {
-    color: #6e5548;
-    text-transform: none;
+  .whisper-empty {
+    font-size: 11px;
+    font-style: italic;
+    color: #8d6e63;
+    padding: 4px 2px;
   }
-  #codex-cipher-btn {
-    background: #2b2019;
-    border: 1px solid #8c6623;
-    color: #d4a373;
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 10px;
-    padding: 3px 8px;
-    cursor: pointer;
-  }
-  #codex-cipher-btn:hover {
-    background: #3d2e24;
-    color: #ffd700;
-  }
+
   /* Easter egg slot strip on the right margin of the parchment */
   #codex-margin {
     width: 56px;
@@ -473,9 +477,9 @@
       <div id="codex-body">
         <div id="codex-main-column">
           <div id="codex-content">Unraveling the parchment...</div>
-          <div id="codex-cipher-bar">
-            <input type="text" id="codex-cipher-input" placeholder="Speak the plain tongue of a recorded whisper..." autocomplete="off" spellcheck="false" />
-            <button id="codex-cipher-btn" type="button" onclick="submitCipherTranslation()">UNWIND</button>
+          <div id="codex-whispers-section">
+            <div class="codex-section-label" id="codex-whispers-heading">[ RECORDED WHISPERS ]</div>
+            <div id="codex-whispers-list"></div>
           </div>
         </div>
         <div id="codex-margin"></div>
@@ -517,9 +521,9 @@ const riddleAnswerInput = document.getElementById("riddle-answer-input");
 
 const codexOverlay = document.getElementById("codex-overlay");
 const codexContent = document.getElementById("codex-content");
+const codexWhispersHeading = document.getElementById("codex-whispers-heading");
+const codexWhispersList = document.getElementById("codex-whispers-list");
 const codexMargin = document.getElementById("codex-margin");
-const codexCipherBar = document.getElementById("codex-cipher-bar");
-const codexCipherInput = document.getElementById("codex-cipher-input");
 
 const consoleOverlay = document.getElementById("console-overlay");
 const consoleLog = document.getElementById("console-log");
@@ -714,44 +718,30 @@ function hasUnwoundWiseTreeAnswer() {
   return false;
 }
 
-function submitCipherTranslation() {
-  const rawInput = codexCipherInput.value;
-  const normalized = normalizePhrase(rawInput);
-  if (!normalized || recordedWhispers.size === 0) return;
+function renderRecordedWhispersUI() {
+  codexWhispersHeading.innerText = `[ RECORDED WHISPERS (${recordedWhispers.size}) ]`;
+  codexWhispersList.innerHTML = "";
 
-  let matched = false;
-  for (const encodedLine of recordedWhispers) {
-    const decoded = normalizePhrase(decodeMixedWatcherWhisper(encodedLine));
-    if (decoded === normalized) {
-      matched = true;
-      break;
-    }
+  if (recordedWhispers.size === 0) {
+    const emptyEl = document.createElement("div");
+    emptyEl.className = "whisper-empty";
+    emptyEl.innerText = "No whispers caught in the dark yet.";
+    codexWhispersList.appendChild(emptyEl);
+    return;
   }
 
-  if (matched) {
-    codexCipherInput.value = "";
-    cipherUnwound = true;
-    playDoorStepSound();
-    buildCodexManuscript();
-    renderCodexMargin();
-  } else {
-    codexCipherInput.style.borderColor = "#ff1744";
-    setTimeout(() => {
-      codexCipherInput.style.borderColor = "#5c4033";
-    }, 450);
-  }
+  recordedWhispers.forEach((line) => {
+    const card = document.createElement("div");
+    card.className = "whisper-card";
+
+    const encSpan = document.createElement("div");
+    encSpan.className = "whisper-encoded";
+    encSpan.innerText = line;
+
+    card.appendChild(encSpan);
+    codexWhispersList.appendChild(card);
+  });
 }
-
-codexCipherInput.addEventListener("keydown", (e) => {
-  e.stopPropagation();
-  if (e.key === "Enter") {
-    e.preventDefault();
-    submitCipherTranslation();
-  } else if (e.key === "Escape") {
-    e.preventDefault();
-    toggleCodex();
-  }
-});
 
 // ==================== CODEX EASTER EGG SLOTS ====================
 function drawMarginBadgeIcon(bctx, key) {
@@ -1091,7 +1081,7 @@ function updateAmbientSoundscape(proximity, isAbyss, isPit) {
     brookGain.gain.setTargetAtTime(loopFate.brokeLoop ? 0.045 : 0.08 * (1 - rot * 0.35), now, 0.4);
     if (brookFilter) {
       brookFilter.frequency.setTargetAtTime(420 + rot * 950, now, 0.4);
-      brookFilter.Q.setValueAtTime(0.7 + rot * 3.5, now, 0.4);
+      brookFilter.Q.setTargetAtTime(0.7 + rot * 3.5, now, 0.4);
     }
     abyssDroneGain.gain.setTargetAtTime(loopFate.brokeLoop ? 0.0 : rot * 0.22, now, 0.4);
     abyssOsc1.type = "triangle";
@@ -1798,32 +1788,8 @@ function buildCodexManuscript() {
     manuscript += "\n";
   }
 
-  manuscript += "[ RECORDED WHISPERS ]\n";
-  if (cipherUnwound || badges.cipherDecoded) {
-    manuscript += "  'Unwound from the dark:'\n";
-  } else {
-    manuscript += "  'Scraps caught where the Watcher breathed closest:'\n";
-  }
-  if (recordedWhispers.size > 0) {
-    recordedWhispers.forEach((line) => {
-      if (cipherUnwound || badges.cipherDecoded) {
-        manuscript += "  * \"" + line + "\"  -->  \"" + decodeMixedWatcherWhisper(line) + "\"\n";
-      } else {
-        manuscript += "  * \"" + line + "\"\n";
-      }
-    });
-  } else {
-    manuscript += "  * [ No whispers caught in the dark yet... ]\n";
-  }
-  manuscript += "\n";
-
   codexContent.innerText = manuscript;
-
-  if (recordedWhispers.size > 0 && !cipherUnwound && !badges.cipherDecoded) {
-    codexCipherBar.style.display = "flex";
-  } else {
-    codexCipherBar.style.display = "none";
-  }
+  renderRecordedWhispersUI();
 }
 
 function toggleCodex() {
@@ -1881,7 +1847,7 @@ function processCommand(cmd) {
       " - trueabyss: Triggers the Bottomless Pit (or Empty Sheol if Crown is worn)\n" +
       " - flee: Triggers the Watcher Chase Phase (if Crown is not yet worn)\n" +
       " - unlockall: Unlocks the 3 base seals, restores The Watcher & spawns Crimson Fruit\n" +
-      " - unlockwhispers [decoded]: Adds all abyssal whispers to the Codex [C]\n" +
+      " - unlockwhispers: Adds all abyssal whispers to the Codex [C]\n" +
       " - unlockseals [sheol|pit]: Unlocks all excavated seals in the Codex [C]\n" +
       " - godmode: Toggles invulnerability against The Watcher\n" +
       " - speed <val>: Sets player speed (default: 360)\n" +
@@ -1995,16 +1961,10 @@ function processCommand(cmd) {
     for (const line of watcherProximityWhispers) {
       recordedWhispers.add(line);
     }
-    if (parts[1] === "decoded" || parts[1] === "unwind") {
-      cipherUnwound = true;
-    }
     if (codexOpen) {
       buildCodexManuscript();
     }
-    logToConsole(
-      `[SYS]: Added all ${recordedWhispers.size} whispers to the Codex [C]` +
-      (cipherUnwound ? " (cipher unwound)." : " (add 'decoded' to unwind cipher).")
-    );
+    logToConsole(`[SYS]: Added all ${recordedWhispers.size} whispers to the Codex [C].`);
   } else if (baseCmd === "unlockseals" || baseCmd === "allseals") {
     markCheatUsed();
     const target = parts[1];
@@ -2109,7 +2069,7 @@ window.addEventListener("keydown", (e) => {
     return;
   }
 
-  if (e.key.toLowerCase() === "c" && !consoleOpen && !riddleModalOpen && document.activeElement !== codexCipherInput) {
+  if (e.key.toLowerCase() === "c" && !consoleOpen && !riddleModalOpen) {
     e.preventDefault();
     toggleCodex();
     return;
