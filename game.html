@@ -723,7 +723,7 @@ function submitCipherTranslation() {
     cipherUnwound = true;
     playDoorStepSound();
     if (wiseTreeRiddleHeard && hasUnwoundWiseTreeAnswer()) {
-      setLore("The words unwind in your hands. Return to the tree in the upper grove and speak what you found.");
+      setLore("The words unwind in your hands. Return to the top-left tree in the grove and speak what you found.");
     }
     buildCodexManuscript();
     renderCodexMargin();
@@ -1526,8 +1526,16 @@ function checkForbiddenFruitSpawn() {
   }
 }
 
+// Top-left tree { x: 60, y: 50, width: 45, height: 45, style: "round" } is the Wise Tree
+const wiseTree = {
+  x: 60,
+  y: 50,
+  width: 45,
+  height: 45,
+  style: "round"
+};
+
 const forestTrees = [
-  { x: 60, y: 50, width: 45, height: 45, style: "round" },
   { x: 180, y: 40, width: 45, height: 45, style: "boxy" },
   { x: 310, y: 70, width: 45, height: 45, style: "round" },
   { x: 440, y: 45, width: 45, height: 45, style: "boxy" },
@@ -1538,15 +1546,6 @@ const forestTrees = [
   { x: 330, y: 300, width: 45, height: 45, style: "round" },
   { x: 450, y: 280, width: 45, height: 45, style: "boxy" }
 ];
-
-// The Wise Tree in the upper grove (riddle-keeper, matches other trees, away from spawn)
-const wiseTree = {
-  x: 245,
-  y: 80,
-  width: 45,
-  height: 45,
-  style: "round"
-};
 
 // The Eastern Anomaly Tree (leads to Sheol)
 const anomaly = {
@@ -1784,7 +1783,7 @@ function buildCodexManuscript() {
       manuscript += "  --- ANSWERED IN PLAIN TONGUE: \"THE SHEPHERD SLEEPS\" ---\n";
       manuscript += "  'Long ago, the one who planted the pasture laid down the staff and never returned. Without a hand to guide it, the grove kept repeating its first morning, and the Watcher kept guarding a flock that no longer needed a fence.'\n";
     } else if (hasUnwoundWiseTreeAnswer()) {
-      manuscript += "  * [ The unwound truth rests in your hands. Return to the tree in the upper grove... ] *\n";
+      manuscript += "  * [ The unwound truth rests in your hands. Return to the top-left tree in the grove... ] *\n";
     } else {
       manuscript += "  * [ The answer is whispered in the dark below, shifted two steps out of reach... ] *\n";
     }
@@ -3196,11 +3195,12 @@ function draw() {
 
     drawDemonKingSideCallout();
 
+    drawTree(wiseTree.x, wiseTree.y, wiseTree.style, rot);
+
     for (const tree of forestTrees) {
       drawTree(tree.x, tree.y, tree.style, rot);
     }
 
-    drawTree(wiseTree.x, wiseTree.y, wiseTree.style, rot);
     drawTree(anomaly.x, anomaly.y, anomaly.style, Math.min(1, rot + 0.25));
 
   } else {
