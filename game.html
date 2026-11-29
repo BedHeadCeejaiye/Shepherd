@@ -1535,11 +1535,12 @@ const wiseTree = {
   style: "round"
 };
 
-// All 10 original forest trees; { x: 60, y: 50 } is omitted so wiseTree handles that spot cleanly
+// All 10 original forestTrees coordinates (excluding { x: 60, y: 50 } which is wiseTree)
 const forestTrees = [
   { x: 180, y: 40, width: 45, height: 45, style: "boxy" },
   { x: 310, y: 70, width: 45, height: 45, style: "round" },
   { x: 440, y: 45, width: 45, height: 45, style: "boxy" },
+  { x: 120, y: 160, width: 45, height: 45, style: "boxy" },
   { x: 250, y: 180, width: 45, height: 45, style: "round" },
   { x: 400, y: 150, width: 45, height: 45, style: "boxy" },
   { x: 70, y: 290, width: 45, height: 45, style: "round" },
@@ -2987,7 +2988,7 @@ function update(dt) {
           phantomItem.active = false;
           if (distToPhantom < 42) {
             shakeTime = 10;
-            setLore("A MIRAGE OF THE PIT. YOUR EYES DEIVE YOU.");
+            setLore("A MIRAGE OF THE PIT. YOUR EYES DECEIVE YOU.");
           }
         }
       }
