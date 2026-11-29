@@ -125,6 +125,15 @@
     line-height: 1.2;
   }
 
+  @keyframes whisperTremor {
+    0%   { transform: translate(0px, 0px); }
+    20%  { transform: translate(-1.2px, 0.8px); }
+    40%  { transform: translate(1.2px, -0.8px); }
+    60%  { transform: translate(-1px, -0.6px); }
+    80%  { transform: translate(1px, 0.7px); }
+    100% { transform: translate(0px, 0px); }
+  }
+
   #lore-box {
     width: 580px;
     min-height: 45px;
@@ -134,7 +143,10 @@
     border-left: 4px solid #558b2f;
     font-size: 14px;
     line-height: 1.4;
-    transition: all 0.3s ease;
+    transition: background 0.3s ease, border-left 0.3s ease, color 0.2s ease;
+  }
+  #lore-box.whisper-shaking {
+    animation: whisperTremor 0.28s infinite;
   }
 
   /* Pop-Out Riddle Answer Modal */
@@ -539,7 +551,7 @@ let demonKingAnnouncedThisRun = false;
 let stillSheepEyesGathered = 0;
 
 // Wise Tree & Two-Part Cipher Progression State
-// Clue 1 (A1Z26: 01..26 -> A..Z) is inscribed inside Sheol Seal II.
+// Clue 1 (A1Z26: 01..26 -> A..Z) is hinted inside Sheol Seal II.
 // Clue 2 (Two-Number Shift Key): Wise Tree mentions 5 roots on first touch; Watcher whispers carry [+2] (5 - 2 = 3).
 let wiseTreeTouches = 0;
 let wiseTreeRiddleHeard = false;
@@ -554,6 +566,10 @@ const WISE_TREE_ANSWER_PLAIN = "BREAK THE WHEEL";
 const WISE_TREE_ANSWER_ENCODED = "05-21-H-04-N  W-11-H  26-K-H-08-O";
 
 const DEMON_KING_LORE = "Oh, Faker maybe in trouble here! Death Mark... tries to clean it up for Ryu. Oh, look at the cleanse! Look at the moves! FAKER, WHAT WAS THAT?!";
+
+function setWhisperShake(active) {
+  loreBox.classList.toggle("whisper-shaking", Boolean(active));
+}
 
 function clearMovementKeys() {
   for (const k in keys) {
@@ -590,6 +606,7 @@ function submitRiddleAnswer() {
     recordedWhispers.add(WISE_TREE_ANSWER_ENCODED);
     playTrueEndingSound();
     unlockBadge("cipherDecoded");
+    setWhisperShake(false);
     loreBox.style.color = "#ffd700";
     loreBox.style.fontStyle = "normal";
     setLore("\"BREAK THE WHEEL... Yes. The Watcher saw you were not like the others—every hunt was its warning not to claim the crown that keeps the pasture turning.\"");
@@ -657,6 +674,7 @@ function evaluateCorruptedEdenDemonKing() {
   if (!demonKingAnnouncedThisRun) {
     demonKingAnnouncedThisRun = true;
     demonKingTriggerTimer = 2.4;
+    setWhisperShake(false);
     loreBox.style.color = "#ffd700";
     loreBox.style.fontStyle = "normal";
     setLore(DEMON_KING_LORE);
@@ -1505,6 +1523,7 @@ function checkForbiddenFruitSpawn() {
     evaluateCorruptedEdenDemonKing();
     if (demonKingTriggerTimer > 0) return;
 
+    setWhisperShake(false);
     if (loopFate.brokeLoop) {
       setLore("The rings are gone. The grove stands quiet—uncorrupted, unscripted, and still.");
     } else if (hasCrownEquipped()) {
@@ -1555,11 +1574,10 @@ const watcher = {
 };
 
 // Indices 0..5 = Sheol (6 seals); Indices 6..14 = Abaddon / Bottomless Pit (9 seals)
-// Seal II holds Clue 1 (A1Z26: 01..26 -> A..Z) to convert numbered tokens into letters.
 const abyssSealCodexEntries = [
   // Sheol (Seals 1-6)
   "  - Seal I [Genesis 3:24]: The expulsion protocol. The flaming sword that blocks the return path.",
-  "  - Seal II [Ezekiel 1:18]: Twenty-six stones line the rim—the first is 01 (A), the last is 26 (Z). Every eye counts what the tongue hides.",
+  "  - Seal II [Ezekiel 1:18]: Twenty-six stones sit along the rim—every count is a name waiting to be claimed.",
   "  - Seal III [Job 26:6]: Sheol uncovered. The realization that raw code has no flesh or artificial warmth.",
   "  - Seal IV [Revelation 9:11]: Abaddon's domain. The king of the pit who governs uncompiled errors.",
   "  - Seal V [Matthew 8:12]: Outer darkness. The penalty for stepping outside the bounds of the pastoral simulation.",
@@ -1578,7 +1596,7 @@ const abyssSealCodexEntries = [
 
 const sheolSigilLore = [
   "GENESIS 3:24 — 'He drove out the man; and placed at the east of the garden Cherubims, and a flaming sword...'",
-  "EZEKIEL 1:18 — 'Twenty-six stones line the rim: 01 is A, 26 is Z. Even the Watcher's dread is counted.'",
+  "EZEKIEL 1:18 — 'Twenty-six stones sit along the rim—every count is a name waiting to be claimed.'",
   "JOB 26:6 — 'Sheol is naked before Him, and Abaddon has no covering.'",
   "REVELATION 9:11 — 'They had as king over them the angel of the Abyss, whose name in Hebrew is Abaddon.'",
   "MATTHEW 8:12 — 'Thrown outside into the darkness, where there will be weeping and gnashing of teeth.'",
@@ -1605,7 +1623,7 @@ const watcherProximityWhispers = [
   "[+2] 07-18  17-18-W  26-08-04-21  W-11-H  21-12-17-10-22",
   "[+2] 12  22-08-H  W-11-H  22-19-04-21-14",
   "[+2] 07-18  17-18-W  05-08-06-18-16-H  16-H",
-  "[+2] W-11-H  07-18-18-21  12-22  04  26-04-28-18-24-W",
+  "[+2] W-11-H  07-18-18-21  12-22  04  26-04-25-18-24-W",
   "05-21-H-04-N  W-11-H  26-K-H-08-O",
   "05-21-H-04-N  W-11-H  26-K-H-08-O"
 ];
@@ -1663,6 +1681,7 @@ function scheduleCipherHint() {
 
   cipherHintTimeoutId = setTimeout(() => {
     if (!isUpsideDown || isEmptySheolActive() || gameOver) return;
+    setWhisperShake(false);
     loreBox.style.color = "#ffd6a5";
     loreBox.style.fontStyle = "italic";
     setLore(cipherHints[`stage${nextStage}`]);
@@ -1687,6 +1706,7 @@ function updateWatcherProximityLore(now = performance.now()) {
     }
     loreBox.style.color = "#ff8a8a";
     loreBox.style.fontStyle = "normal";
+    setWhisperShake(true);
     setLore(line);
     recordWatcherWhisper(line);
     proximityWhisperCount += 1;
@@ -1825,6 +1845,7 @@ function toggleCodex() {
 
 function syncEdenRealmDisplay() {
   if (isUpsideDown || gameOver) return;
+  setWhisperShake(false);
   const rot = getEdenRotLevel();
   realmText.innerText = rot > 0 ? "REALM: CORRUPTED GROVE" : "REALM: EDEN'S GROVE";
   realmText.style.color = rot > 0.45 ? "#d4a373" : "#a8e6cf";
@@ -1948,6 +1969,7 @@ function processCommand(cmd) {
       scoreTextTop.innerText = "CONSUME THE WATCHER";
       scoreTextBottom.innerText = "";
       scoreTextTop.style.color = "#ffffff";
+      setWhisperShake(false);
       setLore("THE ROLES ARE REVERSED. HUNT IT DOWN BEFORE IT UNMAKES THE PIT.");
       logToConsole("[SYS]: Forced Watcher Chase Phase.");
     } else {
@@ -2178,6 +2200,7 @@ function triggerUpsideDown(trueMode = false) {
   lastPlayerX = 60;
   lastPlayerY = 200;
   isWhispering = false;
+  setWhisperShake(false);
   isWatcherFleeing = false;
   fleeGraceTimer = 0;
   watcherJukeTimer = 0;
@@ -2240,6 +2263,7 @@ function handleWiseTreeTouch() {
   wiseTreeTouches++;
   clearMovementKeys();
 
+  setWhisperShake(false);
   loreBox.style.color = "#e0e0e0";
   loreBox.style.fontStyle = "normal";
 
@@ -2278,6 +2302,7 @@ function handleAnomalyTouch() {
   player.x += (dx / dist) * 24;
   player.y += (dy / dist) * 24;
 
+  setWhisperShake(false);
   loreBox.style.color = "#e0e0e0";
   loreBox.style.fontStyle = "normal";
 
@@ -2344,6 +2369,7 @@ function respawnAfterRunEnd() {
   subliminalGlyphs = [];
   playerStillTimer = performance.now();
   isWhispering = false;
+  setWhisperShake(false);
   phantomItem.active = false;
   player.x = 50;
   player.y = 200;
@@ -2791,8 +2817,8 @@ function update(dt) {
 
   if (isUpsideDown && Math.random() < (emptySheol ? 0.035 : 0.05)) {
     const texts = emptySheol
-      ? ["0x7FFF", "THRONE_EMPTY", "01=A // 26=Z", "SHEOL", "05-21-H-04-N  W-11-H  26-K-H-08-O"]
-      : ["0x7FFF", "ABANDON", "01=A // 26=Z", "[+2] 02-24-X", "SHEOL"];
+      ? ["0x7FFF", "THRONE_EMPTY", "01..26", "SHEOL", "05-21-H-04-N  W-11-H  26-K-H-08-O"]
+      : ["0x7FFF", "ABANDON", "01..26", "[+2] 02-24-X", "SHEOL"];
     subliminalGlyphs.push({
       text: texts[Math.floor(Math.random() * texts.length)],
       x: Math.random() * (canvas.width - 140),
@@ -2884,6 +2910,7 @@ function update(dt) {
     stillSheepEyesGathered = 0;
     if (isWhispering) {
       isWhispering = false;
+      setWhisperShake(false);
       loreBox.style.color = isUpsideDown ? "#ff9999" : (demonKingTriggerTimer > 0 ? "#ffd700" : "#e0e0e0");
       loreBox.style.fontStyle = "normal";
       loreBox.innerText = savedLoreText;
@@ -2891,6 +2918,7 @@ function update(dt) {
   } else if (!isUpsideDown && !doorCinematicActive && !emptySheol) {
     if (!isWhispering && (performance.now() - playerStillTimer > 10000)) {
       isWhispering = true;
+      setWhisperShake(false);
       loreBox.style.color = "#ff5252";
       loreBox.style.fontStyle = "italic";
       loreBox.innerText = edenWhispers[Math.floor(Math.random() * edenWhispers.length)];
@@ -2967,6 +2995,7 @@ function update(dt) {
       eyesCollected++;
       recordSealCollected(isTrueAbyss);
       scoreTextTop.innerText = `SEALS BROKEN: ${eyesCollected}`;
+      setWhisperShake(false);
       setLore(getSigilLore(eyesCollected, isTrueAbyss));
       
       watcher.baseSpeed += isTrueAbyss ? 16 : 20;
@@ -3012,6 +3041,7 @@ function update(dt) {
           phantomItem.active = false;
           if (distToPhantom < 42) {
             shakeTime = 10;
+            setWhisperShake(false);
             setLore("A MIRAGE OF THE PIT. YOUR EYES DECEIVE YOU.");
           }
         }
@@ -3095,6 +3125,7 @@ function update(dt) {
       if (isTrueAbyss) {
         diedToWatcherThisRun = true;
       }
+      setWhisperShake(false);
       playDeathSound();
       gameOver = true;
       won = false;
