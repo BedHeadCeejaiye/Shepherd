@@ -545,14 +545,20 @@ let demonKingTriggerTimer = 0;
 let demonKingAnnouncedThisRun = false;
 let stillSheepEyesGathered = 0;
 
-// Wise Tree & Riddle Progression State
+// Wise Tree & Two-Part Cipher Progression State
+// Clue 1 (A1Z26: 01..26 -> A..Z) is inscribed inside Sheol Seal II.
+// Clue 2 (Two-Number Shift Key): Wise Tree gives 5, Watcher whispers carry +2 (5 - 2 = 3 backward shift).
 let wiseTreeTouches = 0;
 let wiseTreeRiddleHeard = false;
 let cipherUnwound = Boolean(savedBadges.cipherDecoded);
 
-const WISE_TREE_RIDDLE = "When the hand that tends the flock grows still and the script keeps turning on its own, what truth does the dark whisper?";
-const WISE_TREE_ANSWER_PLAIN = "THE SHEPHERD SLEEPS";
-const WISE_TREE_ANSWER_ENCODED = "VJG UJGRJGTE UNGGVU";
+const TREE_KEY_NUMBER = 5;
+const WATCHER_KEY_NUMBER = 2;
+const CIPHER_SHIFT = TREE_KEY_NUMBER - WATCHER_KEY_NUMBER; // 3
+
+const WISE_TREE_RIDDLE = "Five roots anchor the grove, yet the dark counts two steps fewer when it tries to warn you. When you walk differently from every flock before you, what truth is the Watcher trying to tell you?";
+const WISE_TREE_ANSWER_PLAIN = "BREAK THE WHEEL";
+const WISE_TREE_ANSWER_ENCODED = "05-21-H-04-N  W-11-H  26-K-H-08-O";
 
 const DEMON_KING_LORE = "Oh, Faker maybe in trouble here! Death Mark... tries to clean it up for Ryu. Oh, look at the cleanse! Look at the moves! FAKER, WHAT WAS THAT?!";
 
@@ -570,13 +576,13 @@ function openRiddleModal() {
   riddleAnswerInput.style.borderColor = "#5c4033";
 
   if (badges.cipherDecoded) {
-    riddleModalStatus.innerText = "Already answered: \"THE SHEPHERD SLEEPS\"";
+    riddleModalStatus.innerText = "Already answered: \"BREAK THE WHEEL\"";
   } else if (hasUnwoundWiseTreeAnswer()) {
-    riddleModalStatus.innerText = "You have decoded the whisper in the dark.";
+    riddleModalStatus.innerText = "You have decoded the Watcher's warning in the dark.";
   } else if (recordedWhispers.has(WISE_TREE_ANSWER_ENCODED)) {
-    riddleModalStatus.innerText = "A shifted whisper is recorded in your Codex [C].";
+    riddleModalStatus.innerText = "A numbered whisper is recorded in your Codex [C].";
   } else {
-    riddleModalStatus.innerText = "Listen to the whispers below or speak the plain tongue if you know it.";
+    riddleModalStatus.innerText = "Gather the numbered whispers below and look to Sheol's seals for the first key.";
   }
 
   riddleModal.style.display = "flex";
@@ -604,16 +610,16 @@ function submitRiddleAnswer() {
     unlockBadge("cipherDecoded");
     loreBox.style.color = "#ffd700";
     loreBox.style.fontStyle = "normal";
-    setLore("\"THE SHEPHERD SLEEPS... Yes. Without a hand to guide the staff, the pasture repeats its first morning while the Watcher guards an empty fence.\"");
+    setLore("\"BREAK THE WHEEL... Yes. The Watcher saw you were not like the others—every hunt was its warning not to claim the crown that keeps the pasture turning.\"");
     riddleModalStatus.style.color = "#ffd700";
-    riddleModalStatus.innerText = "Answered: THE SHEPHERD SLEEPS — Badge unlocked.";
+    riddleModalStatus.innerText = "Answered: BREAK THE WHEEL — Badge unlocked.";
     riddleAnswerInput.value = "";
     setTimeout(() => {
       if (riddleModalOpen) closeRiddleModal();
     }, 800);
   } else {
     riddleModalStatus.style.color = "#ff5252";
-    riddleModalStatus.innerText = "The roots stay quiet. That is not the truth the dark whispers.";
+    riddleModalStatus.innerText = "The roots stay quiet. That is not the warning hidden in the dark.";
     riddleAnswerInput.style.borderColor = "#ff1744";
     setTimeout(() => {
       riddleAnswerInput.style.borderColor = "#5c4033";
@@ -681,12 +687,22 @@ function evaluateCorruptedEdenDemonKing() {
   }
 }
 
-// ==================== CAESAR CIPHER (+2) DECODING ====================
-function decodeCaesarShiftTwo(encoded) {
-  return encoded.replace(/[A-Za-z]/g, (ch) => {
+// ==================== TWO-STEP NUMBER + CAESAR SHIFT DECODER ====================
+// Step 1: Convert two-digit tokens (01..26 -> A..Z) while keeping letters intact.
+// Step 2: Shift letters backward by CIPHER_SHIFT (5 - 2 = 3).
+function decodeMixedWatcherWhisper(encoded) {
+  const withoutTag = encoded.replace(/^\[\+\d+\]\s*/i, "");
+  const stepOneLetters = withoutTag
+    .replace(/\b(0?[1-9]|1[0-9]|2[0-6])\b/g, (_, numStr) => {
+      const n = parseInt(numStr, 10);
+      return String.fromCharCode(64 + n);
+    })
+    .replace(/-/g, "");
+
+  return stepOneLetters.replace(/[A-Za-z]/g, (ch) => {
     const base = ch >= "a" ? 97 : 65;
     const code = ch.charCodeAt(0) - base;
-    return String.fromCharCode(((code - 2 + 26) % 26) + base);
+    return String.fromCharCode(((code - CIPHER_SHIFT + 26) % 26) + base);
   });
 }
 
@@ -697,7 +713,7 @@ function normalizePhrase(str) {
 function hasUnwoundWiseTreeAnswer() {
   if (!cipherUnwound) return false;
   for (const line of recordedWhispers) {
-    if (normalizePhrase(decodeCaesarShiftTwo(line)) === WISE_TREE_ANSWER_PLAIN) {
+    if (normalizePhrase(decodeMixedWatcherWhisper(line)) === WISE_TREE_ANSWER_PLAIN) {
       return true;
     }
   }
@@ -711,7 +727,7 @@ function submitCipherTranslation() {
 
   let matched = false;
   for (const encodedLine of recordedWhispers) {
-    const decoded = normalizePhrase(decodeCaesarShiftTwo(encodedLine));
+    const decoded = normalizePhrase(decodeMixedWatcherWhisper(encodedLine));
     if (decoded === normalized) {
       matched = true;
       break;
@@ -723,7 +739,7 @@ function submitCipherTranslation() {
     cipherUnwound = true;
     playDoorStepSound();
     if (wiseTreeRiddleHeard && hasUnwoundWiseTreeAnswer()) {
-      setLore("The words unwind in your hands. Return to the top-left tree in the grove and speak what you found.");
+      setLore("The numbers fall away into plain speech. Return to the top-left tree in the grove and speak what the Watcher warned.");
     }
     buildCodexManuscript();
     renderCodexMargin();
@@ -1378,7 +1394,7 @@ let hasFlickeredBefore = false;
 let isWatcherFleeing = false;
 let fleeGraceTimer = 0;
 
-// Whisper Codex & Caesar Shift (+2) Proximity State
+// Whisper Codex & Two-Step Cipher Proximity State
 const WHISPER_RADIUS = 195;
 const KILL_RADIUS = 24;
 const PROXIMITY_WHISPER_COOLDOWN_MS = 4500;
@@ -1566,10 +1582,11 @@ const watcher = {
 };
 
 // Indices 0..5 = Sheol (6 seals); Indices 6..14 = Abaddon / Bottomless Pit (9 seals)
+// Seal II holds Clue 1 (A=01 .. Z=26) to convert the numbered whisper tokens into letters.
 const abyssSealCodexEntries = [
   // Sheol (Seals 1-6)
   "  - Seal I [Genesis 3:24]: The expulsion protocol. The flaming sword that blocks the return path.",
-  "  - Seal II [Ezekiel 1:18]: The thousand-eyed wheels of the firewall. They never blink, scanning every tile.",
+  "  - Seal II [Ezekiel 1:18]: Twenty-six stones line the rim—the first is 01 (A), the last is 26 (Z). Every eye counts what the tongue hides.",
   "  - Seal III [Job 26:6]: Sheol uncovered. The realization that raw code has no flesh or artificial warmth.",
   "  - Seal IV [Revelation 9:11]: Abaddon's domain. The king of the pit who governs uncompiled errors.",
   "  - Seal V [Matthew 8:12]: Outer darkness. The penalty for stepping outside the bounds of the pastoral simulation.",
@@ -1588,7 +1605,7 @@ const abyssSealCodexEntries = [
 
 const sheolSigilLore = [
   "GENESIS 3:24 — 'He drove out the man; and placed at the east of the garden Cherubims, and a flaming sword...'",
-  "EZEKIEL 1:18 — 'As for their rings, they were so high that they were dreadful; and their rings were full of eyes round about them.'",
+  "EZEKIEL 1:18 — 'Twenty-six stones line the rim: 01 is A, 26 is Z. Even the Watcher's dread is counted.'",
   "JOB 26:6 — 'Sheol is naked before Him, and Abaddon has no covering.'",
   "REVELATION 9:11 — 'They had as king over them the angel of the Abyss, whose name in Hebrew is Abaddon.'",
   "MATTHEW 8:12 — 'Thrown outside into the darkness, where there will be weeping and gnashing of teeth.'",
@@ -1607,25 +1624,31 @@ const pitSigilLore = [
   "THE NINTH SIGIL BREAKS. IT FLEES INTO THE DARK—HUNT IT DOWN."
 ];
 
-// Caesar Shift +2 proximity whispers (weighted so the Wise Tree's answer appears reliably)
+// Mixed Numbers + Letters (A1Z26 + Caesar Shift +3)
+// Watcher's whispers carry [+2] to combine with the Wise Tree's 5 roots (5 - 2 = 3 backward shift).
+// Subtle warnings from a Watcher who senses this player might finally break the loop:
+// - "[+2] 02-24-X  04-21-H  17-18-W  W-11-H  09-12-21-22-W"  -> "YOU ARE NOT THE FIRST"
+// - "[+2] 12-W  W-24-21-17-22  04-10-04-12-17"               -> "IT TURNS AGAIN"
+// - "[+2] 07-18  17-18-W  26-08-04-21  W-11-H  21-12-17-10-22" -> "DO NOT WEAR THE RINGS"
+// - "[+2] 12  22-08-H  W-11-H  22-19-04-21-14"               -> "I SEE THE SPARK"
+// - "[+2] 07-18  17-18-W  05-08-06-18-16-H  16-H"            -> "DO NOT BECOME ME"
+// - "[+2] W-11-H  07-18-18-21  12-22  04  26-04-28-18-24-W"  -> "THE DOOR IS A WAY OUT"
+// - "05-21-H-04-N  W-11-H  26-K-H-08-O"                      -> "BREAK THE WHEEL" (weighted)
 const watcherProximityWhispers = [
-  "K UGG AQW",
-  "VJG RKV KU YQTM",
-  "EQOG ENQUGT",
-  "AQW ECPPV JKFG",
-  "VJG GAFG KU QPG",
-  "K VCMG AQWT HNQEM",
-  "VQQU QWV VJG YGEV",
-  "PQ VJGCVJ KU UCHG",
-  "K VCMG AQWT TQQV",
-  "VJG UJGRJGTE UNGGVU",
-  "VJG UJGRJGTE UNGGVU"
+  "[+2] 02-24-X  04-21-H  17-18-W  W-11-H  09-12-21-22-W",
+  "[+2] 12-W  W-24-21-17-22  04-10-04-12-17",
+  "[+2] 07-18  17-18-W  26-08-04-21  W-11-H  21-12-17-10-22",
+  "[+2] 12  22-08-H  W-11-H  22-19-04-21-14",
+  "[+2] 07-18  17-18-W  05-08-06-18-16-H  16-H",
+  "[+2] W-11-H  07-18-18-21  12-22  04  26-04-28-18-24-W",
+  "05-21-H-04-N  W-11-H  26-K-H-08-O",
+  "05-21-H-04-N  W-11-H  26-K-H-08-O"
 ];
 
 const cipherHints = {
-  stage1: "Two steps forward shifts what is spoken. Step back two to hear it plain.",
-  stage2: "Three whispers have found you. Count backward by two through the marks in the dark.",
-  stage3: "Every whisper turns on the same two-step lock. Unwind the letters and read what lingers beneath."
+  stage1: "It does not hunt out of hatred. Listen to the numbers mixed into its breath—Seal II remembers how numbers become letters.",
+  stage2: "Three warnings have slipped past its teeth. Pair the number in its whispers with the five roots of the grove's old tree.",
+  stage3: "Numbers turn to letters first, then step backward by the difference between the grove's roots and the dark's mark."
 };
 
 const edenWhispers = [
@@ -1764,13 +1787,13 @@ function buildCodexManuscript() {
 
     manuscript += "  --- FIELD NOTES ---\n";
     manuscript += "  'The green never faded all at once—it thinned, like paint washed thin in rain, until the floorboards beneath the pasture began to hum.\n";
-    manuscript += "   Every time the dark pressed close, something spoke in a tongue that felt almost familiar, yet bent just out of reach. I kept the scraps I caught when the air went cold, turning them over in the quiet long after the footsteps stopped.\n";
+    manuscript += "   Every time the dark pressed close, the Watcher spoke in fractured numbers and shifted letters—not gloating, but warning, as though it recognized something in my steps that might finally refuse the throne.\n";
     manuscript += "   Down where the pit forgets its own floor, the hunter ran and the crown grew heavy—a halo of iron and ash that answers to no gentle hand.'\n";
     if (unlocked.trueEnd) {
       if (loopFate.brokeLoop) {
-        manuscript += "  'Before the threshold, a small white shape stepped into the old hunger. I let the crown slip from my fingers and walked through where no script could follow.'\n";
+        manuscript += "  'Before the threshold, a small white shape stepped into the old hunger. Remembering the Watcher's warning, I let the crown slip from my fingers and walked through where no script could follow.'\n";
       } else if (loopFate.keptLoop) {
-        manuscript += "  'Before the threshold, a small white shape stepped into the old hunger. I closed my hand around the turning wheel and took the vigil back.'\n";
+        manuscript += "  'Before the threshold, a small white shape stepped into the old hunger. Despite every warning whispered in the dark, I closed my hand around the turning wheel and took the vigil back.'\n";
       }
     }
     manuscript += "\n";
@@ -1782,26 +1805,26 @@ function buildCodexManuscript() {
     manuscript += "[ THE GROVE'S RIDDLE ]\n";
     manuscript += "  \"" + WISE_TREE_RIDDLE + "\"\n";
     if (badges.cipherDecoded) {
-      manuscript += "  --- ANSWERED IN PLAIN TONGUE: \"THE SHEPHERD SLEEPS\" ---\n";
-      manuscript += "  'Long ago, the one who planted the pasture laid down the staff and never returned. Without a hand to guide it, the grove kept repeating its first morning, and the Watcher kept guarding a flock that no longer needed a fence.'\n";
+      manuscript += "  --- ANSWERED IN PLAIN TONGUE: \"BREAK THE WHEEL\" ---\n";
+      manuscript += "  'The Watcher has watched countless flocks repeat the first morning. When it sensed you were different, it hid warnings inside numbers and shifted letters—urging you not to become the next jailer.'\n";
     } else if (hasUnwoundWiseTreeAnswer()) {
-      manuscript += "  * [ The unwound truth rests in your hands. Return to the top-left tree in the grove... ] *\n";
+      manuscript += "  * [ The unwound warning rests in your hands. Return to the top-left tree in the grove... ] *\n";
     } else {
-      manuscript += "  * [ The answer is whispered in the dark below, shifted two steps out of reach... ] *\n";
+      manuscript += "  * [ Two keys are needed: how numbers become letters (Seal II), and the shift between 5 roots and the dark's +2 mark... ] *\n";
     }
     manuscript += "\n";
   }
 
   manuscript += "[ RECORDED WHISPERS ]\n";
   if (cipherUnwound || badges.cipherDecoded) {
-    manuscript += "  'The two-step lock is unwound. Every scrap speaks in plain tongue now:'\n";
+    manuscript += "  'Numbers translated (01..26 -> A..Z) and shifted back by 3 (5 - 2):'\n";
   } else {
-    manuscript += "  'Scraps caught where the dark breathed closest:'\n";
+    manuscript += "  'Scraps of numbers and shifted letters caught where the Watcher breathed closest:'\n";
   }
   if (recordedWhispers.size > 0) {
     recordedWhispers.forEach((line) => {
       if (cipherUnwound || badges.cipherDecoded) {
-        manuscript += "  * \"" + line + "\"  -->  \"" + decodeCaesarShiftTwo(line) + "\"\n";
+        manuscript += "  * \"" + line + "\"  -->  \"" + decodeMixedWatcherWhisper(line) + "\"\n";
       } else {
         manuscript += "  * \"" + line + "\"\n";
       }
@@ -2258,7 +2281,7 @@ function handleWiseTreeTouch() {
   loreBox.style.fontStyle = "normal";
 
   if (badges.cipherDecoded) {
-    setLore("\"The shepherd sleeps, and the wheel turns without a hand. You already carry what my roots remembered.\"");
+    setLore("\"Break the wheel... The Watcher saw you were different from every flock before you, and risked its own silence to warn you.\"");
     return;
   }
 
@@ -2267,14 +2290,14 @@ function handleWiseTreeTouch() {
     unlockBadge("cipherDecoded");
     loreBox.style.color = "#ffd700";
     loreBox.style.fontStyle = "normal";
-    setLore("\"THE SHEPHERD SLEEPS... Yes. Without a hand to guide the staff, the pasture repeats its first morning while the Watcher guards an empty fence.\"");
+    setLore("\"BREAK THE WHEEL... Yes. The Watcher saw you were not like the others—every hunt was its warning not to claim the crown that keeps the pasture turning.\"");
     return;
   }
 
   if (wiseTreeTouches === 1) {
-    setLore("\"My roots run deeper than this green carpet. Even a quiet pasture casts a long shadow beneath the soil.\"");
+    setLore("\"Five roots hold this grove together. Even the terror in the dark counts against them when it tries to speak.\"");
   } else if (wiseTreeTouches === 2) {
-    setLore("\"The eastern tree bleeds because it was cut open. I only listen to the words that drift up from the dark below.\"");
+    setLore("\"Do not mistake pursuit for hatred. When the Watcher closes in, listen to the numbers and letters slipping past its teeth.\"");
   } else {
     wiseTreeRiddleHeard = true;
     setLore(`"${WISE_TREE_RIDDLE}"`);
@@ -2805,8 +2828,8 @@ function update(dt) {
 
   if (isUpsideDown && Math.random() < (emptySheol ? 0.035 : 0.05)) {
     const texts = emptySheol
-      ? ["0x7FFF", "THRONE_EMPTY", "DGHQTG VJG FQQT YCU C UJGRJGTE", "SHEOL", "VJG RCUWTG KU C NQQR"]
-      : ["0x7FFF", "ABANDON", "VJG RCUWTG KU C NQQR", "VJG ETQYP EQWPVU YJCV AQV NQUG", "GFCN YCU PQV C BKVJ", "SHEOL"];
+      ? ["0x7FFF", "THRONE_EMPTY", "01=A // 26=Z", "SHEOL", "05-21-H-04-N  W-11-H  26-K-H-08-O"]
+      : ["0x7FFF", "ABANDON", "01=A // 26=Z", "[+2] 02-24-X", "SHEOL"];
     subliminalGlyphs.push({
       text: texts[Math.floor(Math.random() * texts.length)],
       x: Math.random() * (canvas.width - 140),
