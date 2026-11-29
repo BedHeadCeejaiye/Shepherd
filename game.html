@@ -282,12 +282,12 @@
     color: #d99b38;
   }
 
-  /* Recorded Whispers List inside Codex */
+  /* Recorded Whispers List inside Codex (hidden until first whisper) */
   #codex-whispers-section {
     margin-top: 8px;
     padding-top: 8px;
     border-top: 1px dashed #3e2b22;
-    display: flex;
+    display: none;
     flex-direction: column;
     gap: 6px;
   }
@@ -316,12 +316,6 @@
     color: #f3c677;
     word-break: break-word;
     line-height: 1.4;
-  }
-  .whisper-empty {
-    font-size: 11px;
-    font-style: italic;
-    color: #8d6e63;
-    padding: 4px 2px;
   }
 
   /* Easter egg slot strip on the right margin of the parchment */
@@ -521,6 +515,7 @@ const riddleAnswerInput = document.getElementById("riddle-answer-input");
 
 const codexOverlay = document.getElementById("codex-overlay");
 const codexContent = document.getElementById("codex-content");
+const codexWhispersSection = document.getElementById("codex-whispers-section");
 const codexWhispersHeading = document.getElementById("codex-whispers-heading");
 const codexWhispersList = document.getElementById("codex-whispers-list");
 const codexMargin = document.getElementById("codex-margin");
@@ -719,16 +714,15 @@ function hasUnwoundWiseTreeAnswer() {
 }
 
 function renderRecordedWhispersUI() {
-  codexWhispersHeading.innerText = `[ RECORDED WHISPERS (${recordedWhispers.size}) ]`;
   codexWhispersList.innerHTML = "";
 
   if (recordedWhispers.size === 0) {
-    const emptyEl = document.createElement("div");
-    emptyEl.className = "whisper-empty";
-    emptyEl.innerText = "No whispers caught in the dark yet.";
-    codexWhispersList.appendChild(emptyEl);
+    codexWhispersSection.style.display = "none";
     return;
   }
+
+  codexWhispersSection.style.display = "flex";
+  codexWhispersHeading.innerText = `[ RECORDED WHISPERS (${recordedWhispers.size}) ]`;
 
   recordedWhispers.forEach((line) => {
     const card = document.createElement("div");
@@ -1081,7 +1075,7 @@ function updateAmbientSoundscape(proximity, isAbyss, isPit) {
     brookGain.gain.setTargetAtTime(loopFate.brokeLoop ? 0.045 : 0.08 * (1 - rot * 0.35), now, 0.4);
     if (brookFilter) {
       brookFilter.frequency.setTargetAtTime(420 + rot * 950, now, 0.4);
-      brookFilter.Q.setTargetAtTime(0.7 + rot * 3.5, now, 0.4);
+      brookFilter.Q.setValueAtTime(0.7 + rot * 3.5, now, 0.4);
     }
     abyssDroneGain.gain.setTargetAtTime(loopFate.brokeLoop ? 0.0 : rot * 0.22, now, 0.4);
     abyssOsc1.type = "triangle";
@@ -1785,7 +1779,9 @@ function buildCodexManuscript() {
     } else {
       manuscript += "  * [ Unanswered... ] *\n";
     }
-    manuscript += "\n";
+    if (recordedWhispers.size > 0) {
+      manuscript += "\n";
+    }
   }
 
   codexContent.innerText = manuscript;
