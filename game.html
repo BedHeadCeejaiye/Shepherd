@@ -1877,6 +1877,7 @@ function processCommand(cmd) {
       " - godmode: Toggles invulnerability against The Watcher\n" +
       " - speed <val>: Sets player speed (default: 360)\n" +
       " - teleport: Warps player to a safe random location\n" +
+      " - records [decoded]: Lists all excavated seals and abyssal whispers (add 'decoded' to translate)\n" +
       " - clear: Clears console terminal log"
     );
   } else if (baseCmd === "revive") {
@@ -2021,6 +2022,52 @@ function processCommand(cmd) {
     }
     logToConsole(`[SYS]: Teleported player to (${Math.round(player.x)}, ${Math.round(player.y)}).`);
     toggleConsole();
+  } else if (baseCmd === "records" || baseCmd === "dump") {
+    const showPlain = parts[1] === "decoded" || cipherUnwound || badges.cipherDecoded;
+
+    let report = "=== [SYS_ARCHIVE // SEALS & WHISPERS] ===\n";
+
+    // 1. Sheol Seals (1-6)
+    report += `\n[SHEOL SEALS: ${Math.min(savedSealsCount, 6)}/6]\n`;
+    for (let i = 0; i < 6; i++) {
+      const unlockedSeal = i < savedSealsCount;
+      report += unlockedSeal
+        ? `${abyssSealCodexEntries[i]}\n`
+        : `  - Seal ${i + 1}: [LOCKED]\n`;
+    }
+
+    // 2. Abaddon / Pit Seals (1-9)
+    report += `\n[ABADDON PIT SEALS: ${Math.min(savedPitSealsCount, 9)}/9]\n`;
+    for (let i = 0; i < 9; i++) {
+      const unlockedPit = i < savedPitSealsCount;
+      report += unlockedPit
+        ? `${abyssSealCodexEntries[6 + i]}\n`
+        : `  - Pit Seal ${i + 1}: [LOCKED]\n`;
+    }
+
+    // 3. Recorded Whispers
+    report += `\n[RECORDED WHISPERS: ${recordedWhispers.size}]\n`;
+    if (recordedWhispers.size === 0) {
+      report += "  - None captured yet.\n";
+    } else {
+      recordedWhispers.forEach((line) => {
+        report += showPlain
+          ? `  - "${line}" -> "${decodeCaesarShiftTwo(line)}"\n`
+          : `  - "${line}"\n`;
+      });
+    }
+
+    // 4. All Possible Watcher Proximity Whispers (Unique pool)
+    const uniqueWhisperPool = [...new Set(watcherProximityWhispers)];
+    report += `\n[KNOWN ABYSSAL WHISPER POOL: ${uniqueWhisperPool.length}]\n`;
+    uniqueWhisperPool.forEach((line) => {
+      const caught = recordedWhispers.has(line) ? "[CAUGHT]" : "[------]";
+      report += showPlain
+        ? `  ${caught} "${line}" -> "${decodeCaesarShiftTwo(line)}"\n`
+        : `  ${caught} "${line}"\n`;
+    });
+
+    logToConsole(report);
   } else if (baseCmd === "clear") {
     consoleLog.innerText = "SYS_CONSOLE v2.0 [EDEN_ABYSS KERNEL]";
   } else if (baseCmd !== "") {
