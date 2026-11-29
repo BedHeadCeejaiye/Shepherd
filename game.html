@@ -510,9 +510,9 @@ const TREE_KEY_NUMBER = 5;
 const WATCHER_KEY_NUMBER = 2;
 const CIPHER_SHIFT = TREE_KEY_NUMBER - WATCHER_KEY_NUMBER; // 3
 
-const WISE_TREE_RIDDLE = "Baker Street fog hangs low over the roots. When the dark taps out its trail in numbers and letters, what call is set in motion?";
-const WISE_TREE_ANSWER_PLAIN = "THE GAME IS AFOOT";
-const WISE_TREE_ANSWER_ENCODED = "W-11-H  10-07-16-05  12-22  07  04-18-18-23  23";
+const WISE_TREE_RIDDLE = "What must be shattered so the pasture stops turning on its own?";
+const WISE_TREE_ANSWER_PLAIN = "BREAK THE WHEEL";
+const WISE_TREE_ANSWER_ENCODED = "05-21-H-04-N  W-11-H  26-K-H-08-O";
 
 const DEMON_KING_LORE = "Oh, Faker maybe in trouble here! Death Mark... tries to clean it up for Ryu. Oh, look at the cleanse! Look at the moves! FAKER, WHAT WAS THAT?!";
 
@@ -1533,8 +1533,8 @@ const watcherProximityWhispers = [
   "12  22-08-H  W-11-H  22-19-04-21-14",
   "07-18  17-18-W  05-08-06-18-16-H  16-H",
   "W-11-H  07-18-18-21  12-22  04  26-04-25-18-24-W",
-  "W-11-H  10-07-16-05  12-22  07  04-18-18-23  23",
-  "W-11-H  10-07-16-05  12-22  07  04-18-18-23  23"
+  "05-21-H-04-N  W-11-H  26-K-H-08-O",
+  "05-21-H-04-N  W-11-H  26-K-H-08-O"
 ];
 
 const cipherHints = {
@@ -1699,8 +1699,8 @@ function buildCodexManuscript() {
     manuscript += "[ THE GROVE'S RIDDLE ]\n";
     manuscript += "  \"" + WISE_TREE_RIDDLE + "\"\n";
     if (badges.cipherDecoded) {
-      manuscript += "  --- ANSWERED IN PLAIN TONGUE: \"THE GAME IS AFOOT\" ---\n";
-      manuscript += "  'There is nothing more deceptive than an obvious fact. The Watcher read the trail before anyone else—every hunt was a warning to keep your hands off the crown.'\n";
+      manuscript += "  --- ANSWERED IN PLAIN TONGUE: \"BREAK THE WHEEL\" ---\n";
+      manuscript += "  'There is nothing more deceptive than an obvious fact. The Watcher saw what was coming—every hunt was a warning to keep your hands off the crown.'\n";
     } else {
       manuscript += "  * [ Unanswered... ] *\n";
     }
@@ -2702,7 +2702,7 @@ function update(dt) {
 
   if (isUpsideDown && Math.random() < (emptySheol ? 0.035 : 0.05)) {
     const texts = emptySheol
-      ? ["0x7FFF", "THRONE_EMPTY", "01..26", "SHEOL", "W-11-H  10-07-16-05  12-22  07  04-18-18-23  23"]
+      ? ["0x7FFF", "THRONE_EMPTY", "01..26", "SHEOL", "05-21-H-04-N  W-11-H  26-K-H-08-O"]
       : ["0x7FFF", "ABANDON", "01..26", "02-24-X", "SHEOL"];
     subliminalGlyphs.push({
       text: texts[Math.floor(Math.random() * texts.length)],
