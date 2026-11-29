@@ -1874,10 +1874,11 @@ function processCommand(cmd) {
       " - trueabyss: Triggers the Bottomless Pit (or Empty Sheol if Crown is worn)\n" +
       " - flee: Triggers the Watcher Chase Phase (if Crown is not yet worn)\n" +
       " - unlockall: Unlocks the 3 base seals, restores The Watcher & spawns Crimson Fruit\n" +
+      " - unlockwhispers [decoded]: Adds all abyssal whispers to the Codex [C]\n" +
+      " - unlockseals [sheol|pit]: Unlocks all excavated seals in the Codex [C]\n" +
       " - godmode: Toggles invulnerability against The Watcher\n" +
       " - speed <val>: Sets player speed (default: 360)\n" +
       " - teleport: Warps player to a safe random location\n" +
-      " - records [decoded]: Lists all excavated seals and abyssal whispers (add 'decoded' to translate)\n" +
       " - clear: Clears console terminal log"
     );
   } else if (baseCmd === "revive") {
@@ -1981,6 +1982,42 @@ function processCommand(cmd) {
     checkForbiddenFruitSpawn();
     syncEdenRealmDisplay();
     logToConsole("[SYS]: Base 3 seals unlocked, Watcher restored, and Crimson Fruit spawned in Eden.");
+  } else if (baseCmd === "unlockwhispers" || baseCmd === "allwhispers") {
+    markCheatUsed();
+    for (const line of watcherProximityWhispers) {
+      recordedWhispers.add(line);
+    }
+    if (parts[1] === "decoded" || parts[1] === "unwind") {
+      cipherUnwound = true;
+    }
+    if (codexOpen) {
+      buildCodexManuscript();
+    }
+    logToConsole(
+      `[SYS]: Added all ${recordedWhispers.size} whispers to the Codex [C]` +
+      (cipherUnwound ? " (cipher unwound)." : " (add 'decoded' to unwind cipher).")
+    );
+  } else if (baseCmd === "unlockseals" || baseCmd === "allseals") {
+    markCheatUsed();
+    const target = parts[1];
+    if (target === "sheol" || target === "abyss") {
+      savedSealsCount = 6;
+      localStorage.setItem("eden_abyss_seals_count", "6");
+      logToConsole("[SYS]: Unlocked all 6 Sheol seals in the Codex [C].");
+    } else if (target === "pit" || target === "abaddon") {
+      savedPitSealsCount = 9;
+      localStorage.setItem("eden_abyss_pit_seals_count", "9");
+      logToConsole("[SYS]: Unlocked all 9 Abaddon pit seals in the Codex [C].");
+    } else {
+      savedSealsCount = 6;
+      savedPitSealsCount = 9;
+      localStorage.setItem("eden_abyss_seals_count", "6");
+      localStorage.setItem("eden_abyss_pit_seals_count", "9");
+      logToConsole("[SYS]: Unlocked all 15 excavated seals (6 Sheol + 9 Abaddon) in the Codex [C].");
+    }
+    if (codexOpen) {
+      buildCodexManuscript();
+    }
   } else if (baseCmd === "godmode") {
     markCheatUsed();
     godMode = !godMode;
@@ -2022,52 +2059,6 @@ function processCommand(cmd) {
     }
     logToConsole(`[SYS]: Teleported player to (${Math.round(player.x)}, ${Math.round(player.y)}).`);
     toggleConsole();
-  } else if (baseCmd === "records" || baseCmd === "dump") {
-    const showPlain = parts[1] === "decoded" || cipherUnwound || badges.cipherDecoded;
-
-    let report = "=== [SYS_ARCHIVE // SEALS & WHISPERS] ===\n";
-
-    // 1. Sheol Seals (1-6)
-    report += `\n[SHEOL SEALS: ${Math.min(savedSealsCount, 6)}/6]\n`;
-    for (let i = 0; i < 6; i++) {
-      const unlockedSeal = i < savedSealsCount;
-      report += unlockedSeal
-        ? `${abyssSealCodexEntries[i]}\n`
-        : `  - Seal ${i + 1}: [LOCKED]\n`;
-    }
-
-    // 2. Abaddon / Pit Seals (1-9)
-    report += `\n[ABADDON PIT SEALS: ${Math.min(savedPitSealsCount, 9)}/9]\n`;
-    for (let i = 0; i < 9; i++) {
-      const unlockedPit = i < savedPitSealsCount;
-      report += unlockedPit
-        ? `${abyssSealCodexEntries[6 + i]}\n`
-        : `  - Pit Seal ${i + 1}: [LOCKED]\n`;
-    }
-
-    // 3. Recorded Whispers
-    report += `\n[RECORDED WHISPERS: ${recordedWhispers.size}]\n`;
-    if (recordedWhispers.size === 0) {
-      report += "  - None captured yet.\n";
-    } else {
-      recordedWhispers.forEach((line) => {
-        report += showPlain
-          ? `  - "${line}" -> "${decodeCaesarShiftTwo(line)}"\n`
-          : `  - "${line}"\n`;
-      });
-    }
-
-    // 4. All Possible Watcher Proximity Whispers (Unique pool)
-    const uniqueWhisperPool = [...new Set(watcherProximityWhispers)];
-    report += `\n[KNOWN ABYSSAL WHISPER POOL: ${uniqueWhisperPool.length}]\n`;
-    uniqueWhisperPool.forEach((line) => {
-      const caught = recordedWhispers.has(line) ? "[CAUGHT]" : "[------]";
-      report += showPlain
-        ? `  ${caught} "${line}" -> "${decodeCaesarShiftTwo(line)}"\n`
-        : `  ${caught} "${line}"\n`;
-    });
-
-    logToConsole(report);
   } else if (baseCmd === "clear") {
     consoleLog.innerText = "SYS_CONSOLE v2.0 [EDEN_ABYSS KERNEL]";
   } else if (baseCmd !== "") {
