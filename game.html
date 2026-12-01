@@ -152,7 +152,7 @@
   /* Pop-Out Riddle Answer Modal */
   #riddle-modal {
     position: absolute;
-    top: 90px;
+    top: 86px;
     left: 60px;
     width: 480px;
     background: #141210;
@@ -415,7 +415,7 @@
       <div id="riddle-modal-title">~ THE GROVE'S RIDDLE ~</div>
       <div id="riddle-modal-question"></div>
       <div id="riddle-modal-controls">
-        <input type="text" id="riddle-answer-input" placeholder="Speak your answer..." autocomplete="off" spellcheck="false" />
+        <input type="text" id="riddle-answer-input" placeholder="Speak the forged word..." autocomplete="off" spellcheck="false" />
         <button class="riddle-btn" type="button" onclick="submitRiddleAnswer()">ANSWER</button>
         <button class="riddle-btn" type="button" onclick="closeRiddleModal()">STEP BACK</button>
       </div>
@@ -499,18 +499,28 @@ let demonKingTriggerTimer = 0;
 let demonKingAnnouncedThisRun = false;
 let stillSheepEyesGathered = 0;
 
-// Wise Tree & Two-Part Cipher Progression State
+// Wise Tree & 3-Fragment Escape-Room Cipher State
 // Numbers (01..26) use +8 A1Z26 shift; Letters (A..Z) use +6 Caesar shift.
 let wiseTreeTouches = 0;
 let wiseTreeRiddleHeard = false;
 let cipherUnwound = Boolean(savedBadges.cipherDecoded);
+let wiseTreeShockwave = null; // { radius, alpha }
 
 const NUMBER_CIPHER_SHIFT = 8;
 const LETTER_CIPHER_SHIFT = 6;
 
-const WISE_TREE_RIDDLE = "The shepherd wears the crown until the crown becomes the cage; shatter the circle before the soil forgets your name.";
-const WISE_TREE_ANSWER_PLAIN = "BREAK THE WHEEL";
-const WISE_TREE_ANSWER_ENCODED = "10-26-K-09-Q  02-14-K  05-14-K-13-R";
+const WISE_TREE_RIDDLE = "The dark left you three pieces of a broken oath—the turning ring, the iron weight, and the ending of the turn; forge them into a single word for what stands free when the circle cannot hold.";
+const WISE_TREE_ANSWER_PLAIN = "UNBOUND";
+
+// Clue fragments encoded with +8 numbers and +6 letters (clues to assemble into UNBOUND, not the password itself)
+const FRAGMENT_THE_WHEEL = "02-14-K  05-14-K-13-R";
+const FRAGMENT_OF_IRON = "23-14  17-X-23-T";
+const FRAGMENT_THE_BOUND = "02-14-K  11-23-03-22-09";
+const WATCHER_CLUE_FRAGMENTS = [
+  FRAGMENT_THE_WHEEL,
+  FRAGMENT_OF_IRON,
+  FRAGMENT_THE_BOUND
+];
 
 const DEMON_KING_LORE = "Oh, Faker maybe in trouble here! Death Mark... tries to clean it up for Ryu. Oh, look at the cleanse! Look at the moves! FAKER, WHAT WAS THAT?!";
 
@@ -544,20 +554,25 @@ function closeRiddleModal() {
   }
 }
 
+function triggerCipherSolvedPayoff() {
+  cipherUnwound = true;
+  wiseTreeShockwave = { radius: 22, alpha: 0.95 };
+  playTrueEndingSound();
+  unlockBadge("cipherDecoded");
+  setWhisperShake(false);
+  loreBox.style.color = "#ffd700";
+  loreBox.style.fontStyle = "normal";
+  setLore("\"UNBOUND — Golden light ripples outward from the Wise Tree, and the Codex reveals the meaning behind the dark's fractured clues.\"");
+}
+
 function submitRiddleAnswer() {
   const normalized = normalizePhrase(riddleAnswerInput.value);
   if (!normalized) return;
 
   if (normalized === WISE_TREE_ANSWER_PLAIN) {
-    cipherUnwound = true;
-    playTrueEndingSound();
-    unlockBadge("cipherDecoded");
-    setWhisperShake(false);
-    loreBox.style.color = "#ffd700";
-    loreBox.style.fontStyle = "normal";
-    setLore("\"THERE IS NOTHING MORE DECEPTIVE THAN AN OBVIOUS FACT... Solitude is the audience for the strange—the green was always a painted curtain, and every shadow that chased you through the dark was trying to keep your hands off the crown.\"");
     riddleAnswerInput.value = "";
     closeRiddleModal();
+    triggerCipherSolvedPayoff();
   } else {
     riddleAnswerInput.style.borderColor = "#ff1744";
     setTimeout(() => {
@@ -647,18 +662,16 @@ function decodeMixedWatcherWhisper(encoded) {
   });
 }
 
-function normalizePhrase(str) {
-  return str.toUpperCase().replace(/[^A-Z0-9\s]/g, "").replace(/\s+/g, " ").trim();
+function getFragmentMeaningNote(encodedLine) {
+  if (!cipherUnwound && !badges.cipherDecoded) return "";
+  if (encodedLine === FRAGMENT_THE_WHEEL) return "  -> Clue I [The Turning Ring]: A circle trapped in repetition.";
+  if (encodedLine === FRAGMENT_OF_IRON) return "  -> Clue II [The Iron Weight]: What binds the wheel heavy.";
+  if (encodedLine === FRAGMENT_THE_BOUND) return "  -> Clue III [The Bound]: What holds the realm captive—forge its opposite into one word.";
+  return "";
 }
 
-function hasUnwoundWiseTreeAnswer() {
-  if (!cipherUnwound) return false;
-  for (const line of recordedWhispers) {
-    if (normalizePhrase(decodeMixedWatcherWhisper(line)) === WISE_TREE_ANSWER_PLAIN) {
-      return true;
-    }
-  }
-  return false;
+function normalizePhrase(str) {
+  return str.toUpperCase().replace(/[^A-Z0-9\s]/g, "").replace(/\s+/g, " ").trim();
 }
 
 // ==================== CODEX EASTER EGG SLOTS ====================
@@ -1293,7 +1306,7 @@ let hasFlickeredBefore = false;
 let isWatcherFleeing = false;
 let fleeGraceTimer = 0;
 
-// Whisper Codex & Two-Step Cipher Proximity State
+// Whisper Codex & 3-Fragment Escape-Room Proximity State
 const WHISPER_RADIUS = 195;
 const KILL_RADIUS = 24;
 const PROXIMITY_WHISPER_COOLDOWN_MS = 4500;
@@ -1523,22 +1536,20 @@ const pitSigilLore = [
   "THE NINTH SIGIL BREAKS. IT FLEES INTO THE DARK—HUNT IT DOWN."
 ];
 
-// Mixed Numbers (+8 A1Z26) + Letters (+6 Caesar Shift)
+// Clue fragments encoded with +8 numbers and +6 letters (clues to assemble into UNBOUND, not the password itself)
 const watcherProximityWhispers = [
-  "07-03-A  09-24-K  22-23-Z  02-14-K  14-17-X-25-Z",
-  "17-Z  02-03-X-22-Y  09-15-09-17-T",
-  "12-23  22-23-Z  05-11-09-24  02-14-K  26-17-22-15-Y",
-  "17  25-11-K  02-14-K  25-24-09-24-Q",
-  "12-23  22-23-Z  10-11-09-23-S-K  19-K",
-  "02-14-K  12-23-23-24  17-Y  09  05-09-04-23-03-Z",
-  "10-26-K-09-Q  02-14-K  05-14-K-13-R",
-  "10-26-K-09-Q  02-14-K  05-14-K-13-R"
+  FRAGMENT_THE_WHEEL,
+  FRAGMENT_OF_IRON,
+  FRAGMENT_THE_BOUND,
+  FRAGMENT_THE_WHEEL,
+  FRAGMENT_OF_IRON,
+  FRAGMENT_THE_BOUND
 ];
 
 const cipherHints = {
-  stage1: "It does not hunt out of hatred. Something broken slips through its breath whenever it draws near.",
-  stage2: "The dark keeps repeating what it cannot say aloud.",
-  stage3: "Old bark and buried stone hold what the dark cannot speak."
+  stage1: "Eight stones anchor the roots of this grove, though six branches cast the shadow below.",
+  stage2: "The dark speaks in three separate pieces—each one names part of what traps the realm, not the word that frees it.",
+  stage3: "Gather all three fragments in the Codex [C], then bring the single forged word back to the Wise Tree."
 };
 
 const edenWhispers = [
@@ -1606,10 +1617,11 @@ function updateWatcherProximityLore(now = performance.now()) {
 
   if (dist <= WHISPER_RADIUS && dist > KILL_RADIUS && now - lastProximityWhisperTime >= PROXIMITY_WHISPER_COOLDOWN_MS) {
     let line;
-    if (wiseTreeRiddleHeard && !recordedWhispers.has(WISE_TREE_ANSWER_ENCODED) && proximityWhisperCount >= 1 && Math.random() < 0.65) {
-      line = WISE_TREE_ANSWER_ENCODED;
+    const uncollectedFragments = WATCHER_CLUE_FRAGMENTS.filter((frag) => !recordedWhispers.has(frag));
+    if (uncollectedFragments.length > 0) {
+      line = uncollectedFragments[0];
     } else {
-      line = watcherProximityWhispers[Math.floor(Math.random() * watcherProximityWhispers.length)];
+      line = WATCHER_CLUE_FRAGMENTS[proximityWhisperCount % WATCHER_CLUE_FRAGMENTS.length];
     }
     loreBox.style.color = "#ff8a8a";
     loreBox.style.fontStyle = "normal";
@@ -1679,7 +1691,7 @@ function buildCodexManuscript() {
 
     manuscript += "  --- FIELD NOTES ---\n";
     manuscript += "  'The green never faded all at once—it thinned, like paint washed thin in rain, until the floorboards beneath the pasture began to hum.\n";
-    manuscript += "   Every time the dark pressed close, the Watcher spoke in fractured numbers and shifted letters—not gloating, but warning, as though it recognized something in my steps that might finally refuse the throne.\n";
+    manuscript += "   Every time the dark pressed close, the Watcher spoke in fractured numbers and shifted letters—not gloating, but leaving three pieces of an older truth.\n";
     manuscript += "   Down where the pit forgets its own floor, the hunter ran and the crown grew heavy—a halo of iron and ash that answers to no gentle hand.'\n";
     if (unlocked.trueEnd) {
       if (loopFate.brokeLoop) {
@@ -1697,6 +1709,10 @@ function buildCodexManuscript() {
     manuscript += "[ RECORDED WHISPERS ]\n";
     recordedWhispers.forEach((line) => {
       manuscript += "  " + line + "\n";
+      const note = getFragmentMeaningNote(line);
+      if (note) {
+        manuscript += note + "\n";
+      }
     });
   }
 
@@ -1758,7 +1774,7 @@ function processCommand(cmd) {
       " - trueabyss: Triggers the Bottomless Pit (or Empty Sheol if Crown is worn)\n" +
       " - flee: Triggers the Watcher Chase Phase (if Crown is not yet worn)\n" +
       " - unlockall: Unlocks the 3 base seals, restores The Watcher & spawns Crimson Fruit\n" +
-      " - unlockwhispers: Adds all abyssal whispers to the Codex [C]\n" +
+      " - unlockwhispers: Adds all abyssal clue fragments to the Codex [C]\n" +
       " - unlockseals [sheol|pit]: Unlocks all excavated seals in the Codex [C]\n" +
       " - godmode: Toggles invulnerability against The Watcher\n" +
       " - speed <val>: Sets player speed (default: 360)\n" +
@@ -1808,6 +1824,7 @@ function processCommand(cmd) {
     wiseTreeTouches = 0;
     wiseTreeRiddleHeard = false;
     cipherUnwound = false;
+    wiseTreeShockwave = null;
     loopFate = { brokeLoop: false, keptLoop: false };
     savedSealsCount = 0;
     savedPitSealsCount = 0;
@@ -1869,13 +1886,13 @@ function processCommand(cmd) {
     logToConsole("[SYS]: Base 3 seals unlocked, Watcher restored, and Crimson Fruit spawned in Eden.");
   } else if (baseCmd === "unlockwhispers" || baseCmd === "allwhispers") {
     markCheatUsed();
-    for (const line of watcherProximityWhispers) {
+    for (const line of WATCHER_CLUE_FRAGMENTS) {
       recordedWhispers.add(line);
     }
     if (codexOpen) {
       buildCodexManuscript();
     }
-    logToConsole(`[SYS]: Added all ${recordedWhispers.size} whispers to the Codex [C].`);
+    logToConsole(`[SYS]: Added all ${recordedWhispers.size} clue fragments to the Codex [C].`);
   } else if (baseCmd === "unlockseals" || baseCmd === "allseals") {
     markCheatUsed();
     const target = parts[1];
@@ -2138,24 +2155,17 @@ function handleWiseTreeTouch() {
   loreBox.style.color = "#e0e0e0";
   loreBox.style.fontStyle = "normal";
 
-  if (badges.cipherDecoded) {
-    setLore("\"Nothing more deceptive than an obvious fact... Every shadow in the dark was trying to keep your hands off the crown.\"");
-    return;
-  }
-
-  if (wiseTreeRiddleHeard && hasUnwoundWiseTreeAnswer()) {
-    playTrueEndingSound();
-    unlockBadge("cipherDecoded");
+  if (cipherUnwound || badges.cipherDecoded) {
+    cipherUnwound = true;
     loreBox.style.color = "#ffd700";
-    loreBox.style.fontStyle = "normal";
-    setLore("\"THERE IS NOTHING MORE DECEPTIVE THAN AN OBVIOUS FACT... Solitude is the audience for the strange—the green was always a painted curtain, and every shadow that chased you through the dark was trying to keep your hands off the crown.\"");
+    setLore("\"The turning ring, the iron weight, and what bound them have yielded—the grove stands unbound in golden light.\"");
     return;
   }
 
   if (wiseTreeTouches === 1) {
-    setLore("\"Five roots hold this grove together, though the dark below counts against them.\"");
+    setLore("\"Eight stones anchor the roots of this grove, though six branches cast the shadow below.\"");
   } else if (wiseTreeTouches === 2) {
-    setLore("\"Not every shadow that follows you wishes you harm.\"");
+    setLore("\"Listen to the dark when it draws near—it leaves three fragments of what traps the circle, not the word that sets it free.\"");
   } else {
     wiseTreeRiddleHeard = true;
     setLore(`"${WISE_TREE_RIDDLE}"`);
@@ -2289,11 +2299,23 @@ function checkCollision(ax, ay, aw, ah, bx, by, bw, bh) {
   return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 }
 
-function drawTree(x, y, style = "round", rot = 0) {
+function drawTree(x, y, style = "round", rot = 0, isWise = false) {
+  const luminous = Boolean(isWise && (cipherUnwound || badges.cipherDecoded));
+
   ctx.fillStyle = lerpColor("#2e1c0c", "#1a1412", rot);
   ctx.fillRect(x + 16, y + 22, 13, 20);
 
-  ctx.fillStyle = lerpColor("#1b4d1b", "#3d3324", rot);
+  if (luminous) {
+    const pulse = (Math.sin(glitchTimer * 0.08) + 1) / 2;
+    ctx.fillStyle = `rgba(255, 215, 0, ${0.18 + pulse * 0.14})`;
+    ctx.beginPath();
+    ctx.arc(x + 22.5, y + 16, 26 + pulse * 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = luminous
+    ? lerpColor("#d4a017", "#f0c45a", 0.55)
+    : lerpColor("#1b4d1b", "#3d3324", rot);
   if (style === "boxy") {
     ctx.fillRect(x + 5, y + 5, 35, 22);
   } else {
@@ -2302,7 +2324,13 @@ function drawTree(x, y, style = "round", rot = 0) {
     ctx.fill();
   }
 
-  if (rot > 0.35) {
+  if (luminous) {
+    ctx.strokeStyle = "#ffd700";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(x + 22.5, y + 16, 21, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (rot > 0.35) {
     ctx.strokeStyle = `rgba(20, 10, 10, ${(rot - 0.3) * 1.2})`;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -2312,6 +2340,26 @@ function drawTree(x, y, style = "round", rot = 0) {
     ctx.lineTo(x + 31, y + 12);
     ctx.stroke();
   }
+}
+
+function drawWiseTreeShockwave() {
+  if (!wiseTreeShockwave) return;
+  const cx = wiseTree.x + wiseTree.width / 2;
+  const cy = wiseTree.y + wiseTree.height / 2;
+
+  ctx.save();
+  ctx.strokeStyle = `rgba(255, 215, 0, ${wiseTreeShockwave.alpha.toFixed(2)})`;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, wiseTreeShockwave.radius, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = `rgba(255, 248, 200, ${(wiseTreeShockwave.alpha * 0.55).toFixed(2)})`;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, Math.max(8, wiseTreeShockwave.radius * 0.72), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawPlayerWatcherRings(px, py, psize) {
@@ -2663,6 +2711,14 @@ function updateEmptySheolCinematic(dt) {
 function update(dt) {
   if (consoleOpen || codexOpen || riddleModalOpen) return;
 
+  if (wiseTreeShockwave) {
+    wiseTreeShockwave.radius += 280 * dt;
+    wiseTreeShockwave.alpha -= 0.78 * dt;
+    if (wiseTreeShockwave.alpha <= 0) {
+      wiseTreeShockwave = null;
+    }
+  }
+
   if (!isUpsideDown) {
     updateAmbientSoundscape(0, false, false);
     updateSanityBorder();
@@ -2688,8 +2744,8 @@ function update(dt) {
 
   if (isUpsideDown && Math.random() < (emptySheol ? 0.035 : 0.05)) {
     const texts = emptySheol
-      ? ["0x7FFF", "THRONE_EMPTY", "01..26", "SHEOL", "10-26-K-09-Q  02-14-K  05-14-K-13-R"]
-      : ["0x7FFF", "ABANDON", "01..26", "07-03-A", "SHEOL"];
+      ? ["0x7FFF", "THRONE_EMPTY", "01..26", "SHEOL", FRAGMENT_THE_BOUND]
+      : ["0x7FFF", "ABANDON", "01..26", FRAGMENT_THE_WHEEL, "SHEOL"];
     subliminalGlyphs.push({
       text: texts[Math.floor(Math.random() * texts.length)],
       x: Math.random() * (canvas.width - 140),
@@ -3123,13 +3179,14 @@ function draw() {
 
     drawDemonKingSideCallout();
 
-    drawTree(wiseTree.x, wiseTree.y, wiseTree.style, rot);
+    drawTree(wiseTree.x, wiseTree.y, wiseTree.style, rot, true);
+    drawWiseTreeShockwave();
 
     for (const tree of forestTrees) {
-      drawTree(tree.x, tree.y, tree.style, rot);
+      drawTree(tree.x, tree.y, tree.style, rot, false);
     }
 
-    drawTree(anomaly.x, anomaly.y, anomaly.style, Math.min(1, rot + 0.25));
+    drawTree(anomaly.x, anomaly.y, anomaly.style, Math.min(1, rot + 0.25), false);
 
   } else {
     const emptySheol = isEmptySheolActive();
