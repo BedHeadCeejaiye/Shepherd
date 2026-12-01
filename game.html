@@ -500,19 +500,17 @@ let demonKingAnnouncedThisRun = false;
 let stillSheepEyesGathered = 0;
 
 // Wise Tree & Two-Part Cipher Progression State
-// Clue 1 (A1Z26: 01..26 -> A..Z) is hinted inside Sheol Seal II.
-// Clue 2 (Two-Number Shift Key): Wise Tree mentions 5 roots on first touch; shift key is 5 - 2 = 3.
+// Numbers (01..26) use +8 A1Z26 shift; Letters (A..Z) use +6 Caesar shift.
 let wiseTreeTouches = 0;
 let wiseTreeRiddleHeard = false;
 let cipherUnwound = Boolean(savedBadges.cipherDecoded);
 
-const TREE_KEY_NUMBER = 5;
-const WATCHER_KEY_NUMBER = 2;
-const CIPHER_SHIFT = TREE_KEY_NUMBER - WATCHER_KEY_NUMBER; // 3
+const NUMBER_CIPHER_SHIFT = 8;
+const LETTER_CIPHER_SHIFT = 6;
 
-const WISE_TREE_RIDDLE = "What must be shattered so the pasture stops turning on its own?";
+const WISE_TREE_RIDDLE = "The shepherd wears the crown until the crown becomes the cage; shatter the circle before the soil forgets your name.";
 const WISE_TREE_ANSWER_PLAIN = "BREAK THE WHEEL";
-const WISE_TREE_ANSWER_ENCODED = "05-21-H-04-N  W-11-H  26-K-H-08-O";
+const WISE_TREE_ANSWER_ENCODED = "10-26-K-09-Q  02-14-K  05-14-K-13-R";
 
 const DEMON_KING_LORE = "Oh, Faker maybe in trouble here! Death Mark... tries to clean it up for Ryu. Oh, look at the cleanse! Look at the moves! FAKER, WHAT WAS THAT?!";
 
@@ -552,7 +550,6 @@ function submitRiddleAnswer() {
 
   if (normalized === WISE_TREE_ANSWER_PLAIN) {
     cipherUnwound = true;
-    recordedWhispers.add(WISE_TREE_ANSWER_ENCODED);
     playTrueEndingSound();
     unlockBadge("cipherDecoded");
     setWhisperShake(false);
@@ -630,22 +627,23 @@ function evaluateCorruptedEdenDemonKing() {
   }
 }
 
-// ==================== TWO-STEP NUMBER + CAESAR SHIFT DECODER ====================
-// Step 1: Convert two-digit tokens (01..26 -> A..Z) while keeping letters intact.
-// Step 2: Shift letters backward by CIPHER_SHIFT (5 - 2 = 3).
+// ==================== TWO-STEP NUMBER (+8) + CAESAR (+6) DECODER ====================
+// Step 1: Convert two-digit tokens (01..26) shifted backward by NUMBER_CIPHER_SHIFT (8) -> A..Z.
+// Step 2: Shift letters backward by LETTER_CIPHER_SHIFT (6) -> A..Z.
 function decodeMixedWatcherWhisper(encoded) {
   const withoutTag = encoded.replace(/^\[\+\d+\]\s*/i, "");
-  const stepOneLetters = withoutTag
-    .replace(/\b(0?[1-9]|1[0-9]|2[0-6])\b/g, (_, numStr) => {
-      const n = parseInt(numStr, 10);
-      return String.fromCharCode(64 + n);
-    })
-    .replace(/-/g, "");
+  const stepOneNumbers = withoutTag.replace(/\b(0?[1-9]|1[0-9]|2[0-6])\b/g, (_, numStr) => {
+    const rawNum = parseInt(numStr, 10);
+    const unshiftedNum = ((rawNum - 1 - NUMBER_CIPHER_SHIFT) % 26 + 26) % 26 + 1;
+    return String.fromCharCode(64 + unshiftedNum);
+  });
 
-  return stepOneLetters.replace(/[A-Za-z]/g, (ch) => {
+  const cleaned = stepOneNumbers.replace(/-/g, "");
+
+  return cleaned.replace(/[A-Za-z]/g, (ch) => {
     const base = ch >= "a" ? 97 : 65;
     const code = ch.charCodeAt(0) - base;
-    return String.fromCharCode(((code - CIPHER_SHIFT + 26) % 26) + base);
+    return String.fromCharCode(((code - LETTER_CIPHER_SHIFT + 26) % 26) + base);
   });
 }
 
@@ -1525,16 +1523,16 @@ const pitSigilLore = [
   "THE NINTH SIGIL BREAKS. IT FLEES INTO THE DARK—HUNT IT DOWN."
 ];
 
-// Mixed Numbers + Letters (A1Z26 + Caesar Shift +3)
+// Mixed Numbers (+8 A1Z26) + Letters (+6 Caesar Shift)
 const watcherProximityWhispers = [
-  "02-24-X  04-21-H  17-18-W  W-11-H  09-12-21-22-W",
-  "12-W  W-24-21-17-22  04-10-04-12-17",
-  "07-18  17-18-W  26-08-04-21  W-11-H  21-12-17-10-22",
-  "12  22-08-H  W-11-H  22-19-04-21-14",
-  "07-18  17-18-W  05-08-06-18-16-H  16-H",
-  "W-11-H  07-18-18-21  12-22  04  26-04-25-18-24-W",
-  "05-21-H-04-N  W-11-H  26-K-H-08-O",
-  "05-21-H-04-N  W-11-H  26-K-H-08-O"
+  "07-03-A  09-24-K  22-23-Z  02-14-K  14-17-X-25-Z",
+  "17-Z  02-03-X-22-Y  09-15-09-17-T",
+  "12-23  22-23-Z  05-11-09-24  02-14-K  26-17-22-15-Y",
+  "17  25-11-K  02-14-K  25-24-09-24-Q",
+  "12-23  22-23-Z  10-11-09-23-S-K  19-K",
+  "02-14-K  12-23-23-24  17-Y  09  05-09-04-23-03-Z",
+  "10-26-K-09-Q  02-14-K  05-14-K-13-R",
+  "10-26-K-09-Q  02-14-K  05-14-K-13-R"
 ];
 
 const cipherHints = {
@@ -1693,18 +1691,6 @@ function buildCodexManuscript() {
     manuscript += "\n";
   } else {
     manuscript += "  * [ Sealed with a heavy wax stamp. Descend into Abaddon and shatter its seals to decode this realm... ] *\n\n";
-  }
-
-  if (wiseTreeRiddleHeard || badges.cipherDecoded) {
-    manuscript += "[ THE GROVE'S RIDDLE ]\n";
-    manuscript += "  \"" + WISE_TREE_RIDDLE + "\"\n";
-    if (badges.cipherDecoded) {
-      manuscript += "  --- ANSWERED IN PLAIN TONGUE: \"BREAK THE WHEEL\" ---\n";
-      manuscript += "  'There is nothing more deceptive than an obvious fact. The Watcher saw what was coming—every hunt was a warning to keep your hands off the crown.'\n";
-    } else {
-      manuscript += "  * [ Unanswered... ] *\n";
-    }
-    manuscript += "\n";
   }
 
   if (recordedWhispers.size > 0) {
@@ -2702,8 +2688,8 @@ function update(dt) {
 
   if (isUpsideDown && Math.random() < (emptySheol ? 0.035 : 0.05)) {
     const texts = emptySheol
-      ? ["0x7FFF", "THRONE_EMPTY", "01..26", "SHEOL", "05-21-H-04-N  W-11-H  26-K-H-08-O"]
-      : ["0x7FFF", "ABANDON", "01..26", "02-24-X", "SHEOL"];
+      ? ["0x7FFF", "THRONE_EMPTY", "01..26", "SHEOL", "10-26-K-09-Q  02-14-K  05-14-K-13-R"]
+      : ["0x7FFF", "ABANDON", "01..26", "07-03-A", "SHEOL"];
     subliminalGlyphs.push({
       text: texts[Math.floor(Math.random() * texts.length)],
       x: Math.random() * (canvas.width - 140),
