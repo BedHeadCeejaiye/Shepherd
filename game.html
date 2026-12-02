@@ -407,7 +407,7 @@
   <div class="hud-right">
     <div class="volume-container">
       <span>VOL</span>
-      <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.45">
+      <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.35">
     </div>
     <span id="realm-text" style="color: #a8e6cf;">REALM: EDEN'S GROVE</span>
   </div>
@@ -515,6 +515,7 @@ let watcherLungeSurge = 1.0;
 let lullSilenceTimer = 0;
 let lullCooldown = 5.5;
 let glitchTearTimer = 0;
+let lastHeartbeatTime = 0;
 
 // Wise Tree & Ciphered Acrostic Puzzle State
 // Numbers (01..26) use +8 A1Z26 shift; Letters (A..Z) use +6 Caesar shift.
@@ -888,596 +889,219 @@ function getEdenRotLevel() {
   return hasCrownEquipped() ? 0.75 : 0.0;
 }
 
-// ==================== HORROR-GAME WEB AUDIO ENGINE ====================
-// Inspired by Silent Hill (room tone & metallic resonance), Amnesia (breath &
-// proximity tension), and FNAF (silence + sharp stingers).
+// ==================== EERIE BACKGROUND + HORROR SFX ENGINE ====================
+// Mapped to your chosen clips:
+// - eerieBg: looping eerie background bed
+// - huntStart: Jumpscare Chase (hunt start / chase tension)
+// - catchScare: Demonic Woman Scream (Watcher catch / jumpscare hit)
+// - rattleCue: Alien Monster Noises (Watcher creature rattle / lunge / flicker)
+// - whisperCue: Horror Whispering (proximity whispers & idle whispers)
+const SOUND_FILES = {
+  eerieBg: "sounds/eerie-ambience.mp3",
+  huntStart: "sounds/jumpscare-chase.mp3",
+  catchScare: "sounds/demonic-screech.mp3",
+  rattleCue: "sounds/alien-monster-rattle.mp3",
+  whisperCue: "sounds/horror-whispering.mp3",
+  pickup: "sounds/dark-chime.mp3",
+  doorThreshold: "sounds/door-echo.mp3",
+  trueEnding: "sounds/eerie-resolve.mp3"
+};
+
 let audioCtx = null;
 let masterGain = null;
-
-let roomToneFilter = null;
-let roomToneGain = null;
-let windFilter = null;
-let windGain = null;
-let tensionBreathFilter = null;
-let tensionBreathGain = null;
-
-let nextClankTime = 0;
-let nextBreathTime = 0;
-let nextFootstepTime = 0;
-let lastHeartbeatTime = 0;
-
-function createNoiseBuffer(seconds = 4, pinkness = 0.03) {
-  const bufferSize = audioCtx.sampleRate * seconds;
-  const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-  const output = noiseBuffer.getChannelData(0);
-  let lastOut = 0.0;
-  for (let i = 0; i < bufferSize; i++) {
-    const white = Math.random() * 2 - 1;
-    lastOut = (lastOut + (pinkness * white)) / (1 + pinkness);
-    output[i] = lastOut * 2.4;
-  }
-  return noiseBuffer;
-}
+let eerieBgAudio = null;
+const sfxCache = {};
 
 function initAudioEngine() {
-  if (audioCtx) return;
-  try {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    masterGain = audioCtx.createGain();
-    masterGain.gain.setValueAtTime(parseFloat(volumeSlider.value), audioCtx.currentTime);
-    masterGain.connect(audioCtx.destination);
+  if (!audioCtx) {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(parseFloat(volumeSlider.value), audioCtx.currentTime);
+      masterGain.connect(audioCtx.destination);
+    } catch (e) {}
+  }
 
-    // 1. Pastoral wind / air bed (Eden)
-    const windNoise = audioCtx.createBufferSource();
-    windNoise.buffer = createNoiseBuffer(4, 0.025);
-    windNoise.loop = true;
+  if (!eerieBgAudio && SOUND_FILES.eerieBg) {
+    eerieBgAudio = new Audio(SOUND_FILES.eerieBg);
+    eerieBgAudio.loop = true;
+    eerieBgAudio.preload = "auto";
+    eerieBgAudio.volume = parseFloat(volumeSlider.value) * 0.42;
+  }
+}
 
-    windFilter = audioCtx.createBiquadFilter();
-    windFilter.type = "bandpass";
-    windFilter.frequency.setValueAtTime(340, audioCtx.currentTime);
-    windFilter.Q.setValueAtTime(0.75, audioCtx.currentTime);
+function getSfxAudio(key) {
+  const src = SOUND_FILES[key];
+  if (!src) return null;
+  if (!sfxCache[key]) {
+    const el = new Audio(src);
+    el.preload = "auto";
+    sfxCache[key] = el;
+  }
+  return sfxCache[key];
+}
 
-    windGain = audioCtx.createGain();
-    windGain.gain.setValueAtTime(0.055, audioCtx.currentTime);
+function playSfxFile(key, volumeScale = 1.0, fallbackFn = null) {
+  const vol = parseFloat(volumeSlider.value);
+  if (vol <= 0) return;
 
-    windNoise.connect(windFilter);
-    windFilter.connect(windGain);
-    windGain.connect(masterGain);
-    windNoise.start(0);
-
-    // 2. Silent Hill style dark room-tone / low industrial air (Sheol / Abaddon)
-    const roomNoise = audioCtx.createBufferSource();
-    roomNoise.buffer = createNoiseBuffer(4, 0.05);
-    roomNoise.loop = true;
-
-    roomToneFilter = audioCtx.createBiquadFilter();
-    roomToneFilter.type = "lowpass";
-    roomToneFilter.frequency.setValueAtTime(115, audioCtx.currentTime);
-    roomToneFilter.Q.setValueAtTime(2.6, audioCtx.currentTime);
-
-    roomToneGain = audioCtx.createGain();
-    roomToneGain.gain.setValueAtTime(0.0, audioCtx.currentTime);
-
-    roomNoise.connect(roomToneFilter);
-    roomToneFilter.connect(roomToneGain);
-    roomToneGain.connect(masterGain);
-    roomNoise.start(0);
-
-    // 3. Amnesia style breath / cold draft bed near danger
-    const breathNoise = audioCtx.createBufferSource();
-    breathNoise.buffer = createNoiseBuffer(4, 0.035);
-    breathNoise.loop = true;
-
-    tensionBreathFilter = audioCtx.createBiquadFilter();
-    tensionBreathFilter.type = "bandpass";
-    tensionBreathFilter.frequency.setValueAtTime(780, audioCtx.currentTime);
-    tensionBreathFilter.Q.setValueAtTime(1.8, audioCtx.currentTime);
-
-    tensionBreathGain = audioCtx.createGain();
-    tensionBreathGain.gain.setValueAtTime(0.0, audioCtx.currentTime);
-
-    breathNoise.connect(tensionBreathFilter);
-    tensionBreathFilter.connect(tensionBreathGain);
-    tensionBreathGain.connect(masterGain);
-    breathNoise.start(0);
-
-    const nowMs = performance.now();
-    nextClankTime = nowMs + 2600;
-    nextBreathTime = nowMs + 3400;
-    nextFootstepTime = nowMs + 250;
-  } catch (e) {}
+  const template = getSfxAudio(key);
+  if (template) {
+    try {
+      const clip = template.cloneNode();
+      clip.volume = Math.max(0, Math.min(1, vol * volumeScale));
+      clip.play().then(() => {}).catch(() => {
+        if (fallbackFn) fallbackFn();
+      });
+      return;
+    } catch (e) {}
+  }
+  if (fallbackFn) fallbackFn();
 }
 
 function unlockAudio() {
-  if (!audioCtx) {
-    initAudioEngine();
-  }
+  initAudioEngine();
   if (audioCtx && audioCtx.state === "suspended") {
-    audioCtx.resume();
+    audioCtx.resume().catch(() => {});
+  }
+}
+
+function syncEerieBackground(shouldPlay, targetScale = 0.42) {
+  const vol = parseFloat(volumeSlider.value);
+  if (!eerieBgAudio) return;
+
+  if (!shouldPlay || vol <= 0) {
+    if (!eerieBgAudio.paused) {
+      eerieBgAudio.pause();
+    }
+    return;
+  }
+
+  eerieBgAudio.volume = Math.max(0, Math.min(1, vol * targetScale));
+  if (eerieBgAudio.paused) {
+    eerieBgAudio.play().catch(() => {});
   }
 }
 
 volumeSlider.addEventListener("input", (e) => {
   unlockAudio();
+  const val = parseFloat(e.target.value);
   if (masterGain && audioCtx) {
-    masterGain.gain.setValueAtTime(parseFloat(e.target.value), audioCtx.currentTime);
+    masterGain.gain.setValueAtTime(val, audioCtx.currentTime);
+  }
+  if (eerieBgAudio) {
+    eerieBgAudio.volume = Math.max(0, Math.min(1, val * 0.42));
+    if (val <= 0 && !eerieBgAudio.paused) {
+      eerieBgAudio.pause();
+    }
   }
 });
 
-// Distant resonant metallic clang (Silent Hill style)
-function playDistantMetalClank() {
-  if (!audioCtx || audioCtx.state !== "running" || lullSilenceTimer > 0) return;
-  try {
-    const now = audioCtx.currentTime;
-    const base = 165 + Math.random() * 115;
-    const ratios = [1.0, 1.48, 2.17];
-
-    ratios.forEach((r, idx) => {
-      const osc = audioCtx.createOscillator();
-      const filter = audioCtx.createBiquadFilter();
-      const gain = audioCtx.createGain();
-
-      osc.type = idx === 0 ? "triangle" : "sine";
-      const startFreq = base * r;
-      osc.frequency.setValueAtTime(startFreq, now);
-      osc.frequency.exponentialRampToValueAtTime(startFreq * 0.96, now + 0.75);
-
-      filter.type = "bandpass";
-      filter.frequency.setValueAtTime(startFreq, now);
-      filter.Q.setValueAtTime(9.0, now);
-
-      const peak = (0.042 / (idx + 1)) * (isUpsideDown ? 1.0 : 0.65);
-      gain.gain.setValueAtTime(0.0005, now);
-      gain.gain.linearRampToValueAtTime(peak, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(masterGain);
-
-      osc.start(now);
-      osc.stop(now + 0.8);
-    });
-  } catch (e) {}
-}
-
-// Slow breath / cold draft swell (Amnesia style)
-function playBreathTension(proximity = 0.2) {
-  if (!audioCtx || audioCtx.state !== "running" || lullSilenceTimer > 0) return;
-  try {
-    const now = audioCtx.currentTime;
-    const dur = 1.65;
-    const bufLen = Math.floor(audioCtx.sampleRate * dur);
-    const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
-    const data = buf.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < bufLen; i++) {
-      const white = Math.random() * 2 - 1;
-      last = (last + 0.04 * white) / 1.04;
-      data[i] = last * 2.0;
-    }
-
-    const src = audioCtx.createBufferSource();
-    src.buffer = buf;
-
-    const filter = audioCtx.createBiquadFilter();
-    filter.type = "bandpass";
-    const fBase = 520 + proximity * 340;
-    filter.frequency.setValueAtTime(fBase, now);
-    filter.frequency.linearRampToValueAtTime(fBase * 1.35, now + dur * 0.45);
-    filter.frequency.exponentialRampToValueAtTime(fBase * 0.75, now + dur);
-    filter.Q.setValueAtTime(2.2, now);
-
-    const gain = audioCtx.createGain();
-    const peak = isUpsideDown ? (0.07 + proximity * 0.09) : 0.04;
-    gain.gain.setValueAtTime(0.0005, now);
-    gain.gain.linearRampToValueAtTime(peak, now + dur * 0.42);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(masterGain);
-
-    src.start(now);
-    src.stop(now + dur + 0.02);
-  } catch (e) {}
-}
-
-// Dry, low footstep thud
-function playFootstepCue(proximity = 0) {
-  if (!audioCtx || audioCtx.state !== "running" || lullSilenceTimer > 0 || gameOver) return;
+// Lightweight fallback tones when external SFX files aren't loaded yet
+function fallbackTone(freqStart, freqEnd, duration, peakGain, type = "triangle") {
+  if (!audioCtx || audioCtx.state !== "running") return;
   try {
     const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-
-    osc.type = "sine";
-    const startFreq = isUpsideDown ? (78 + proximity * 24 + Math.random() * 10) : (90 + Math.random() * 10);
-    osc.frequency.setValueAtTime(startFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(26, now + 0.065);
-
-    const vol = isUpsideDown ? (0.045 + proximity * 0.065) : 0.02;
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(vol, now + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
-
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+    gain.gain.setValueAtTime(peakGain, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(gain);
     gain.connect(masterGain);
-
     osc.start(now);
-    osc.stop(now + 0.08);
+    osc.stop(now + duration + 0.02);
   } catch (e) {}
 }
 
-// Jump scare #1: Watcher initially locks onto you when entering Sheol / Abaddon (FNAF + Silent Hill sting)
 function playWatcherHuntStartScare(isPit = false) {
-  try {
-    unlockAudio();
-    const now = audioCtx.currentTime;
+  unlockAudio();
+  playSfxFile("huntStart", isPit ? 1.0 : 0.85, () => {
+    fallbackTone(isPit ? 130 : 110, 26, 0.35, 0.22, "sawtooth");
+    fallbackTone(440, 293.66, 0.28, 0.08, "triangle");
+  });
+}
 
-    // Punchy sub-bass drop
-    const sub = audioCtx.createOscillator();
-    const subGain = audioCtx.createGain();
-    sub.type = "sine";
-    sub.frequency.setValueAtTime(isPit ? 120 : 105, now);
-    sub.frequency.exponentialRampToValueAtTime(22, now + 0.42);
-    subGain.gain.setValueAtTime(0.45, now);
-    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-    sub.connect(subGain);
-    subGain.connect(masterGain);
-    sub.start(now);
-    sub.stop(now + 0.46);
+function playWatcherRattleCue(intensity = 0.75) {
+  unlockAudio();
+  playSfxFile("rattleCue", intensity, () => {
+    fallbackTone(150, 48, 0.22, 0.14, "sawtooth");
+  });
+}
 
-    // Sharp dissonant sting (tritone/minor-second tension)
-    const stingFreqs = isPit ? [440, 622.25] : [392.0, 554.37];
-    stingFreqs.forEach((freq, idx) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = idx === 0 ? "triangle" : "sawtooth";
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 0.34);
-
-      const filter = audioCtx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.setValueAtTime(freq * 1.4, now);
-      filter.Q.setValueAtTime(2.4, now);
-
-      gain.gain.setValueAtTime(0.14, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(masterGain);
-      osc.start(now);
-      osc.stop(now + 0.38);
-    });
-
-    // Crisp transient static burst
-    const len = Math.floor(audioCtx.sampleRate * 0.19);
-    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.24));
-    }
-    const noise = audioCtx.createBufferSource();
-    noise.buffer = buf;
-
-    const filter = audioCtx.createBiquadFilter();
-    filter.type = "highpass";
-    filter.frequency.setValueAtTime(1100, now);
-
-    const nGain = audioCtx.createGain();
-    nGain.gain.setValueAtTime(0.32, now);
-    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-
-    noise.connect(filter);
-    filter.connect(nGain);
-    nGain.connect(masterGain);
-    noise.start(now);
-  } catch (e) {}
+function playWhisperCue(intensity = 0.7) {
+  unlockAudio();
+  playSfxFile("whisperCue", intensity, () => {
+    fallbackTone(240, 95, 0.16, 0.09, "sine");
+  });
 }
 
 function playFlickerSound() {
-  try {
-    unlockAudio();
-    const now = audioCtx.currentTime;
-
-    const bufferSize = Math.floor(audioCtx.sampleRate * 0.14);
-    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
-    }
-
-    const noise = audioCtx.createBufferSource();
-    noise.buffer = buffer;
-
-    const filter = audioCtx.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(1800, now);
-    filter.Q.setValueAtTime(2.0, now);
-
-    const noiseGain = audioCtx.createGain();
-    noiseGain.gain.setValueAtTime(0.26, now);
-    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-
-    noise.connect(filter);
-    filter.connect(noiseGain);
-    noiseGain.connect(masterGain);
-    noise.start(now);
-
-    const sub = audioCtx.createOscillator();
-    const subGain = audioCtx.createGain();
-    sub.type = "sine";
-    sub.frequency.setValueAtTime(88, now);
-    sub.frequency.exponentialRampToValueAtTime(25, now + 0.15);
-
-    subGain.gain.setValueAtTime(0.24, now);
-    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-
-    sub.connect(subGain);
-    subGain.connect(masterGain);
-    sub.start(now);
-    sub.stop(now + 0.17);
-  } catch (e) {}
+  unlockAudio();
+  playWatcherRattleCue(0.75);
 }
 
-function updateAmbientSoundscape(proximity, isAbyss, isPit) {
-  if (!audioCtx || audioCtx.state !== "running") return;
-  const now = audioCtx.currentTime;
-  const perfNow = performance.now();
-  const rot = getEdenRotLevel();
-
-  // Dead-air lull before tension spikes
+function updateAmbientSoundscape(_proximity, isAbyss, isPit) {
   if (lullSilenceTimer > 0) {
-    if (windGain) windGain.gain.setTargetAtTime(0.0005, now, 0.025);
-    if (roomToneGain) roomToneGain.gain.setTargetAtTime(0.002, now, 0.025);
-    if (tensionBreathGain) tensionBreathGain.gain.setTargetAtTime(0.0, now, 0.025);
+    syncEerieBackground(false);
     return;
   }
 
-  if (!isAbyss) {
-    if (windGain) {
-      windGain.gain.setTargetAtTime(loopFate.brokeLoop ? 0.04 : 0.06 * (1 - rot * 0.35), now, 0.35);
-    }
-    if (windFilter) {
-      windFilter.frequency.setTargetAtTime(340 + rot * 420 + (hauntedBySheolThisRun ? 160 : 0), now, 0.35);
-    }
-    if (roomToneGain) {
-      roomToneGain.gain.setTargetAtTime(loopFate.brokeLoop ? 0.0 : rot * 0.16 + (hauntedBySheolThisRun ? 0.06 : 0), now, 0.35);
-    }
-    if (roomToneFilter) {
-      roomToneFilter.frequency.setValueAtTime(95 + rot * 90 + (hauntedBySheolThisRun ? 45 : 0), now, 0.35);
-    }
-    if (tensionBreathGain) {
-      tensionBreathGain.gain.setTargetAtTime(hauntedBySheolThisRun ? 0.015 : 0.0, now, 0.35);
-    }
-
-    if (hauntedBySheolThisRun && perfNow >= nextClankTime) {
-      playDistantMetalClank();
-      nextClankTime = perfNow + 4800 + Math.random() * 5500;
-    }
-    if (hauntedBySheolThisRun && perfNow >= nextBreathTime) {
-      playBreathTension(0.25);
-      nextBreathTime = perfNow + 5200 + Math.random() * 5500;
-    }
-  } else if (isEmptySheolActive()) {
-    if (windGain) windGain.gain.setTargetAtTime(0.0, now, 0.2);
-    if (roomToneGain) roomToneGain.gain.setTargetAtTime(loopFate.brokeLoop ? 0.03 : 0.14, now, 0.35);
-    if (roomToneFilter) roomToneFilter.frequency.setValueAtTime(105, now, 0.35);
-    if (tensionBreathGain) tensionBreathGain.gain.setTargetAtTime(0.01, now, 0.35);
-
-    if (perfNow >= nextClankTime) {
-      playDistantMetalClank();
-      nextClankTime = perfNow + 4200 + Math.random() * 5200;
-    }
-  } else {
-    const pitBoost = isPit ? 0.1 : 0.0;
-    if (windGain) windGain.gain.setTargetAtTime(0.0, now, 0.2);
-    if (roomToneGain) roomToneGain.gain.setTargetAtTime(0.24 + pitBoost + proximity * 0.22, now, 0.25);
-    if (roomToneFilter) {
-      roomToneFilter.frequency.setValueAtTime(105 + pitBoost * 160 + proximity * 240, now, 0.2);
-    }
-    if (tensionBreathGain) {
-      tensionBreathGain.gain.setTargetAtTime(0.015 + proximity * 0.065, now, 0.25);
-    }
-    if (tensionBreathFilter) {
-      tensionBreathFilter.frequency.setValueAtTime(620 + proximity * 520, now, 0.2);
-    }
-
-    if (perfNow >= nextClankTime) {
-      playDistantMetalClank();
-      nextClankTime = perfNow + (isPit ? 2600 : 3400) + Math.random() * 3800;
-    }
-    if (perfNow >= nextBreathTime) {
-      playBreathTension(proximity);
-      nextBreathTime = perfNow + 2800 + Math.random() * 3600;
-    }
-  }
+  const shouldPlayEerie = Boolean(isAbyss || hauntedBySheolThisRun || getEdenRotLevel() > 0.3);
+  const scale = isAbyss ? (isPit ? 0.52 : 0.42) : 0.26;
+  syncEerieBackground(shouldPlayEerie, scale);
 }
 
 function playEdenCollectSound() {
-  try {
-    unlockAudio();
-    const now = audioCtx.currentTime;
-    const rot = getEdenRotLevel();
-    [440, 554.37, 659.25].forEach((freq, i) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "sine";
-      const detuned = freq * (1 - rot * 0.07 * (i === 1 ? -1 : 1));
-      osc.frequency.setValueAtTime(detuned, now + i * 0.055);
-      gain.gain.setValueAtTime(0.085, now + i * 0.055);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.055 + 0.22);
-      osc.connect(gain);
-      gain.connect(masterGain);
-      osc.start(now + i * 0.055);
-      osc.stop(now + i * 0.055 + 0.24);
-    });
-  } catch (e) {}
+  unlockAudio();
+  playSfxFile("pickup", 0.65, () => {
+    fallbackTone(440, 659.25, 0.16, 0.06, "sine");
+  });
 }
 
 function playAbyssCollectSound() {
-  try {
-    unlockAudio();
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const filter = audioCtx.createBiquadFilter();
-    const gain = audioCtx.createGain();
-
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(175, now);
-    osc.frequency.exponentialRampToValueAtTime(46, now + 0.28);
-
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(480, now);
-
-    gain.gain.setValueAtTime(0.2, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + 0.32);
-  } catch (e) {}
+  unlockAudio();
+  playSfxFile("pickup", 0.8, () => {
+    fallbackTone(190, 65, 0.22, 0.1, "triangle");
+  });
 }
 
 function playPitCollectSound() {
-  try {
-    unlockAudio();
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const overtone = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-
-    osc.type = "triangle";
-    overtone.type = "sine";
-    osc.frequency.setValueAtTime(210, now);
-    osc.frequency.exponentialRampToValueAtTime(52, now + 0.26);
-    overtone.frequency.setValueAtTime(311.13, now);
-    overtone.frequency.exponentialRampToValueAtTime(78, now + 0.26);
-
-    gain.gain.setValueAtTime(0.18, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-
-    osc.connect(gain);
-    overtone.connect(gain);
-    gain.connect(masterGain);
-    osc.start(now);
-    overtone.start(now);
-    osc.stop(now + 0.3);
-    overtone.stop(now + 0.3);
-  } catch (e) {}
+  unlockAudio();
+  playSfxFile("pickup", 0.9, () => {
+    fallbackTone(220, 58, 0.25, 0.11, "triangle");
+  });
 }
 
-// Jump scare #2: Watcher catches you (punchy impact + sharp static burst, clean decay)
 function playDeathSound() {
-  try {
-    unlockAudio();
-    const now = audioCtx.currentTime;
-
-    // Hard low slam
-    const sub = audioCtx.createOscillator();
-    const subGain = audioCtx.createGain();
-    sub.type = "sine";
-    sub.frequency.setValueAtTime(135, now);
-    sub.frequency.exponentialRampToValueAtTime(20, now + 0.45);
-    subGain.gain.setValueAtTime(0.55, now);
-    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
-    sub.connect(subGain);
-    subGain.connect(masterGain);
-    sub.start(now);
-    sub.stop(now + 0.5);
-
-    // Sharp static/noise hit with tight tail
-    const len = Math.floor(audioCtx.sampleRate * 0.26);
-    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      const env = Math.exp(-i / (len * 0.22));
-      const snap = i < audioCtx.sampleRate * 0.03 ? 1.7 : 1.0;
-      data[i] = (Math.random() * 2 - 1) * env * snap;
-    }
-    const noise = audioCtx.createBufferSource();
-    noise.buffer = buf;
-
-    const filter = audioCtx.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(1450, now);
-    filter.frequency.exponentialRampToValueAtTime(420, now + 0.25);
-    filter.Q.setValueAtTime(1.2, now);
-
-    const nGain = audioCtx.createGain();
-    nGain.gain.setValueAtTime(0.45, now);
-    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-
-    noise.connect(filter);
-    filter.connect(nGain);
-    nGain.connect(masterGain);
-    noise.start(now);
-  } catch (e) {}
+  unlockAudio();
+  syncEerieBackground(false);
+  playSfxFile("catchScare", 1.0, () => {
+    fallbackTone(145, 22, 0.38, 0.26, "sawtooth");
+  });
 }
 
 function playTrueEndingSound() {
-  try {
-    unlockAudio();
-    const now = audioCtx.currentTime;
-    [261.63, 329.63, 392.00, 523.25].forEach((freq, i) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, now + i * 0.1);
-      gain.gain.setValueAtTime(0.11, now + i * 0.1);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
-      osc.connect(gain);
-      gain.connect(masterGain);
-      osc.start(now + i * 0.1);
-      osc.stop(now + 2.2);
-    });
-  } catch (e) {}
+  unlockAudio();
+  playSfxFile("trueEnding", 0.85, () => {
+    fallbackTone(261.63, 523.25, 0.55, 0.08, "sine");
+  });
 }
 
-function triggerThump(startTime, freqStart, volume) {
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(freqStart, startTime);
-  osc.frequency.exponentialRampToValueAtTime(22, startTime + 0.16);
-  gain.gain.setValueAtTime(volume, startTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.18);
-  osc.connect(gain);
-  gain.connect(masterGain);
-  osc.start(startTime);
-  osc.stop(startTime + 0.19);
-}
-
-function playHeartbeat(intensity = 1.0) {
-  try {
-    unlockAudio();
-    const now = audioCtx.currentTime;
-    triggerThump(now, 88 * intensity, 0.8);
-    triggerThump(now + 0.12, 58 * intensity, 0.6);
-  } catch (e) {}
+function playHeartbeat(_intensity = 1.0) {
+  unlockAudio();
+  playSfxFile("rattleCue", 0.35, () => {
+    fallbackTone(72, 34, 0.12, 0.08, "sine");
+  });
 }
 
 function playDoorStepSound() {
-  try {
-    unlockAudio();
-    const now = audioCtx.currentTime;
-    [392.00, 523.25, 659.25].forEach((freq, i) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, now + i * 0.12);
-      gain.gain.setValueAtTime(0.1, now + i * 0.12);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.12 + 0.8);
-      osc.connect(gain);
-      gain.connect(masterGain);
-      osc.start(now + i * 0.12);
-      osc.stop(now + i * 0.12 + 0.82);
-    });
-  } catch (e) {}
+  unlockAudio();
+  playSfxFile("doorThreshold", 0.85, () => {
+    fallbackTone(392, 587.33, 0.45, 0.08, "sine");
+  });
 }
 // ================================================================================
 
@@ -1861,13 +1485,17 @@ function clearRecordedWhispers() {
   }
 }
 
-function triggerGlitchSnap(duration = 3) {
+function triggerGlitchSnap(duration = 3, soundType = "rattle") {
   glitchTearTimer = Math.max(glitchTearTimer, duration);
   shakeTime = Math.max(shakeTime, duration + 2);
-  playFlickerSound();
+  if (soundType === "whisper") {
+    playWhisperCue(0.75);
+  } else {
+    playWatcherRattleCue(0.75);
+  }
 }
 
-function updateHorrorAtmosphere(dt, moved = false) {
+function updateHorrorAtmosphere(dt) {
   if (glitchTearTimer > 0) {
     glitchTearTimer = Math.max(0, glitchTearTimer - dt * 60);
   }
@@ -1879,21 +1507,6 @@ function updateHorrorAtmosphere(dt, moved = false) {
     if (lullCooldown <= 0) {
       lullSilenceTimer = 0.65;
       lullCooldown = isUpsideDown ? (6.5 + Math.random() * 4.5) : (10 + Math.random() * 7);
-    }
-  }
-
-  if (moved && !gameOver && !consoleOpen && !codexOpen && !riddleModalOpen) {
-    const perfNow = performance.now();
-    if (perfNow >= nextFootstepTime) {
-      const dist = isUpsideDown
-        ? Math.hypot(player.x - watcher.x, player.y - watcher.y)
-        : 300;
-      const proximity = isUpsideDown ? Math.max(0, Math.min(1, 1 - (dist - 30) / 300)) : 0;
-      playFootstepCue(proximity);
-      const stepInterval = isUpsideDown
-        ? Math.max(155, 290 - proximity * 125)
-        : 270;
-      nextFootstepTime = perfNow + stepInterval + Math.random() * 35;
     }
   }
 }
@@ -1914,7 +1527,7 @@ function updateWatcherProximityLore(now = performance.now()) {
     setLore(line);
     recordWatcherWhisper(line);
     lastProximityWhisperTime = now;
-    triggerGlitchSnap(2);
+    triggerGlitchSnap(2, "whisper");
   }
 }
 
@@ -3028,8 +2641,7 @@ function updateEmptySheolCinematic(dt) {
 function update(dt) {
   if (consoleOpen || codexOpen || riddleModalOpen) return;
 
-  const moved = (Math.abs(player.x - lastPlayerX) > 0.1 || Math.abs(player.y - lastPlayerY) > 0.1);
-  updateHorrorAtmosphere(dt, moved);
+  updateHorrorAtmosphere(dt);
 
   if (wiseTreeShockwave) {
     wiseTreeShockwave.radius += 280 * dt;
@@ -3087,7 +2699,7 @@ function update(dt) {
         flickerFrames = Math.floor(Math.random() * 12) + 1;
       }
       flickerCooldown = Math.floor(Math.random() * 360) + 240;
-      triggerGlitchSnap(3);
+      triggerGlitchSnap(3, "rattle");
     }
   }
 
@@ -3171,6 +2783,7 @@ function update(dt) {
       loreBox.style.fontStyle = "italic";
       const pool = hauntedBySheolThisRun ? hauntedEdenWhispers : edenWhispers;
       loreBox.innerText = pool[Math.floor(Math.random() * pool.length)];
+      playWhisperCue(0.6);
     }
   }
 
@@ -3353,6 +2966,7 @@ function update(dt) {
               watcherLungeTimer = 0.28;
               watcherLungeSurge = 1.48;
               watcherLungeCooldown = 1.8 + Math.random() * 1.4;
+              playWatcherRattleCue(0.8);
             } else {
               watcherLungeTimer = 0.16;
               watcherLungeSurge = 0.42;
