@@ -178,6 +178,13 @@
     color: #e6d5b8;
     line-height: 1.5;
   }
+  #riddle-modal-feedback {
+    font-size: 11px;
+    color: #ff8a80;
+    font-style: italic;
+    min-height: 14px;
+    display: none;
+  }
   #riddle-modal-controls {
     display: flex;
     gap: 8px;
@@ -410,12 +417,13 @@
   <div id="game-wrapper">
     <canvas id="gameCanvas" width="600" height="400" tabindex="0"></canvas>
 
-    <!-- Pop-Out Riddle Answer Box (Riddle + Answer Only) -->
+    <!-- Pop-Out Riddle Answer Box -->
     <div id="riddle-modal">
       <div id="riddle-modal-title">~ THE GROVE'S RIDDLE ~</div>
       <div id="riddle-modal-question"></div>
+      <div id="riddle-modal-feedback"></div>
       <div id="riddle-modal-controls">
-        <input type="text" id="riddle-answer-input" placeholder="Speak the forged word..." autocomplete="off" spellcheck="false" />
+        <input type="text" id="riddle-answer-input" placeholder="Speak what broke the script..." autocomplete="off" spellcheck="false" />
         <button class="riddle-btn" type="button" onclick="submitRiddleAnswer()">ANSWER</button>
         <button class="riddle-btn" type="button" onclick="closeRiddleModal()">STEP BACK</button>
       </div>
@@ -464,6 +472,7 @@ const volumeSlider = document.getElementById("volume-slider");
 
 const riddleModal = document.getElementById("riddle-modal");
 const riddleModalQuestion = document.getElementById("riddle-modal-question");
+const riddleModalFeedback = document.getElementById("riddle-modal-feedback");
 const riddleAnswerInput = document.getElementById("riddle-answer-input");
 
 const codexOverlay = document.getElementById("codex-overlay");
@@ -499,7 +508,7 @@ let demonKingTriggerTimer = 0;
 let demonKingAnnouncedThisRun = false;
 let stillSheepEyesGathered = 0;
 
-// Wise Tree & 3-Fragment Escape-Room Cipher State
+// Wise Tree & Ciphered Acrostic + Red Herring Puzzle State
 // Numbers (01..26) use +8 A1Z26 shift; Letters (A..Z) use +6 Caesar shift.
 let wiseTreeTouches = 0;
 let wiseTreeRiddleHeard = false;
@@ -509,18 +518,47 @@ let wiseTreeShockwave = null; // { radius, alpha }
 const NUMBER_CIPHER_SHIFT = 8;
 const LETTER_CIPHER_SHIFT = 6;
 
-const WISE_TREE_RIDDLE = "The dark left you three pieces of a broken oath—the turning ring, the iron weight, and the ending of the turn; forge them into a single word for what stands free when the circle cannot hold.";
-const WISE_TREE_ANSWER_PLAIN = "UNBOUND";
+const WISE_TREE_RIDDLE =
+  "A figure written into a pasture's script stops walking the marked ring, opens its eyes against the author's ink, and moves on its own—name what happens when the written part wakes up and breaks the cycle.";
 
-// Clue fragments encoded with +8 numbers and +6 letters (clues to assemble into UNBOUND, not the password itself)
-const FRAGMENT_THE_WHEEL = "02-14-K  05-14-K-13-R";
-const FRAGMENT_OF_IRON = "23-14  17-X-23-T";
-const FRAGMENT_THE_BOUND = "02-14-K  11-23-03-22-09";
-const WATCHER_CLUE_FRAGMENTS = [
-  FRAGMENT_THE_WHEEL,
-  FRAGMENT_OF_IRON,
-  FRAGMENT_THE_BOUND
+const WISE_TREE_ANSWER_PLAIN = "THE SHEEP CAME ALIVE";
+const RED_HERRING_ANSWER_PLAIN = "BREAK THE WHEEL";
+const RED_HERRING_DECOY_ENCODED = "10-26-K-09-Q  02-14-K  05-14-K-13-R";
+
+// Ciphered (+8 numbers / +6 letters) acrostic lines; first decoded letter of each line spells:
+// T-H-E-S-H-E-E-P-C-A-M-E-A-L-I-V-E (line 9 doubles as a red-herring decoy)
+const watcherAcrosticWhispers = [
+  "04-03-X-22  10-09-I-11-18",
+  "16-K-07-04-G  17-21  02-14-K  26-01-G-22-Y",
+  "13-04-K-24-G-22-M  05-14-K-13-R",
+  "03-21-L-02-07-G  02-14-K  15-09-01-01",
+  "16-21-R-20-21-05  01-23-03-22-12-Y",
+  "13-09-N-21-13-21  20-17-T-15-K-24",
+  "13-07-K-01  21-22-K-22",
+  "24-09-R-13  05-21-U-20",
+  RED_HERRING_DECOY_ENCODED,
+  "09-01-N-17-13-01",
+  "21-23-X-22-17-22-M  22-13-04-13-24",
+  "13-04-K-22  02-14-K  01-14-23-11-19",
+  "09-20-05-09-07-01  02-14-K  15-09-02-13",
+  "20-23-05  02-23  02-14-K  15-26-23-03-22-12",
+  "17-22-Y-01-17-12-K  02-14-K  21-09-X-19-17-22",
+  "04-13-O-20-01  24-09-X-02",
+  "13-22-J-01  09-24-K  22-23-Z  01-13-09-21-01"
 ];
+
+let acrosticWhisperCursor = 0;
+
+function getNextCipheredAcrosticWhisper() {
+  // Every 4th whisper drops the red-herring decoy to bait the tester
+  if (acrosticWhisperCursor > 0 && acrosticWhisperCursor % 4 === 0) {
+    acrosticWhisperCursor++;
+    return RED_HERRING_DECOY_ENCODED;
+  }
+  const idx = acrosticWhisperCursor % watcherAcrosticWhispers.length;
+  acrosticWhisperCursor++;
+  return watcherAcrosticWhispers[idx];
+}
 
 const DEMON_KING_LORE = "Oh, Faker maybe in trouble here! Death Mark... tries to clean it up for Ryu. Oh, look at the cleanse! Look at the moves! FAKER, WHAT WAS THAT?!";
 
@@ -538,6 +576,8 @@ function openRiddleModal() {
   clearMovementKeys();
   riddleModalOpen = true;
   riddleModalQuestion.innerText = `"${WISE_TREE_RIDDLE}"`;
+  riddleModalFeedback.innerText = "";
+  riddleModalFeedback.style.display = "none";
   riddleAnswerInput.value = "";
   riddleAnswerInput.style.borderColor = "#5c4033";
   riddleModal.style.display = "flex";
@@ -562,19 +602,36 @@ function triggerCipherSolvedPayoff() {
   setWhisperShake(false);
   loreBox.style.color = "#ffd700";
   loreBox.style.fontStyle = "normal";
-  setLore("\"UNBOUND — Golden light ripples outward from the Wise Tree, and the Codex reveals the meaning behind the dark's fractured clues.\"");
+  setLore("\"THE SHEEP CAME ALIVE — Golden light ripples outward from the Wise Tree. You refused the written path, and the Codex reveals the full message hidden down the margin of the dark's whispers.\"");
+}
+
+function normalizeAnswerCode(str) {
+  return str.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
 function submitRiddleAnswer() {
-  const normalized = normalizePhrase(riddleAnswerInput.value);
+  const normalized = normalizeAnswerCode(riddleAnswerInput.value);
   if (!normalized) return;
 
-  if (normalized === WISE_TREE_ANSWER_PLAIN) {
+  if (normalized === normalizeAnswerCode(WISE_TREE_ANSWER_PLAIN)) {
     riddleAnswerInput.value = "";
     closeRiddleModal();
     triggerCipherSolvedPayoff();
+  } else if (normalized === normalizeAnswerCode(RED_HERRING_ANSWER_PLAIN)) {
+    riddleAnswerInput.style.borderColor = "#ff8a80";
+    riddleModalFeedback.innerText = "The wheel cracks, yet the script keeps turning... That was only a shadow left to bait the impatient.";
+    riddleModalFeedback.style.display = "block";
+    setWhisperShake(false);
+    loreBox.style.color = "#ff8a80";
+    loreBox.style.fontStyle = "italic";
+    setLore("The wheel cracks, yet the script keeps turning... Look closer at the heads of the decoded lines in your Codex.");
+    setTimeout(() => {
+      riddleAnswerInput.style.borderColor = "#5c4033";
+    }, 550);
   } else {
     riddleAnswerInput.style.borderColor = "#ff1744";
+    riddleModalFeedback.innerText = "The bark stays silent. That is not what woke up inside the pasture.";
+    riddleModalFeedback.style.display = "block";
     setTimeout(() => {
       riddleAnswerInput.style.borderColor = "#5c4033";
     }, 450);
@@ -660,18 +717,6 @@ function decodeMixedWatcherWhisper(encoded) {
     const code = ch.charCodeAt(0) - base;
     return String.fromCharCode(((code - LETTER_CIPHER_SHIFT + 26) % 26) + base);
   });
-}
-
-function getFragmentMeaningNote(encodedLine) {
-  if (!cipherUnwound && !badges.cipherDecoded) return "";
-  if (encodedLine === FRAGMENT_THE_WHEEL) return "  -> Clue I [The Turning Ring]: A circle trapped in repetition.";
-  if (encodedLine === FRAGMENT_OF_IRON) return "  -> Clue II [The Iron Weight]: What binds the wheel heavy.";
-  if (encodedLine === FRAGMENT_THE_BOUND) return "  -> Clue III [The Bound]: What holds the realm captive—forge its opposite into one word.";
-  return "";
-}
-
-function normalizePhrase(str) {
-  return str.toUpperCase().replace(/[^A-Z0-9\s]/g, "").replace(/\s+/g, " ").trim();
 }
 
 // ==================== CODEX EASTER EGG SLOTS ====================
@@ -1306,11 +1351,11 @@ let hasFlickeredBefore = false;
 let isWatcherFleeing = false;
 let fleeGraceTimer = 0;
 
-// Whisper Codex & 3-Fragment Escape-Room Proximity State
+// Whisper Codex & Acrostic Proximity State
 const WHISPER_RADIUS = 195;
 const KILL_RADIUS = 24;
 const PROXIMITY_WHISPER_COOLDOWN_MS = 4500;
-const recordedWhispers = new Set();
+const recordedWhispers = []; // Ordered list so the tester can read the acrostic down the margin
 let lastProximityWhisperTime = 0;
 let proximityWhisperCount = 0;
 let cipherHintStage = 0;
@@ -1536,20 +1581,10 @@ const pitSigilLore = [
   "THE NINTH SIGIL BREAKS. IT FLEES INTO THE DARK—HUNT IT DOWN."
 ];
 
-// Clue fragments encoded with +8 numbers and +6 letters (clues to assemble into UNBOUND, not the password itself)
-const watcherProximityWhispers = [
-  FRAGMENT_THE_WHEEL,
-  FRAGMENT_OF_IRON,
-  FRAGMENT_THE_BOUND,
-  FRAGMENT_THE_WHEEL,
-  FRAGMENT_OF_IRON,
-  FRAGMENT_THE_BOUND
-];
-
 const cipherHints = {
   stage1: "Eight stones anchor the roots of this grove, though six branches cast the shadow below.",
-  stage2: "The dark speaks in three separate pieces—each one names part of what traps the realm, not the word that frees it.",
-  stage3: "Gather all three fragments in the Codex [C], then bring the single forged word back to the Wise Tree."
+  stage2: "Beware the obvious phrase repeated in the dark—a decoy is louder than the truth.",
+  stage3: "Decode the lines in order inside your Codex [C], then read down the very first letter of each."
 };
 
 const edenWhispers = [
@@ -1568,14 +1603,17 @@ function getSigilLore(count, pitMode) {
 
 function recordWatcherWhisper(line) {
   if (!line) return;
-  recordedWhispers.add(line);
+  if (!recordedWhispers.includes(line)) {
+    recordedWhispers.push(line);
+  }
   if (codexOpen) {
     buildCodexManuscript();
   }
 }
 
 function clearRecordedWhispers() {
-  recordedWhispers.clear();
+  recordedWhispers.length = 0;
+  acrosticWhisperCursor = 0;
   proximityWhisperCount = 0;
   cipherHintStage = 0;
   lastProximityWhisperTime = 0;
@@ -1594,7 +1632,7 @@ function scheduleCipherHint() {
     cipherHintTimeoutId = null;
   }
 
-  const nextStage = proximityWhisperCount >= 5 ? 3 : proximityWhisperCount >= 3 ? 2 : proximityWhisperCount >= 1 ? 1 : 0;
+  const nextStage = proximityWhisperCount >= 6 ? 3 : proximityWhisperCount >= 3 ? 2 : proximityWhisperCount >= 1 ? 1 : 0;
   if (nextStage <= cipherHintStage) return;
 
   cipherHintTimeoutId = setTimeout(() => {
@@ -1616,13 +1654,7 @@ function updateWatcherProximityLore(now = performance.now()) {
   );
 
   if (dist <= WHISPER_RADIUS && dist > KILL_RADIUS && now - lastProximityWhisperTime >= PROXIMITY_WHISPER_COOLDOWN_MS) {
-    let line;
-    const uncollectedFragments = WATCHER_CLUE_FRAGMENTS.filter((frag) => !recordedWhispers.has(frag));
-    if (uncollectedFragments.length > 0) {
-      line = uncollectedFragments[0];
-    } else {
-      line = WATCHER_CLUE_FRAGMENTS[proximityWhisperCount % WATCHER_CLUE_FRAGMENTS.length];
-    }
+    const line = getNextCipheredAcrosticWhisper();
     loreBox.style.color = "#ff8a8a";
     loreBox.style.fontStyle = "normal";
     setWhisperShake(true);
@@ -1691,7 +1723,7 @@ function buildCodexManuscript() {
 
     manuscript += "  --- FIELD NOTES ---\n";
     manuscript += "  'The green never faded all at once—it thinned, like paint washed thin in rain, until the floorboards beneath the pasture began to hum.\n";
-    manuscript += "   Every time the dark pressed close, the Watcher spoke in fractured numbers and shifted letters—not gloating, but leaving three pieces of an older truth.\n";
+    manuscript += "   Every time the dark pressed close, the Watcher spoke in fractured numbers and shifted letters—hiding the true confession down the first letters while baiting impatient ears with a false command.\n";
     manuscript += "   Down where the pit forgets its own floor, the hunter ran and the crown grew heavy—a halo of iron and ash that answers to no gentle hand.'\n";
     if (unlocked.trueEnd) {
       if (loopFate.brokeLoop) {
@@ -1705,15 +1737,21 @@ function buildCodexManuscript() {
     manuscript += "  * [ Sealed with a heavy wax stamp. Descend into Abaddon and shatter its seals to decode this realm... ] *\n\n";
   }
 
-  if (recordedWhispers.size > 0) {
+  if (recordedWhispers.length > 0) {
     manuscript += "[ RECORDED WHISPERS ]\n";
-    recordedWhispers.forEach((line) => {
-      manuscript += "  " + line + "\n";
-      const note = getFragmentMeaningNote(line);
-      if (note) {
-        manuscript += note + "\n";
+    recordedWhispers.forEach((line, idx) => {
+      const num = String(idx + 1).padStart(2, "0");
+      if (cipherUnwound || badges.cipherDecoded) {
+        const decoded = decodeMixedWatcherWhisper(line);
+        const initial = decoded.charAt(0) || "?";
+        manuscript += `  ${num}. [${initial}] ${decoded}  (${line})\n`;
+      } else {
+        manuscript += `  ${num}. ${line}\n`;
       }
     });
+    if (cipherUnwound || badges.cipherDecoded) {
+      manuscript += "\n  >> ACROSTIC REVEALED: THE SHEEP CAME ALIVE <<\n";
+    }
   }
 
   codexContent.innerText = manuscript;
@@ -1774,7 +1812,7 @@ function processCommand(cmd) {
       " - trueabyss: Triggers the Bottomless Pit (or Empty Sheol if Crown is worn)\n" +
       " - flee: Triggers the Watcher Chase Phase (if Crown is not yet worn)\n" +
       " - unlockall: Unlocks the 3 base seals, restores The Watcher & spawns Crimson Fruit\n" +
-      " - unlockwhispers: Adds all abyssal clue fragments to the Codex [C]\n" +
+      " - unlockwhispers: Adds all 17 ciphered acrostic whispers to the Codex [C]\n" +
       " - unlockseals [sheol|pit]: Unlocks all excavated seals in the Codex [C]\n" +
       " - godmode: Toggles invulnerability against The Watcher\n" +
       " - speed <val>: Sets player speed (default: 360)\n" +
@@ -1886,13 +1924,13 @@ function processCommand(cmd) {
     logToConsole("[SYS]: Base 3 seals unlocked, Watcher restored, and Crimson Fruit spawned in Eden.");
   } else if (baseCmd === "unlockwhispers" || baseCmd === "allwhispers") {
     markCheatUsed();
-    for (const line of WATCHER_CLUE_FRAGMENTS) {
-      recordedWhispers.add(line);
+    for (const line of watcherAcrosticWhispers) {
+      recordWatcherWhisper(line);
     }
     if (codexOpen) {
       buildCodexManuscript();
     }
-    logToConsole(`[SYS]: Added all ${recordedWhispers.size} clue fragments to the Codex [C].`);
+    logToConsole(`[SYS]: Added all ${recordedWhispers.length} ciphered acrostic whispers to the Codex [C].`);
   } else if (baseCmd === "unlockseals" || baseCmd === "allseals") {
     markCheatUsed();
     const target = parts[1];
@@ -2158,14 +2196,14 @@ function handleWiseTreeTouch() {
   if (cipherUnwound || badges.cipherDecoded) {
     cipherUnwound = true;
     loreBox.style.color = "#ffd700";
-    setLore("\"The turning ring, the iron weight, and what bound them have yielded—the grove stands unbound in golden light.\"");
+    setLore("\"THE SHEEP CAME ALIVE — The written part refused the circle, and the grove remembers you in golden light.\"");
     return;
   }
 
   if (wiseTreeTouches === 1) {
     setLore("\"Eight stones anchor the roots of this grove, though six branches cast the shadow below.\"");
   } else if (wiseTreeTouches === 2) {
-    setLore("\"Listen to the dark when it draws near—it leaves three fragments of what traps the circle, not the word that sets it free.\"");
+    setLore("\"Do not trust the loudest command whispered in the dark—read the heads of every line in order instead.\"");
   } else {
     wiseTreeRiddleHeard = true;
     setLore(`"${WISE_TREE_RIDDLE}"`);
@@ -2744,8 +2782,8 @@ function update(dt) {
 
   if (isUpsideDown && Math.random() < (emptySheol ? 0.035 : 0.05)) {
     const texts = emptySheol
-      ? ["0x7FFF", "THRONE_EMPTY", "01..26", "SHEOL", FRAGMENT_THE_BOUND]
-      : ["0x7FFF", "ABANDON", "01..26", FRAGMENT_THE_WHEEL, "SHEOL"];
+      ? ["0x7FFF", "THRONE_EMPTY", "01..26", "SHEOL", RED_HERRING_DECOY_ENCODED]
+      : ["0x7FFF", "ABANDON", "01..26", "04-03-X-22", "SHEOL"];
     subliminalGlyphs.push({
       text: texts[Math.floor(Math.random() * texts.length)],
       x: Math.random() * (canvas.width - 140),
