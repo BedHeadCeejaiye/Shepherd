@@ -514,8 +514,6 @@ let watcherLungeCooldown = 1.6;
 let watcherLungeSurge = 1.0;
 let lullSilenceTimer = 0;
 let lullCooldown = 5.5;
-let peripheralEyes = [];
-let peripheralEyeSpawnTimer = 1.2;
 let glitchTearTimer = 0;
 
 // Wise Tree & Ciphered Acrostic Puzzle State
@@ -890,18 +888,35 @@ function getEdenRotLevel() {
   return hasCrownEquipped() ? 0.75 : 0.0;
 }
 
-// ==================== PROCEDURAL FOREST & REALM AUDIO ENGINE ====================
+// ==================== ENHANCED HORROR WEB AUDIO ENGINE ====================
 let audioCtx = null;
 let masterGain = null;
 
 let abyssOsc1 = null;
 let abyssOsc2 = null;
+let abyssSubOsc = null;
+let abyssFilter = null;
 let abyssDroneGain = null;
+let abyssHissGain = null;
 
 let brookGain = null;
 let brookFilter = null;
 let nextBirdTime = 0;
 let lastHeartbeatTime = 0;
+
+function createNoiseBuffer(seconds = 3) {
+  const bufferSize = audioCtx.sampleRate * seconds;
+  const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const output = noiseBuffer.getChannelData(0);
+  let lastOut = 0.0;
+  for (let i = 0; i < bufferSize; i++) {
+    const white = Math.random() * 2 - 1;
+    output[i] = (lastOut + (0.02 * white)) / 1.02;
+    lastOut = output[i];
+    output[i] *= 1.8;
+  }
+  return noiseBuffer;
+}
 
 function initAudioEngine() {
   if (audioCtx) return;
@@ -911,17 +926,9 @@ function initAudioEngine() {
     masterGain.gain.setValueAtTime(parseFloat(volumeSlider.value), audioCtx.currentTime);
     masterGain.connect(audioCtx.destination);
 
-    const bufferSize = audioCtx.sampleRate * 3;
-    const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-    const output = noiseBuffer.getChannelData(0);
-    let lastOut = 0.0;
-    for (let i = 0; i < bufferSize; i++) {
-      const white = Math.random() * 2 - 1;
-      output[i] = (lastOut + (0.02 * white)) / 1.02;
-      lastOut = output[i];
-      output[i] *= 1.8;
-    }
+    const noiseBuffer = createNoiseBuffer(3);
 
+    // Eden wind / brook layer
     const whiteNoise = audioCtx.createBufferSource();
     whiteNoise.buffer = noiseBuffer;
     whiteNoise.loop = true;
@@ -939,26 +946,61 @@ function initAudioEngine() {
     brookGain.connect(masterGain);
     whiteNoise.start(0);
 
+    // High-band static / breath hiss for Sheol & Abaddon
+    const hissSource = audioCtx.createBufferSource();
+    hissSource.buffer = noiseBuffer;
+    hissSource.loop = true;
+
+    const hissFilter = audioCtx.createBiquadFilter();
+    hissFilter.type = "highpass";
+    hissFilter.frequency.setValueAtTime(2400, audioCtx.currentTime);
+
+    abyssHissGain = audioCtx.createGain();
+    abyssHissGain.gain.setValueAtTime(0.0, audioCtx.currentTime);
+
+    hissSource.connect(hissFilter);
+    hissFilter.connect(abyssHissGain);
+    abyssHissGain.connect(masterGain);
+    hissSource.start(0);
+
+    // Dissonant abyss drone + sub-bass
+    abyssFilter = audioCtx.createBiquadFilter();
+    abyssFilter.type = "lowpass";
+    abyssFilter.frequency.setValueAtTime(190, audioCtx.currentTime);
+    abyssFilter.Q.setValueAtTime(4.5, audioCtx.currentTime);
+
     abyssDroneGain = audioCtx.createGain();
     abyssDroneGain.gain.setValueAtTime(0.0, audioCtx.currentTime);
+
+    abyssFilter.connect(abyssDroneGain);
     abyssDroneGain.connect(masterGain);
 
+    abyssSubOsc = audioCtx.createOscillator();
+    abyssSubOsc.type = "sine";
+    abyssSubOsc.frequency.setValueAtTime(36.71, audioCtx.currentTime);
+    const subG = audioCtx.createGain();
+    subG.gain.setValueAtTime(0.26, audioCtx.currentTime);
+    abyssSubOsc.connect(subG);
+    subG.connect(abyssFilter);
+    abyssSubOsc.start();
+
     abyssOsc1 = audioCtx.createOscillator();
-    abyssOsc1.type = "triangle";
-    abyssOsc1.frequency.setValueAtTime(65.41, audioCtx.currentTime);
+    abyssOsc1.type = "sawtooth";
+    abyssOsc1.frequency.setValueAtTime(55.0, audioCtx.currentTime);
     const g1 = audioCtx.createGain();
     g1.gain.setValueAtTime(0.14, audioCtx.currentTime);
     abyssOsc1.connect(g1);
-    g1.connect(abyssDroneGain);
+    g1.connect(abyssFilter);
     abyssOsc1.start();
 
+    // Tritone / minor-second dissonance against osc1
     abyssOsc2 = audioCtx.createOscillator();
     abyssOsc2.type = "sawtooth";
-    abyssOsc2.frequency.setValueAtTime(73.42, audioCtx.currentTime);
+    abyssOsc2.frequency.setValueAtTime(77.78, audioCtx.currentTime);
     const g2 = audioCtx.createGain();
-    g2.gain.setValueAtTime(0.07, audioCtx.currentTime);
+    g2.gain.setValueAtTime(0.11, audioCtx.currentTime);
     abyssOsc2.connect(g2);
-    g2.connect(abyssDroneGain);
+    g2.connect(abyssFilter);
     abyssOsc2.start();
 
     nextBirdTime = performance.now() + 1200;
@@ -985,14 +1027,14 @@ function playBirdChirp() {
   if (!audioCtx || audioCtx.state !== "running" || isUpsideDown || gameOver || lullSilenceTimer > 0) return;
   try {
     const rot = getEdenRotLevel();
-    if (Math.random() < rot * 0.7) return;
+    if (Math.random() < rot * 0.75 || (hauntedBySheolThisRun && Math.random() < 0.45)) return;
 
     const now = audioCtx.currentTime;
     const notesCount = Math.random() < 0.45 ? 2 : 1;
-    const baseFreq = (2200 + Math.random() * 1100) * (1 - rot * 0.35);
+    const baseFreq = (2100 + Math.random() * 1050) * (1 - rot * 0.4);
 
     for (let n = 0; n < notesCount; n++) {
-      const start = now + n * 0.14;
+      const start = now + n * 0.15;
       const dur = 0.09 + Math.random() * 0.05;
 
       const osc = audioCtx.createOscillator();
@@ -1000,11 +1042,11 @@ function playBirdChirp() {
 
       osc.type = rot > 0.45 ? "triangle" : "sine";
       osc.frequency.setValueAtTime(baseFreq, start);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq * (rot > 0.4 ? 0.72 : 1.28), start + dur * 0.6);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.92, start + dur);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * (rot > 0.4 ? 0.68 : 1.22), start + dur * 0.6);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.88, start + dur);
 
       gain.gain.setValueAtTime(0.001, start);
-      gain.gain.linearRampToValueAtTime(0.045 * (1 - rot * 0.4), start + 0.02);
+      gain.gain.linearRampToValueAtTime(0.036 * (1 - rot * 0.45), start + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
 
       osc.connect(gain);
@@ -1021,11 +1063,13 @@ function playFlickerSound() {
     unlockAudio();
     const now = audioCtx.currentTime;
 
-    const bufferSize = Math.floor(audioCtx.sampleRate * 0.14);
+    const bufferSize = Math.floor(audioCtx.sampleRate * 0.18);
     const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.4));
+      const env = Math.exp(-i / (bufferSize * 0.35));
+      const crackle = Math.sin(i * 0.7) > 0.6 ? 1.5 : 0.7;
+      data[i] = (Math.random() * 2 - 1) * env * crackle;
     }
 
     const noise = audioCtx.createBufferSource();
@@ -1033,12 +1077,12 @@ function playFlickerSound() {
 
     const filter = audioCtx.createBiquadFilter();
     filter.type = "bandpass";
-    filter.frequency.setValueAtTime(1800, now);
-    filter.Q.setValueAtTime(1.5, now);
+    filter.frequency.setValueAtTime(2150, now);
+    filter.Q.setValueAtTime(2.2, now);
 
     const noiseGain = audioCtx.createGain();
-    noiseGain.gain.setValueAtTime(0.28, now);
-    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    noiseGain.gain.setValueAtTime(0.32, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
 
     noise.connect(filter);
     filter.connect(noiseGain);
@@ -1048,16 +1092,16 @@ function playFlickerSound() {
     const sub = audioCtx.createOscillator();
     const subGain = audioCtx.createGain();
     sub.type = "sawtooth";
-    sub.frequency.setValueAtTime(95, now);
-    sub.frequency.exponentialRampToValueAtTime(32, now + 0.15);
+    sub.frequency.setValueAtTime(110, now);
+    sub.frequency.exponentialRampToValueAtTime(26, now + 0.19);
 
-    subGain.gain.setValueAtTime(0.25, now);
-    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    subGain.gain.setValueAtTime(0.28, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
 
     sub.connect(subGain);
     subGain.connect(masterGain);
     sub.start(now);
-    sub.stop(now + 0.16);
+    sub.stop(now + 0.2);
   } catch (e) {}
 }
 
@@ -1066,52 +1110,69 @@ function updateAmbientSoundscape(proximity, isAbyss, isPit) {
   const now = audioCtx.currentTime;
   const rot = getEdenRotLevel();
 
-  // Eerie dead-air lull right before a flicker or whisper
+  // Dead-air lull before tension spikes
   if (lullSilenceTimer > 0) {
-    brookGain.gain.setTargetAtTime(0.002, now, 0.05);
-    abyssDroneGain.gain.setTargetAtTime(0.01, now, 0.05);
+    brookGain.gain.setTargetAtTime(0.001, now, 0.04);
+    abyssDroneGain.gain.setTargetAtTime(0.008, now, 0.04);
+    if (abyssHissGain) abyssHissGain.gain.setTargetAtTime(0.002, now, 0.04);
     return;
   }
 
   if (!isAbyss) {
-    const hauntBoost = hauntedBySheolThisRun ? 0.025 : 0;
-    brookGain.gain.setTargetAtTime(loopFate.brokeLoop ? 0.045 : 0.08 * (1 - rot * 0.35), now, 0.4);
+    const hauntBoost = hauntedBySheolThisRun ? 0.08 : 0;
+    brookGain.gain.setTargetAtTime(loopFate.brokeLoop ? 0.045 : 0.075 * (1 - rot * 0.4), now, 0.4);
     if (brookFilter) {
-      brookFilter.frequency.setTargetAtTime(420 + rot * 950 + (hauntedBySheolThisRun ? 240 : 0), now, 0.4);
-      brookFilter.Q.setTargetAtTime(0.7 + rot * 3.5, now, 0.4);
+      brookFilter.frequency.setTargetAtTime(380 + rot * 850 + (hauntedBySheolThisRun ? 320 : 0), now, 0.4);
+      brookFilter.Q.setValueAtTime(0.8 + rot * 3.8 + (hauntedBySheolThisRun ? 1.5 : 0), now, 0.4);
     }
-    abyssDroneGain.gain.setTargetAtTime(loopFate.brokeLoop ? 0.0 : rot * 0.22 + hauntBoost, now, 0.4);
-    abyssOsc1.type = "triangle";
-    abyssOsc1.frequency.setValueAtTime(55.0, now, 0.5);
+    abyssDroneGain.gain.setTargetAtTime(loopFate.brokeLoop ? 0.0 : rot * 0.26 + hauntBoost, now, 0.4);
+    if (abyssFilter) {
+      abyssFilter.frequency.setTargetAtTime(120 + rot * 140 + (hauntedBySheolThisRun ? 80 : 0), now, 0.4);
+    }
+    if (abyssHissGain) {
+      abyssHissGain.gain.setTargetAtTime(hauntedBySheolThisRun ? 0.014 : 0.0, now, 0.4);
+    }
+    if (abyssSubOsc) abyssSubOsc.frequency.setTargetAtTime(36.71, now, 0.5);
+    abyssOsc1.frequency.setTargetAtTime(55.0, now, 0.5);
+    abyssOsc2.frequency.setTargetAtTime(77.78, now, 0.5);
 
     const perfNow = performance.now();
     if (perfNow >= nextBirdTime) {
       playBirdChirp();
-      nextBirdTime = perfNow + 2200 + Math.random() * 3800;
+      nextBirdTime = perfNow + 2400 + Math.random() * 4000;
     }
   } else if (isEmptySheolActive()) {
     brookGain.gain.setTargetAtTime(0.0, now, 0.2);
-    abyssDroneGain.gain.setTargetAtTime(loopFate.brokeLoop ? 0.05 : 0.32, now, 0.4);
-    abyssOsc1.type = "triangle";
-    abyssOsc1.frequency.setValueAtTime(55.0, now, 0.5);
-    abyssOsc2.type = "sawtooth";
-    abyssOsc2.frequency.setValueAtTime(73.42, now, 0.5);
+    abyssDroneGain.gain.setTargetAtTime(loopFate.brokeLoop ? 0.06 : 0.36, now, 0.4);
+    if (abyssFilter) abyssFilter.frequency.setTargetAtTime(165, now, 0.4);
+    if (abyssHissGain) abyssHissGain.gain.setTargetAtTime(0.022, now, 0.4);
+    if (abyssSubOsc) abyssSubOsc.frequency.setTargetAtTime(32.7, now, 0.5);
+    abyssOsc1.frequency.setTargetAtTime(49.0, now, 0.5);
+    abyssOsc2.frequency.setTargetAtTime(73.42, now, 0.5);
   } else if (!isPit) {
     brookGain.gain.setTargetAtTime(0.0, now, 0.2);
-    abyssDroneGain.gain.setTargetAtTime(1.0, now, 0.4);
-
-    abyssOsc1.type = "triangle";
-    abyssOsc1.frequency.setValueAtTime(65.41 - (proximity * 15), now, 0.5);
-    abyssOsc2.type = "sawtooth";
-    abyssOsc2.frequency.setValueAtTime(73.42 + (proximity * 25), now, 0.5);
+    abyssDroneGain.gain.setTargetAtTime(0.85 + proximity * 0.3, now, 0.25);
+    if (abyssFilter) {
+      abyssFilter.frequency.setTargetAtTime(140 + proximity * 420, now, 0.2);
+    }
+    if (abyssHissGain) {
+      abyssHissGain.gain.setTargetAtTime(0.025 + proximity * 0.065, now, 0.2);
+    }
+    if (abyssSubOsc) abyssSubOsc.frequency.setTargetAtTime(36.71 - proximity * 6, now, 0.3);
+    abyssOsc1.frequency.setTargetAtTime(55.0 - proximity * 10, now, 0.3);
+    abyssOsc2.frequency.setTargetAtTime(77.78 + proximity * 18, now, 0.3);
   } else {
     brookGain.gain.setTargetAtTime(0.0, now, 0.2);
-    abyssDroneGain.gain.setTargetAtTime(1.15, now, 0.3);
-
-    abyssOsc1.type = "sawtooth";
-    abyssOsc1.frequency.setValueAtTime(55.00 + (proximity * 40), now, 0.2);
-    abyssOsc2.type = "square";
-    abyssOsc2.frequency.setValueAtTime(82.41 + (proximity * 50), now, 0.2);
+    abyssDroneGain.gain.setTargetAtTime(1.05 + proximity * 0.25, now, 0.2);
+    if (abyssFilter) {
+      abyssFilter.frequency.setTargetAtTime(180 + proximity * 560, now, 0.15);
+    }
+    if (abyssHissGain) {
+      abyssHissGain.gain.setTargetAtTime(0.04 + proximity * 0.09, now, 0.15);
+    }
+    if (abyssSubOsc) abyssSubOsc.frequency.setTargetAtTime(32.7 + proximity * 10, now, 0.2);
+    abyssOsc1.frequency.setTargetAtTime(51.91 + proximity * 24, now, 0.2);
+    abyssOsc2.frequency.setTargetAtTime(73.42 + proximity * 36, now, 0.2);
   }
 }
 
@@ -1142,15 +1203,21 @@ function playAbyssCollectSound() {
     const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(180, now);
-    osc.frequency.exponentialRampToValueAtTime(60, now + 0.35);
-    gain.gain.setValueAtTime(0.25, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-    osc.connect(gain);
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(195, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.38);
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(650, now);
+
+    gain.gain.setValueAtTime(0.24, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+    osc.connect(filter);
+    filter.connect(gain);
     gain.connect(masterGain);
     osc.start(now);
-    osc.stop(now + 0.4);
+    osc.stop(now + 0.44);
   } catch (e) {}
 }
 
@@ -1158,18 +1225,28 @@ function playPitCollectSound() {
   try {
     unlockAudio();
     const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-    osc.type = "square";
-    osc.frequency.setValueAtTime(320, now);
-    osc.frequency.setValueAtTime(140, now + 0.08);
-    osc.frequency.setValueAtTime(450, now + 0.16);
-    gain.gain.setValueAtTime(0.2, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-    osc.connect(gain);
+
+    osc1.type = "sawtooth";
+    osc2.type = "square";
+    osc1.frequency.setValueAtTime(280, now);
+    osc1.frequency.exponentialRampToValueAtTime(65, now + 0.28);
+    osc2.frequency.setValueAtTime(395, now);
+    osc2.frequency.exponentialRampToValueAtTime(92, now + 0.28);
+
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+    osc1.connect(gain);
+    osc2.connect(gain);
     gain.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + 0.3);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + 0.34);
+    osc2.stop(now + 0.34);
   } catch (e) {}
 }
 
@@ -1177,17 +1254,44 @@ function playDeathSound() {
   try {
     unlockAudio();
     const now = audioCtx.currentTime;
+
+    // Low horror drop
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(150, now);
-    osc.frequency.linearRampToValueAtTime(40, now + 0.5);
-    gain.gain.setValueAtTime(0.3, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+    osc.frequency.setValueAtTime(165, now);
+    osc.frequency.exponentialRampToValueAtTime(24, now + 0.65);
+
+    gain.gain.setValueAtTime(0.34, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
     osc.connect(gain);
     gain.connect(masterGain);
     osc.start(now);
-    osc.stop(now + 0.6);
+    osc.stop(now + 0.7);
+
+    // Sharp static burst on impact
+    const burstLen = Math.floor(audioCtx.sampleRate * 0.24);
+    const burstBuf = audioCtx.createBuffer(1, burstLen, audioCtx.sampleRate);
+    const chData = burstBuf.getChannelData(0);
+    for (let i = 0; i < burstLen; i++) {
+      chData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (burstLen * 0.3));
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = burstBuf;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(1400, now);
+    filter.Q.setValueAtTime(1.1, now);
+
+    const nGain = audioCtx.createGain();
+    nGain.gain.setValueAtTime(0.3, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(masterGain);
+    noise.start(now);
   } catch (e) {}
 }
 
@@ -1215,21 +1319,21 @@ function triggerThump(startTime, freqStart, volume) {
   const gain = audioCtx.createGain();
   osc.type = "sine";
   osc.frequency.setValueAtTime(freqStart, startTime);
-  osc.frequency.exponentialRampToValueAtTime(28, startTime + 0.16);
+  osc.frequency.exponentialRampToValueAtTime(22, startTime + 0.18);
   gain.gain.setValueAtTime(volume, startTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.18);
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.2);
   osc.connect(gain);
   gain.connect(masterGain);
   osc.start(startTime);
-  osc.stop(startTime + 0.19);
+  osc.stop(startTime + 0.21);
 }
 
 function playHeartbeat(intensity = 1.0) {
   try {
     unlockAudio();
     const now = audioCtx.currentTime;
-    triggerThump(now, 85 * intensity, 0.75);
-    triggerThump(now + 0.14, 65 * intensity, 0.55);
+    triggerThump(now, 92 * intensity, 0.85);
+    triggerThump(now + 0.13, 62 * intensity, 0.65);
   } catch (e) {}
 }
 
@@ -1639,37 +1743,6 @@ function triggerGlitchSnap(duration = 3) {
   playFlickerSound();
 }
 
-function spawnPeripheralEye() {
-  const margin = 28;
-  const side = Math.floor(Math.random() * 4);
-  let ex = margin;
-  let ey = margin;
-
-  if (side === 0) {
-    ex = margin + Math.random() * (canvas.width - margin * 2);
-    ey = 14 + Math.random() * 24;
-  } else if (side === 1) {
-    ex = margin + Math.random() * (canvas.width - margin * 2);
-    ey = canvas.height - 14 - Math.random() * 24;
-  } else if (side === 2) {
-    ex = 16 + Math.random() * 26;
-    ey = margin + Math.random() * (canvas.height - margin * 2);
-  } else {
-    ex = canvas.width - 16 - Math.random() * 26;
-    ey = margin + Math.random() * (canvas.height - margin * 2);
-  }
-
-  peripheralEyes.push({
-    x: ex,
-    y: ey,
-    life: 2.2 + Math.random() * 1.6,
-    maxLife: 3.8
-  });
-  if (peripheralEyes.length > 7) {
-    peripheralEyes.shift();
-  }
-}
-
 function updateHorrorAtmosphere(dt) {
   if (glitchTearTimer > 0) {
     glitchTearTimer = Math.max(0, glitchTearTimer - dt * 60);
@@ -1682,31 +1755,6 @@ function updateHorrorAtmosphere(dt) {
     if (lullCooldown <= 0) {
       lullSilenceTimer = 0.65;
       lullCooldown = isUpsideDown ? (6.5 + Math.random() * 4.5) : (10 + Math.random() * 7);
-    }
-  }
-
-  if (isUpsideDown && !isEmptySheolActive()) {
-    peripheralEyeSpawnTimer -= dt;
-    if (peripheralEyeSpawnTimer <= 0) {
-      spawnPeripheralEye();
-      peripheralEyeSpawnTimer = Math.max(0.85, 2.2 - eyesCollected * 0.12);
-    }
-  } else if (!isUpsideDown && hauntedBySheolThisRun && !hasCrownEquipped()) {
-    peripheralEyeSpawnTimer -= dt;
-    if (peripheralEyeSpawnTimer <= 0) {
-      spawnPeripheralEye();
-      peripheralEyeSpawnTimer = 3.2 + Math.random() * 2.5;
-    }
-  }
-
-  const pCenterX = player.x + player.size / 2;
-  const pCenterY = player.y + player.size / 2;
-  for (let i = peripheralEyes.length - 1; i >= 0; i--) {
-    const eye = peripheralEyes[i];
-    eye.life -= dt;
-    const dist = Math.hypot(pCenterX - eye.x, pCenterY - eye.y);
-    if (dist < 58 || eye.life <= 0) {
-      peripheralEyes.splice(i, 1);
     }
   }
 }
@@ -1931,7 +1979,6 @@ function processCommand(cmd) {
     cipherUnwound = false;
     wiseTreeShockwave = null;
     hauntedBySheolThisRun = false;
-    peripheralEyes = [];
     loopFate = { brokeLoop: false, keptLoop: false };
     savedSealsCount = 0;
     savedPitSealsCount = 0;
@@ -2197,8 +2244,6 @@ function triggerUpsideDown(trueMode = false) {
   watcherLungeTimer = 0;
   watcherLungeCooldown = 1.4;
   watcherLungeSurge = 1.0;
-  peripheralEyes = [];
-  peripheralEyeSpawnTimer = 0.8;
   score = 0;
   eyesCollected = 0;
   playerStillTimer = performance.now();
@@ -2344,8 +2389,6 @@ function respawnAfterRunEnd() {
   watcherLungeSurge = 1.0;
   lullSilenceTimer = 0;
   lullCooldown = 6.0;
-  peripheralEyes = [];
-  peripheralEyeSpawnTimer = 2.4;
   glitchTearTimer = 0;
   doorCinematicPlayed = false;
   doorCinematicActive = false;
@@ -2481,31 +2524,6 @@ function drawWiseTreeShockwave() {
   ctx.arc(cx, cy, Math.max(8, wiseTreeShockwave.radius * 0.72), 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
-}
-
-function drawPeripheralEyes() {
-  if (peripheralEyes.length === 0) return;
-
-  for (const eye of peripheralEyes) {
-    const alpha = Math.max(0, Math.min(0.85, eye.life / 1.4));
-    ctx.save();
-
-    // Faint dim glow behind the pair of dots
-    ctx.fillStyle = `rgba(120, 0, 15, ${(alpha * 0.25).toFixed(2)})`;
-    ctx.beginPath();
-    ctx.arc(eye.x - 3.5, eye.y, 4.5, 0, Math.PI * 2);
-    ctx.arc(eye.x + 3.5, eye.y, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Two small red eye dots
-    ctx.fillStyle = `rgba(255, 23, 68, ${alpha.toFixed(2)})`;
-    ctx.beginPath();
-    ctx.arc(eye.x - 3.5, eye.y, 1.6, 0, Math.PI * 2);
-    ctx.arc(eye.x + 3.5, eye.y, 1.6, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-  }
 }
 
 function drawGlitchTearOverlay() {
@@ -3376,7 +3394,6 @@ function draw() {
     drawTree(anomaly.x, anomaly.y, anomaly.style, Math.min(1, rot + 0.25), false);
 
     if (!isFlickering && hauntedBySheolThisRun && !hasCrownEquipped()) {
-      drawPeripheralEyes();
       const edgeGrad = ctx.createRadialGradient(
         player.x + 10, player.y + 10, 120,
         player.x + 10, player.y + 10, 340
@@ -3452,7 +3469,6 @@ function draw() {
 
     if (!emptySheol) {
       drawWatcher(watcher.x, watcher.y, watcher.size, isWatcherFleeing);
-      drawPeripheralEyes();
 
       const sealTightening = Math.min(48, eyesCollected * 6);
       const visionRadius = (isWatcherFleeing ? 260 : (isTrueAbyss ? 175 : 210)) - sealTightening;
