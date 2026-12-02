@@ -1078,7 +1078,7 @@ function updateAmbientSoundscape(proximity, isAbyss, isPit) {
     brookGain.gain.setTargetAtTime(loopFate.brokeLoop ? 0.045 : 0.08 * (1 - rot * 0.35), now, 0.4);
     if (brookFilter) {
       brookFilter.frequency.setTargetAtTime(420 + rot * 950 + (hauntedBySheolThisRun ? 240 : 0), now, 0.4);
-      brookFilter.Q.setValueAtTime(0.7 + rot * 3.5, now, 0.4);
+      brookFilter.Q.setTargetAtTime(0.7 + rot * 3.5, now, 0.4);
     }
     abyssDroneGain.gain.setTargetAtTime(loopFate.brokeLoop ? 0.0 : rot * 0.22 + hauntBoost, now, 0.4);
     abyssOsc1.type = "triangle";
@@ -2489,15 +2489,21 @@ function drawPeripheralEyes() {
   for (const eye of peripheralEyes) {
     const alpha = Math.max(0, Math.min(0.85, eye.life / 1.4));
     ctx.save();
-    ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.75).toFixed(2)})`;
+
+    // Faint dim glow behind the pair of dots
+    ctx.fillStyle = `rgba(120, 0, 15, ${(alpha * 0.25).toFixed(2)})`;
     ctx.beginPath();
-    ctx.ellipse(eye.x, eye.y, 6, 3.2, 0, 0, Math.PI * 2);
+    ctx.arc(eye.x - 3.5, eye.y, 4.5, 0, Math.PI * 2);
+    ctx.arc(eye.x + 3.5, eye.y, 4.5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = `rgba(255, 0, 0, ${alpha.toFixed(2)})`;
+    // Two small red eye dots
+    ctx.fillStyle = `rgba(255, 23, 68, ${alpha.toFixed(2)})`;
     ctx.beginPath();
-    ctx.arc(eye.x, eye.y, 1.8, 0, Math.PI * 2);
+    ctx.arc(eye.x - 3.5, eye.y, 1.6, 0, Math.PI * 2);
+    ctx.arc(eye.x + 3.5, eye.y, 1.6, 0, Math.PI * 2);
     ctx.fill();
+
     ctx.restore();
   }
 }
