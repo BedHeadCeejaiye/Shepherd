@@ -889,27 +889,24 @@ function getEdenRotLevel() {
   return hasCrownEquipped() ? 0.75 : 0.0;
 }
 
-// ==================== EERIE BACKGROUND + HORROR SFX ENGINE ====================
-// Mapped to your chosen clips:
-// - eerieBg: looping eerie background bed
-// - huntStart: Jumpscare Chase (hunt start / chase tension)
-// - catchScare: Demonic Woman Scream (Watcher catch / jumpscare hit)
-// - rattleCue: Alien Monster Noises (Watcher creature rattle / lunge / flicker)
-// - whisperCue: Horror Whispering (proximity whispers & idle whispers)
+// ==================== REALM & WHISPER AUDIO ENGINE ====================
+// - sheolCue: Creepy Suspense on Sheol entry
+// - abaddonStart: Jumpscare Chase on Abaddon entry
+// - abyssBg: Rising Suspense looping background bed in Sheol & Abaddon
+// - whisperCue: Horror Whispering when Watcher whispers or gets close
 const SOUND_FILES = {
-  eerieBg: "sounds/eerie-ambience.mp3",
-  huntStart: "sounds/jumpscare-chase.mp3",
-  catchScare: "sounds/demonic-screech.mp3",
-  rattleCue: "sounds/alien-monster-rattle.mp3",
-  whisperCue: "sounds/horror-whispering.mp3",
-  pickup: "sounds/dark-chime.mp3",
-  doorThreshold: "sounds/door-echo.mp3",
-  trueEnding: "sounds/eerie-resolve.mp3"
+  sheolCue: "sounds/Creepy%20Suspense%20%28Horror%20Thriller%20Sound%29%20-%20Sound%20Effect%20for%20editing.mp3",
+  abaddonStart: "sounds/Jumpscare%20Chase%20%28Horror%20Sound%29%20-%20Sound%20Effect%20for%20editing.mp3",
+  abyssBg: "sounds/Rising%20Suspense%20%28with%20Horror%20Flare%29%20-%20Sound%20Effect%20for%20Editing.mp3",
+  whisperCue: "sounds/Horror%20Whispering%20%28Ghost%20talking%29%20-%20Sound%20Effect%20for%20editing.mp3",
+  pickup: "sounds/Creepy%20Suspense%20%28Horror%20Thriller%20Sound%29%20-%20Sound%20Effect%20for%20editing.mp3",
+  doorThreshold: "sounds/Creepy%20Suspense%20%28Horror%20Thriller%20Sound%29%20-%20Sound%20Effect%20for%20editing.mp3",
+  trueEnding: "sounds/Rising%20Suspense%20%28with%20Horror%20Flare%29%20-%20Sound%20Effect%20for%20Editing.mp3"
 };
 
 let audioCtx = null;
 let masterGain = null;
-let eerieBgAudio = null;
+let abyssBgAudio = null;
 const sfxCache = {};
 
 function initAudioEngine() {
@@ -922,11 +919,11 @@ function initAudioEngine() {
     } catch (e) {}
   }
 
-  if (!eerieBgAudio && SOUND_FILES.eerieBg) {
-    eerieBgAudio = new Audio(SOUND_FILES.eerieBg);
-    eerieBgAudio.loop = true;
-    eerieBgAudio.preload = "auto";
-    eerieBgAudio.volume = parseFloat(volumeSlider.value) * 0.42;
+  if (!abyssBgAudio && SOUND_FILES.abyssBg) {
+    abyssBgAudio = new Audio(SOUND_FILES.abyssBg);
+    abyssBgAudio.loop = true;
+    abyssBgAudio.preload = "auto";
+    abyssBgAudio.volume = parseFloat(volumeSlider.value) * 0.35;
   }
 }
 
@@ -966,20 +963,20 @@ function unlockAudio() {
   }
 }
 
-function syncEerieBackground(shouldPlay, targetScale = 0.42) {
+function syncAbyssBackground(shouldPlay, targetScale = 0.35) {
   const vol = parseFloat(volumeSlider.value);
-  if (!eerieBgAudio) return;
+  if (!abyssBgAudio) return;
 
   if (!shouldPlay || vol <= 0) {
-    if (!eerieBgAudio.paused) {
-      eerieBgAudio.pause();
+    if (!abyssBgAudio.paused) {
+      abyssBgAudio.pause();
     }
     return;
   }
 
-  eerieBgAudio.volume = Math.max(0, Math.min(1, vol * targetScale));
-  if (eerieBgAudio.paused) {
-    eerieBgAudio.play().catch(() => {});
+  abyssBgAudio.volume = Math.max(0, Math.min(1, vol * targetScale));
+  if (abyssBgAudio.paused) {
+    abyssBgAudio.play().catch(() => {});
   }
 }
 
@@ -989,15 +986,14 @@ volumeSlider.addEventListener("input", (e) => {
   if (masterGain && audioCtx) {
     masterGain.gain.setValueAtTime(val, audioCtx.currentTime);
   }
-  if (eerieBgAudio) {
-    eerieBgAudio.volume = Math.max(0, Math.min(1, val * 0.42));
-    if (val <= 0 && !eerieBgAudio.paused) {
-      eerieBgAudio.pause();
+  if (abyssBgAudio) {
+    abyssBgAudio.volume = Math.max(0, Math.min(1, val * 0.35));
+    if (val <= 0 && !abyssBgAudio.paused) {
+      abyssBgAudio.pause();
     }
   }
 });
 
-// Lightweight fallback tones when external SFX files aren't loaded yet
 function fallbackTone(freqStart, freqEnd, duration, peakGain, type = "triangle") {
   if (!audioCtx || audioCtx.state !== "running") return;
   try {
@@ -1016,22 +1012,25 @@ function fallbackTone(freqStart, freqEnd, duration, peakGain, type = "triangle")
   } catch (e) {}
 }
 
-function playWatcherHuntStartScare(isPit = false) {
+function playRealmEntrySound(isPit = false) {
   unlockAudio();
-  playSfxFile("huntStart", isPit ? 1.0 : 0.85, () => {
-    fallbackTone(isPit ? 130 : 110, 26, 0.35, 0.22, "sawtooth");
-    fallbackTone(440, 293.66, 0.28, 0.08, "triangle");
-  });
+  if (isPit) {
+    playSfxFile("abaddonStart", 0.95, () => {
+      fallbackTone(130, 26, 0.35, 0.22, "sawtooth");
+    });
+  } else {
+    playSfxFile("sheolCue", 0.85, () => {
+      fallbackTone(110, 42, 0.32, 0.16, "sawtooth");
+    });
+  }
 }
 
 function playWatcherRattleCue(intensity = 0.75) {
   unlockAudio();
-  playSfxFile("rattleCue", intensity, () => {
-    fallbackTone(150, 48, 0.22, 0.14, "sawtooth");
-  });
+  fallbackTone(150, 48, 0.22, 0.14 * intensity, "sawtooth");
 }
 
-function playWhisperCue(intensity = 0.7) {
+function playWhisperCue(intensity = 0.85) {
   unlockAudio();
   playSfxFile("whisperCue", intensity, () => {
     fallbackTone(240, 95, 0.16, 0.09, "sine");
@@ -1044,43 +1043,41 @@ function playFlickerSound() {
 }
 
 function updateAmbientSoundscape(_proximity, isAbyss, isPit) {
-  if (lullSilenceTimer > 0) {
-    syncEerieBackground(false);
+  if (gameOver || lullSilenceTimer > 0) {
+    syncAbyssBackground(false);
     return;
   }
 
-  const shouldPlayEerie = Boolean(isAbyss || hauntedBySheolThisRun || getEdenRotLevel() > 0.3);
-  const scale = isAbyss ? (isPit ? 0.52 : 0.42) : 0.26;
-  syncEerieBackground(shouldPlayEerie, scale);
+  const shouldPlayAbyssBed = Boolean(isAbyss && !isEmptySheolActive());
+  const scale = isPit ? 0.42 : 0.32;
+  syncAbyssBackground(shouldPlayAbyssBed, scale);
 }
 
 function playEdenCollectSound() {
   unlockAudio();
-  playSfxFile("pickup", 0.65, () => {
+  playSfxFile("pickup", 0.6, () => {
     fallbackTone(440, 659.25, 0.16, 0.06, "sine");
   });
 }
 
 function playAbyssCollectSound() {
   unlockAudio();
-  playSfxFile("pickup", 0.8, () => {
+  playSfxFile("pickup", 0.75, () => {
     fallbackTone(190, 65, 0.22, 0.1, "triangle");
   });
 }
 
 function playPitCollectSound() {
   unlockAudio();
-  playSfxFile("pickup", 0.9, () => {
+  playSfxFile("pickup", 0.85, () => {
     fallbackTone(220, 58, 0.25, 0.11, "triangle");
   });
 }
 
 function playDeathSound() {
   unlockAudio();
-  syncEerieBackground(false);
-  playSfxFile("catchScare", 1.0, () => {
-    fallbackTone(145, 22, 0.38, 0.26, "sawtooth");
-  });
+  syncAbyssBackground(false);
+  fallbackTone(145, 22, 0.38, 0.26, "sawtooth");
 }
 
 function playTrueEndingSound() {
@@ -1092,9 +1089,7 @@ function playTrueEndingSound() {
 
 function playHeartbeat(_intensity = 1.0) {
   unlockAudio();
-  playSfxFile("rattleCue", 0.35, () => {
-    fallbackTone(72, 34, 0.12, 0.08, "sine");
-  });
+  fallbackTone(72, 34, 0.12, 0.08, "sine");
 }
 
 function playDoorStepSound() {
@@ -1526,6 +1521,7 @@ function updateWatcherProximityLore(now = performance.now()) {
     setWhisperShake(true);
     setLore(line);
     recordWatcherWhisper(line);
+    playWhisperCue(0.9);
     lastProximityWhisperTime = now;
     triggerGlitchSnap(2, "whisper");
   }
@@ -2053,7 +2049,7 @@ function triggerUpsideDown(trueMode = false) {
       : "YOU TOUCHED THE FORBIDDEN ROOT. THE SKY HAS ROLLED UP LIKE A SCROLL."));
 
   if (!enterEmptySheol) {
-    playWatcherHuntStartScare(allowPit);
+    playRealmEntrySound(allowPit);
     spawnItem();
   }
 }
@@ -2783,7 +2779,7 @@ function update(dt) {
       loreBox.style.fontStyle = "italic";
       const pool = hauntedBySheolThisRun ? hauntedEdenWhispers : edenWhispers;
       loreBox.innerText = pool[Math.floor(Math.random() * pool.length)];
-      playWhisperCue(0.6);
+      playWhisperCue(0.75);
     }
   }
 
