@@ -14,7 +14,6 @@
     user-select: none;
     position: relative;
   }
-  /* Main container holding canvas */
   #game-layout {
     display: flex;
     align-items: center;
@@ -35,8 +34,6 @@
     transition: border-color 0.15s ease;
     display: block;
   }
-  
-  /* Refined, Clean Top HUD */
   #hud {
     width: 600px;
     display: flex;
@@ -51,44 +48,36 @@
     font-size: 13px;
     font-weight: bold;
   }
-  
   .hud-left {
     display: flex;
     align-items: center;
     gap: 16px;
   }
-
   .hud-right {
     display: flex;
     align-items: center;
     gap: 16px;
     text-align: right;
   }
-
   #score-container {
     display: flex;
     flex-direction: column;
     font-size: 13px;
     line-height: 1.2;
   }
-
   #sigils-container {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 2px;
   }
-
   #sigils {
     letter-spacing: 1px;
     font-size: 11px;
   }
-
   #crown-sigil {
     font-size: 11px;
   }
-  
-  /* Minimalist Volume Control in HUD */
   .volume-container {
     display: flex;
     align-items: center;
@@ -118,13 +107,11 @@
     background: #a8e6cf;
     cursor: pointer;
   }
-
   #realm-text {
     font-size: 12px;
     max-width: 140px;
     line-height: 1.2;
   }
-
   @keyframes whisperTremor {
     0%   { transform: translate(0px, 0px); }
     20%  { transform: translate(-1.2px, 0.8px); }
@@ -133,7 +120,6 @@
     80%  { transform: translate(1px, 0.7px); }
     100% { transform: translate(0px, 0px); }
   }
-
   #lore-box {
     width: 580px;
     min-height: 45px;
@@ -148,8 +134,6 @@
   #lore-box.whisper-shaking {
     animation: whisperTremor 0.28s infinite;
   }
-
-  /* Pop-Out Riddle Answer Modal */
   #riddle-modal {
     position: absolute;
     top: 86px;
@@ -218,8 +202,6 @@
     background: #3d2e24;
     color: #ffd700;
   }
-
-  /* Torn Book / Parchment Codex Modal Overlay */
   #codex-overlay {
     position: absolute;
     top: 20px;
@@ -283,8 +265,6 @@
     background: #5c4033;
     border-radius: 3px;
   }
-
-  /* Easter egg slot strip on the right margin of the parchment */
   #codex-margin {
     width: 56px;
     flex-shrink: 0;
@@ -341,8 +321,6 @@
     border-top-color: #8c6623;
     color: #b58d45;
   }
-
-  /* Developer Console Overlay */
   #console-overlay {
     position: absolute;
     top: 20px;
@@ -417,7 +395,6 @@
   <div id="game-wrapper">
     <canvas id="gameCanvas" width="600" height="400" tabindex="0"></canvas>
 
-    <!-- Pop-Out Riddle Answer Box -->
     <div id="riddle-modal">
       <div id="riddle-modal-title">~ THE GROVE'S RIDDLE ~</div>
       <div id="riddle-modal-question"></div>
@@ -429,7 +406,6 @@
       </div>
     </div>
     
-    <!-- Torn Book / Parchment Codex Overlay (Press C) -->
     <div id="codex-overlay">
       <div id="codex-header">
         <span>~ TORN MANUSCRIPT OF THE ARCHIVES ~</span>
@@ -442,7 +418,6 @@
       <div id="codex-footer">Press [C] or click [CLOSE] to return to the path.</div>
     </div>
 
-    <!-- F1 Console Terminal -->
     <div id="console-overlay">
       <div id="console-log">SYS_CONSOLE v2.0 [EDEN_ABYSS KERNEL]
 Type 'help' for available administrative commands. Press [F1] to close.
@@ -507,7 +482,6 @@ let demonKingTriggerTimer = 0;
 let demonKingAnnouncedThisRun = false;
 let stillSheepEyesGathered = 0;
 
-// Horror escalation state
 let hauntedBySheolThisRun = false;
 let watcherLungeTimer = 0;
 let watcherLungeCooldown = 1.6;
@@ -517,8 +491,6 @@ let lullCooldown = 5.5;
 let glitchTearTimer = 0;
 let lastHeartbeatTime = 0;
 
-// Wise Tree & Ciphered Acrostic Puzzle State
-// Numbers (01..26) use +8 A1Z26 shift; Letters (A..Z) use +6 Caesar shift.
 let wiseTreeTouches = 0;
 let wiseTreeRiddleHeard = false;
 let cipherUnwound = Boolean(savedBadges.cipherDecoded);
@@ -532,8 +504,6 @@ const WISE_TREE_RIDDLE =
 
 const WISE_TREE_ANSWER_PLAIN = "THE SHEEP CAME ALIVE";
 
-// Misleading whisper sentences pointing at outside suspects/objects; first letters spell:
-// T-H-E-S-H-E-E-P-C-A-M-E-A-L-I-V-E
 const ACROSTIC_ECHO_LINES = [
   "THE SHEPHERD KEPT WATCH",
   "HEAVY ROOTS HOLD THE SKY",
@@ -714,7 +684,6 @@ function evaluateCorruptedEdenDemonKing() {
   }
 }
 
-// ==================== TWO-STEP NUMBER (+8) + CAESAR (+6) DECODER ====================
 function decodeMixedWatcherWhisper(encoded) {
   const withoutTag = encoded.replace(/^\[\+\d+\]\s*/i, "");
   const stepOneNumbers = withoutTag.replace(/\b(0?[1-9]|1[0-9]|2[0-6])\b/g, (_, numStr) => {
@@ -732,7 +701,6 @@ function decodeMixedWatcherWhisper(encoded) {
   });
 }
 
-// ==================== CODEX EASTER EGG SLOTS ====================
 function drawMarginBadgeIcon(bctx, key) {
   const w = bctx.canvas.width;
   const h = bctx.canvas.height;
@@ -873,7 +841,6 @@ function isEmptySheolActive() {
   return Boolean(isUpsideDown && watcherConsumed && hasCrownEquipped());
 }
 
-// ==================== COLOR & ROT INTERPOLATION HELPERS ====================
 function lerpColor(hexA, hexB, t) {
   const cA = parseInt(hexA.slice(1), 16);
   const cB = parseInt(hexB.slice(1), 16);
@@ -890,11 +857,7 @@ function getEdenRotLevel() {
   return hasCrownEquipped() ? 0.75 : 0.0;
 }
 
-// ==================== STRICT ON-DEMAND & IMMEDIATELY-STOPPABLE AUDIO ENGINE ====================
-// - sheolCue: Creepy Suspense on Sheol entry (stops immediately on leaving Sheol or game over)
-// - abaddonStart: Jumpscare Chase on Abaddon entry (stops immediately on leaving Abaddon or game over)
-// - abyssBg: Rising Suspense background loop ONLY while active in Sheol or Abaddon
-// - whisperCue: Horror Whispering ONLY while a whisper is active & close; stops immediately when moving away or state clears
+// ==================== DUAL-LAYER REALM LOOPS & STRICT CUTOFF ENGINE ====================
 const SOUND_FILES = {
   sheolCue: "sounds/Creepy%20Suspense%20%28Horror%20Thriller%20Sound%29%20-%20Sound%20Effect%20for%20editing.mp3",
   abaddonStart: "sounds/Jumpscare%20Chase%20%28Horror%20Sound%29%20-%20Sound%20Effect%20for%20editing.mp3",
@@ -904,9 +867,9 @@ const SOUND_FILES = {
 
 let audioCtx = null;
 let masterGain = null;
-let abyssBgAudio = null;
 const sfxTemplates = {};
 const activeClipsByKey = {};
+const activeRealmLoops = {}; // key -> { audio, scale }
 
 function initAudioEngine() {
   if (!audioCtx) {
@@ -916,13 +879,6 @@ function initAudioEngine() {
       masterGain.gain.setValueAtTime(parseFloat(volumeSlider.value), audioCtx.currentTime);
       masterGain.connect(audioCtx.destination);
     } catch (e) {}
-  }
-
-  if (!abyssBgAudio && SOUND_FILES.abyssBg) {
-    abyssBgAudio = new Audio(SOUND_FILES.abyssBg);
-    abyssBgAudio.loop = true;
-    abyssBgAudio.preload = "auto";
-    abyssBgAudio.volume = parseFloat(volumeSlider.value) * 0.35;
   }
 }
 
@@ -949,18 +905,84 @@ function stopSfxKey(key) {
   }
 }
 
-function stopAbyssBackground() {
-  if (!abyssBgAudio) return;
+function stopRealmLoopKey(key) {
+  const entry = activeRealmLoops[key];
+  if (!entry) return;
   try {
-    abyssBgAudio.pause();
-    abyssBgAudio.currentTime = 0;
+    entry.audio.pause();
+    entry.audio.currentTime = 0;
   } catch (e) {}
+  delete activeRealmLoops[key];
+}
+
+function stopRealmLoops(exceptKeys = []) {
+  const keep = new Set(exceptKeys);
+  for (const key of Object.keys(activeRealmLoops)) {
+    if (!keep.has(key)) {
+      stopRealmLoopKey(key);
+    }
+  }
 }
 
 function stopAllAudio() {
-  stopAbyssBackground();
+  stopRealmLoops([]);
   for (const key of Object.keys(activeClipsByKey)) {
     stopSfxKey(key);
+  }
+}
+
+function ensureRealmLoop(key, scale) {
+  const vol = parseFloat(volumeSlider.value);
+  const src = SOUND_FILES[key];
+  if (!src || vol <= 0) {
+    stopRealmLoopKey(key);
+    return;
+  }
+
+  let entry = activeRealmLoops[key];
+  if (!entry) {
+    const audio = new Audio(src);
+    audio.loop = true;
+    audio.preload = "auto";
+    entry = { audio, scale };
+    activeRealmLoops[key] = entry;
+  } else {
+    entry.scale = scale;
+  }
+
+  entry.audio.volume = Math.max(0, Math.min(1, vol * entry.scale));
+  if (entry.audio.paused) {
+    entry.audio.play().catch(() => {});
+  }
+}
+
+function syncRealmBackgroundLayers(isAbyss, isPit) {
+  const vol = parseFloat(volumeSlider.value);
+  const canRun = Boolean(
+    isAbyss &&
+    !isEmptySheolActive() &&
+    !gameOver &&
+    !consoleOpen &&
+    !codexOpen &&
+    !riddleModalOpen &&
+    lullSilenceTimer <= 0 &&
+    vol > 0
+  );
+
+  if (!canRun) {
+    stopRealmLoops([]);
+    return;
+  }
+
+  // Primary bed + quieter companion bed playing together in the active realm
+  if (isPit) {
+    stopRealmLoops(["abaddonStart", "abyssBg"]);
+    ensureRealmLoop("abaddonStart", 0.36);
+    ensureRealmLoop("abyssBg", 0.20);
+  } else {
+    stopRealmLoops(["sheolCue", "abyssBg"]);
+    ensureRealmLoop("sheolCue", 0.34);
+    ensureRealmLoop("abyssBg", 0.18);
   }
 }
 
@@ -1015,24 +1037,6 @@ function unlockAudio() {
   }
 }
 
-function syncAbyssBackground(shouldPlay, targetScale = 0.35) {
-  const vol = parseFloat(volumeSlider.value);
-  if (!abyssBgAudio) return;
-
-  if (!shouldPlay || vol <= 0 || gameOver || consoleOpen || codexOpen || riddleModalOpen) {
-    if (!abyssBgAudio.paused) {
-      abyssBgAudio.pause();
-      abyssBgAudio.currentTime = 0;
-    }
-    return;
-  }
-
-  abyssBgAudio.volume = Math.max(0, Math.min(1, vol * targetScale));
-  if (abyssBgAudio.paused) {
-    abyssBgAudio.play().catch(() => {});
-  }
-}
-
 volumeSlider.addEventListener("input", (e) => {
   unlockAudio();
   const val = parseFloat(e.target.value);
@@ -1041,8 +1045,10 @@ volumeSlider.addEventListener("input", (e) => {
   }
   if (val <= 0) {
     stopAllAudio();
-  } else if (abyssBgAudio) {
-    abyssBgAudio.volume = Math.max(0, Math.min(1, val * 0.35));
+  } else {
+    for (const entry of Object.values(activeRealmLoops)) {
+      entry.audio.volume = Math.max(0, Math.min(1, val * entry.scale));
+    }
   }
 });
 
@@ -1066,21 +1072,7 @@ function fallbackTone(freqStart, freqEnd, duration, peakGain, type = "triangle")
 
 function playRealmEntrySound(isPit = false) {
   unlockAudio();
-  stopSfxKey("sheolCue");
-  stopSfxKey("abaddonStart");
-  if (isPit) {
-    playSfxFile("abaddonStart", 0.95, {
-      exclusiveKey: true,
-      maxDurationMs: 4500,
-      fallbackFn: () => fallbackTone(130, 26, 0.35, 0.22, "sawtooth")
-    });
-  } else {
-    playSfxFile("sheolCue", 0.85, {
-      exclusiveKey: true,
-      maxDurationMs: 4500,
-      fallbackFn: () => fallbackTone(110, 42, 0.32, 0.16, "sawtooth")
-    });
-  }
+  syncRealmBackgroundLayers(true, isPit);
 }
 
 function playWatcherRattleCue(intensity = 0.75) {
@@ -1088,7 +1080,7 @@ function playWatcherRattleCue(intensity = 0.75) {
   fallbackTone(150, 48, 0.22, 0.14 * intensity, "sawtooth");
 }
 
-function playWhisperCue(intensity = 0.85, durationMs = 3200) {
+function playWhisperCue(intensity = 0.85, durationMs = 3000) {
   unlockAudio();
   playSfxFile("whisperCue", intensity, {
     exclusiveKey: true,
@@ -1107,14 +1099,7 @@ function playFlickerSound() {
 }
 
 function updateAmbientSoundscape(_proximity, isAbyss, isPit) {
-  if (gameOver || consoleOpen || codexOpen || riddleModalOpen || lullSilenceTimer > 0) {
-    syncAbyssBackground(false);
-    return;
-  }
-
-  const shouldPlayAbyssBed = Boolean(isAbyss && !isEmptySheolActive());
-  const scale = isPit ? 0.42 : 0.32;
-  syncAbyssBackground(shouldPlayAbyssBed, scale);
+  syncRealmBackgroundLayers(isAbyss, isPit);
 }
 
 function playEdenCollectSound() {
@@ -1275,14 +1260,12 @@ let hasFlickeredBefore = false;
 let isWatcherFleeing = false;
 let fleeGraceTimer = 0;
 
-// Whisper Codex & Acrostic Proximity State
 const WHISPER_RADIUS = 195;
 const KILL_RADIUS = 24;
 const PROXIMITY_WHISPER_COOLDOWN_MS = 4500;
 const recordedWhispers = [];
 let lastProximityWhisperTime = 0;
 
-// Empty Sheol Door & Sheep Cinematic state
 const sheolDoor = {
   x: 544,
   y: 168,
@@ -1573,7 +1556,6 @@ function updateWatcherProximityLore(now = performance.now()) {
     (player.y + player.size / 2) - (watcher.y + watcher.size / 2)
   );
 
-  // Immediately cut off whisper sound if the player moves outside whisper range
   if (dist > WHISPER_RADIUS) {
     stopWhisperCue();
     return;
@@ -1703,9 +1685,7 @@ function toggleCodex() {
 
 function syncEdenRealmDisplay() {
   if (isUpsideDown || gameOver) return;
-  stopSfxKey("sheolCue");
-  stopSfxKey("abaddonStart");
-  stopAbyssBackground();
+  stopRealmLoops([]);
   setWhisperShake(false);
   const rot = getEdenRotLevel();
   realmText.innerText = rot > 0 ? "REALM: CORRUPTED GROVE" : (hauntedBySheolThisRun ? "REALM: PALE EDEN" : "REALM: EDEN'S GROVE");
@@ -2483,7 +2463,7 @@ function drawSheolSheep() {
 
 function updateSanityBorder() {
   if (!isUpsideDown || gameOver) {
-    stopAbyssBackground();
+    syncRealmBackgroundLayers(false, false);
     if (!gameOver) {
       const rot = getEdenRotLevel();
       canvas.style.borderColor = rot > 0.4 ? "#4a3228" : (hauntedBySheolThisRun ? "#2b3942" : "#333");
@@ -2495,7 +2475,7 @@ function updateSanityBorder() {
   }
 
   if (isEmptySheolActive()) {
-    stopAbyssBackground();
+    syncRealmBackgroundLayers(false, false);
     const pulse = (Math.sin(glitchTimer * 0.08) + 1) / 2;
     canvas.style.borderColor = `rgba(185, 20, 20, ${0.65 + pulse * 0.25})`;
     canvas.style.boxShadow = `0 0 ${18 + pulse * 10}px rgba(175, 0, 0, ${(0.35 + pulse * 0.2).toFixed(2)})`;
