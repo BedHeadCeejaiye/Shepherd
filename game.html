@@ -683,7 +683,7 @@ function triggerCipherSolvedPayoff() {
   setWhisperShake(false);
   loreBox.style.color = "#ffd700";
   loreBox.style.fontStyle = "normal";
-  setLore("\"THE SHEEP CAME ALIVE — Golden light ripples outward from the Wise Tree. You refused the written path, and the Codex reveals the full message hidden down the margin of the dark's whispers.\"");
+  setLore("\"THE SHEEP CAME ALIVE — Golden light ripples outward from the Wise Tree. You refused the written path, and the grove remembers you in golden light.\"");
 }
 
 function normalizeAnswerCode(str) {
@@ -767,46 +767,6 @@ function evaluateCorruptedEdenDemonKing() {
     loreBox.style.fontStyle = "normal";
     setLore(DEMON_KING_LORE);
   }
-}
-
-function decodeMixedWatcherWhisper(encoded) {
-  const withoutTag = encoded.replace(/^\[\+\d+\]\s*/i, "");
-  let decoded = "";
-  let cursor = 0;
-  let slotIdx = 0;
-
-  while (cursor < withoutTag.length) {
-    if (withoutTag.slice(cursor, cursor + SPACE_TOKEN.length) === SPACE_TOKEN) {
-      decoded += " ";
-      cursor += SPACE_TOKEN.length;
-      slotIdx = 0;
-      continue;
-    }
-
-    const token = withoutTag[cursor];
-    if (slotIdx % 2 === 0) {
-      const shiftedIdx = CIPHER_TABLES.evenLetterToShiftedIdx[token];
-      if (shiftedIdx !== undefined) {
-        const plainIdx = (((shiftedIdx - NUMBER_CIPHER_SHIFT) % 26) + 26) % 26;
-        decoded += String.fromCharCode(65 + plainIdx);
-      } else {
-        decoded += token;
-      }
-    } else {
-      const shiftedIdx = CIPHER_TABLES.oddLetterToShiftedIdx[token];
-      if (shiftedIdx !== undefined) {
-        const plainIdx = (((shiftedIdx - LETTER_CIPHER_SHIFT) % 26) + 26) % 26;
-        decoded += String.fromCharCode(65 + plainIdx);
-      } else {
-        decoded += token;
-      }
-    }
-
-    cursor += 1;
-    slotIdx++;
-  }
-
-  return decoded;
 }
 
 function drawMarginBadgeIcon(bctx, key) {
@@ -2020,17 +1980,8 @@ function buildCodexManuscript() {
   if (recordedWhispers.length > 0) {
     manuscript += "[ RECORDED WHISPERS ]\n";
     recordedWhispers.forEach((line) => {
-      if (cipherUnwound || badges.cipherDecoded) {
-        const decoded = decodeMixedWatcherWhisper(line);
-        const initial = decoded.charAt(0) || "?";
-        manuscript += `  [${initial}] ${decoded}  (${line})\n`;
-      } else {
-        manuscript += `  ${line}\n`;
-      }
+      manuscript += `  ${line}\n`;
     });
-    if (cipherUnwound || badges.cipherDecoded) {
-      manuscript += "\n  >> ACROSTIC REVEALED: THE SHEEP CAME ALIVE <<\n";
-    }
   }
 
   codexContent.innerText = manuscript;
