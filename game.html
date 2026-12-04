@@ -940,200 +940,427 @@ function getEdenRotLevel() {
   return hasCrownEquipped() ? 0.75 : 0.0;
 }
 
-// ==================== FIRST ITERATION: PURE WEB AUDIO API ENGINE ====================
-let audioCtx = null;
-let masterGain = null;
-let droneOsc = null;
-let droneSubOsc = null;
-let droneGain = null;
-let activeDroneMode = null; // null | "sheol" | "pit"
+// ==================== OVERHAULED WEB AUDIO ENGINE ====================
+const AudioEngine = (() => {
+  let ctx = null;
+  let masterGain = null;
+  let noiseBuffer = null;
 
-function initAudioEngine() {
-  if (!audioCtx) {
-    try {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      masterGain = audioCtx.createGain();
-      masterGain.gain.setValueAtTime(parseFloat(volumeSlider.value), audioCtx.currentTime);
-      masterGain.connect(audioCtx.destination);
-    } catch (e) {}
+  // Eden gentle breeze bed
+  let edenBreezeSrc = null;
+  let edenBreezeFilter = null;
+  let edenBreezeGain = null;
+
+  // Abyssal layers (Sheol / Abaddon / Flee)
+  let droneOscA = null;
+  let droneOscB = null;
+  let droneFilter = null;
+  let droneGain = null;
+
+  let abyssWindSrc = null;
+  let abyssWindFilter = null;
+  let abyssWindGain = null;
+
+  let proximityStaticSrc = null;
+  let proximityStaticFilter = null;
+  let proximityStaticGain = null;
+
+  let activeNodes = [];
+  let initialized = false;
+  let currentBedState = "off";
+
+  function buildNoiseBuffer(audioContext) {
+    const length = audioContext.sampleRate * 3;
+    const buffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
+    const data = buffer.getChannelData(0);
+    let pink = 0;
+    let brown = 0;
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      pink = 0.96 * pink + white * 0.08;
+      brown = (brown + 0.035 * white) / 1.035;
+      data[i] = (pink * 0.55 + brown * 2.4) * 0.75;
+    }
+    return buffer;
   }
-}
 
-function ensureDroneNodes() {
-  if (!audioCtx || !masterGain || droneOsc) return;
-  try {
-    droneGain = audioCtx.createGain();
-    droneGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+  function ensureContext() {
+    if (!ctx) {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return null;
+      ctx = new AudioCtor();
+      masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(parseFloat(volumeSlider.value) || 0, ctx.currentTime);
+      masterGain.connect(ctx.destination);
+      noiseBuffer = buildNoiseBuffer(ctx);
+    }
+    if (!initialized && ctx && masterGain && noiseBuffer) {
+      setupBeds();
+      initialized = true;
+    }
+    return ctx;
+  }
 
-    droneOsc = audioCtx.createOscillator();
-    droneOsc.type = "sawtooth";
-    droneOsc.frequency.setValueAtTime(46, audioCtx.currentTime);
+  function setupBeds() {
+    const now = ctx.currentTime;
 
-    droneSubOsc = audioCtx.createOscillator();
-    droneSubOsc.type = "sine";
-    droneSubOsc.frequency.setValueAtTime(31, audioCtx.currentTime);
+    // Soft breeze for Eden
+    edenBreezeGain = ctx.createGain();
+    edenBreezeGain.gain.setValueAtTime(0.0001, now);
+    edenBreezeFilter = ctx.createBiquadFilter();
+    edenBreezeFilter.type = "bandpass";
+    edenBreezeFilter.frequency.setValueAtTime(420, now);
+    edenBreezeFilter.Q.setValueAtTime(1.4, now);
+    edenBreezeSrc = ctx.createBufferSource();
+    edenBreezeSrc.buffer = noiseBuffer;
+    edenBreezeSrc.loop = true;
+    edenBreezeSrc.connect(edenBreezeFilter);
+    edenBreezeFilter.connect(edenBreezeGain);
+    edenBreezeGain.connect(masterGain);
+    edenBreezeSrc.start();
 
-    const filter = audioCtx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(140, audioCtx.currentTime);
+    // Dual-oscillator dread drone for Sheol / Abaddon
+    droneGain = ctx.createGain();
+    droneGain.gain.setValueAtTime(0.0001, now);
+    droneFilter = ctx.createBiquadFilter();
+    droneFilter.type = "lowpass";
+    droneFilter.frequency.setValueAtTime(115, now);
 
-    droneOsc.connect(filter);
-    droneSubOsc.connect(filter);
-    filter.connect(droneGain);
+    droneOscA = ctx.createOscillator();
+    droneOscA.type = "sawtooth";
+    droneOscA.frequency.setValueAtTime(41.2, now);
+
+    droneOscB = ctx.createOscillator();
+    droneOscB.type = "triangle";
+    droneOscB.frequency.setValueAtTime(58.27, now);
+
+    droneOscA.connect(droneFilter);
+    droneOscB.connect(droneFilter);
+    droneFilter.connect(droneGain);
     droneGain.connect(masterGain);
+    droneOscA.start();
+    droneOscB.start();
 
-    droneOsc.start();
-    droneSubOsc.start();
-  } catch (e) {}
-}
+    // Abyssal wind
+    abyssWindGain = ctx.createGain();
+    abyssWindGain.gain.setValueAtTime(0.0001, now);
+    abyssWindFilter = ctx.createBiquadFilter();
+    abyssWindFilter.type = "bandpass";
+    abyssWindFilter.frequency.setValueAtTime(190, now);
+    abyssWindFilter.Q.setValueAtTime(2.2, now);
+    abyssWindSrc = ctx.createBufferSource();
+    abyssWindSrc.buffer = noiseBuffer;
+    abyssWindSrc.loop = true;
+    abyssWindSrc.connect(abyssWindFilter);
+    abyssWindFilter.connect(abyssWindGain);
+    abyssWindGain.connect(masterGain);
+    abyssWindSrc.start();
 
-function stopDrone() {
-  activeDroneMode = null;
-  if (droneGain && audioCtx) {
-    try {
-      droneGain.gain.cancelScheduledValues(audioCtx.currentTime);
-      droneGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.04);
-    } catch (e) {}
-  }
-}
-
-function stopAllAudio() {
-  stopDrone();
-}
-
-function syncRealmBackgroundLayers(isAbyss, isPit) {
-  const vol = parseFloat(volumeSlider.value);
-  const canRun = Boolean(
-    isAbyss &&
-    !isEmptySheolActive() &&
-    !gameOver &&
-    !consoleOpen &&
-    !codexOpen &&
-    !riddleModalOpen &&
-    lullSilenceTimer <= 0 &&
-    vol > 0 &&
-    audioCtx &&
-    audioCtx.state === "running"
-  );
-
-  if (!canRun) {
-    stopDrone();
-    return;
+    // Watcher proximity static hiss
+    proximityStaticGain = ctx.createGain();
+    proximityStaticGain.gain.setValueAtTime(0.0001, now);
+    proximityStaticFilter = ctx.createBiquadFilter();
+    proximityStaticFilter.type = "highpass";
+    proximityStaticFilter.frequency.setValueAtTime(2100, now);
+    proximityStaticSrc = ctx.createBufferSource();
+    proximityStaticSrc.buffer = noiseBuffer;
+    proximityStaticSrc.loop = true;
+    proximityStaticSrc.connect(proximityStaticFilter);
+    proximityStaticFilter.connect(proximityStaticGain);
+    proximityStaticGain.connect(masterGain);
+    proximityStaticSrc.start();
   }
 
-  ensureDroneNodes();
-  if (!droneOsc || !droneSubOsc || !droneGain) return;
-
-  const targetMode = isPit ? "pit" : "sheol";
-  const now = audioCtx.currentTime;
-
-  if (targetMode === "pit") {
-    droneOsc.frequency.setTargetAtTime(38, now, 0.08);
-    droneSubOsc.frequency.setTargetAtTime(26, now, 0.08);
-    droneGain.gain.setTargetAtTime(0.065, now, 0.08);
-  } else {
-    droneOsc.frequency.setTargetAtTime(48, now, 0.08);
-    droneSubOsc.frequency.setTargetAtTime(32, now, 0.08);
-    droneGain.gain.setTargetAtTime(0.045, now, 0.08);
+  function unlock() {
+    const context = ensureContext();
+    if (!context) return;
+    if (context.state === "suspended") {
+      context.resume().then(() => {
+        updateBeds(isUpsideDown, isTrueAbyss, 0);
+      }).catch(() => {});
+    }
   }
-  activeDroneMode = targetMode;
-}
+
+  function setVolume(val) {
+    const context = ensureContext();
+    const clamped = Math.max(0, Math.min(1, Number(val) || 0));
+    if (masterGain && context) {
+      masterGain.gain.cancelScheduledValues(context.currentTime);
+      masterGain.gain.setTargetAtTime(clamped, context.currentTime, 0.025);
+    }
+    if (clamped <= 0) {
+      stopAll();
+    } else {
+      unlock();
+      updateBeds(isUpsideDown, isTrueAbyss, 0);
+    }
+  }
+
+  function clearOneShots() {
+    while (activeNodes.length > 0) {
+      const itemNode = activeNodes.pop();
+      try {
+        if (itemNode.stop) itemNode.stop();
+        if (itemNode.disconnect) itemNode.disconnect();
+      } catch (e) {}
+    }
+  }
+
+  function stopAll() {
+    currentBedState = "off";
+    clearOneShots();
+    if (!ctx || !initialized) return;
+    const now = ctx.currentTime;
+    [edenBreezeGain, droneGain, abyssWindGain, proximityStaticGain].forEach((gainNode) => {
+      if (gainNode) {
+        gainNode.gain.cancelScheduledValues(now);
+        gainNode.gain.setTargetAtTime(0.0001, now, 0.04);
+      }
+    });
+  }
+
+  function updateBeds(isAbyss, isPit, proximity = 0) {
+    const vol = parseFloat(volumeSlider.value) || 0;
+    const overlayBlocked = Boolean(gameOver || consoleOpen || codexOpen || riddleModalOpen);
+
+    if (!ctx || !initialized || vol <= 0 || overlayBlocked) {
+      stopAll();
+      return;
+    }
+
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+
+    const now = ctx.currentTime;
+
+    if (!isAbyss) {
+      currentBedState = "eden";
+      const eerieShift = (hasCrownEquipped() || hauntedBySheolThisRun || score >= 12) ? 0.018 : 0.012;
+      edenBreezeFilter.frequency.setTargetAtTime(eerieShift > 0.015 ? 310 : 450, now, 0.12);
+      edenBreezeGain.gain.setTargetAtTime(eerieShift, now, 0.12);
+
+      droneGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      abyssWindGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      proximityStaticGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      return;
+    }
+
+    if (isEmptySheolActive()) {
+      currentBedState = "empty_sheol";
+      edenBreezeGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      droneGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      abyssWindGain.gain.setTargetAtTime(0.018, now, 0.12);
+      abyssWindFilter.frequency.setTargetAtTime(260, now, 0.12);
+      proximityStaticGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      return;
+    }
+
+    edenBreezeGain.gain.setTargetAtTime(0.0001, now, 0.08);
+
+    if (isWatcherFleeing) {
+      currentBedState = "flee";
+      const pulse = (Math.sin(glitchTimer * 0.4) + 1) * 0.5;
+      droneOscA.frequency.setTargetAtTime(82.41, now, 0.05);
+      droneOscB.frequency.setTargetAtTime(87.31, now, 0.05);
+      droneFilter.frequency.setTargetAtTime(260 + pulse * 200, now, 0.05);
+      droneGain.gain.setTargetAtTime(0.075, now, 0.06);
+      abyssWindGain.gain.setTargetAtTime(0.055, now, 0.08);
+      proximityStaticGain.gain.setTargetAtTime(0.015, now, 0.06);
+      return;
+    }
+
+    currentBedState = isPit ? "pit" : "sheol";
+    const clampedProx = Math.max(0, Math.min(1, proximity));
+
+    if (isPit) {
+      droneOscA.frequency.setTargetAtTime(36.71, now, 0.1);
+      droneOscB.frequency.setTargetAtTime(51.91, now, 0.1);
+      droneFilter.frequency.setTargetAtTime(95 + clampedProx * 170, now, 0.08);
+      droneGain.gain.setTargetAtTime(0.08 + clampedProx * 0.045, now, 0.08);
+      abyssWindFilter.frequency.setTargetAtTime(145 + clampedProx * 110, now, 0.1);
+      abyssWindGain.gain.setTargetAtTime(0.085, now, 0.1);
+    } else {
+      droneOscA.frequency.setTargetAtTime(41.2, now, 0.1);
+      droneOscB.frequency.setTargetAtTime(58.27, now, 0.1);
+      droneFilter.frequency.setTargetAtTime(85 + clampedProx * 130, now, 0.08);
+      droneGain.gain.setTargetAtTime(0.055 + clampedProx * 0.04, now, 0.08);
+      abyssWindFilter.frequency.setTargetAtTime(205 + clampedProx * 140, now, 0.1);
+      abyssWindGain.gain.setTargetAtTime(0.07, now, 0.1);
+    }
+
+    const staticAmt = clampedProx > 0.35
+      ? Math.pow((clampedProx - 0.35) / 0.65, 1.7) * 0.07
+      : 0.0001;
+    proximityStaticGain.gain.setTargetAtTime(staticAmt, now, 0.06);
+  }
+
+  function tone(freqStart, freqEnd, duration, peakGain, type = "sine", delay = 0) {
+    unlock();
+    if (!ctx || !masterGain || ctx.state !== "running") return;
+    if ((parseFloat(volumeSlider.value) || 0) <= 0) return;
+
+    const start = ctx.currentTime + Math.max(0, delay);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(20, freqStart), start);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), start + duration);
+
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(peakGain, start + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start(start);
+    osc.stop(start + duration + 0.02);
+
+    activeNodes.push(osc);
+    osc.onended = () => {
+      const idx = activeNodes.indexOf(osc);
+      if (idx !== -1) activeNodes.splice(idx, 1);
+      try { osc.disconnect(); gain.disconnect(); } catch (e) {}
+    };
+  }
+
+  function noise(duration, filterFreq, filterType, peakGain, qValue = 1.5, delay = 0) {
+    unlock();
+    if (!ctx || !masterGain || !noiseBuffer || ctx.state !== "running") return;
+    if ((parseFloat(volumeSlider.value) || 0) <= 0) return;
+
+    const start = ctx.currentTime + Math.max(0, delay);
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(filterFreq, start);
+    filter.Q.setValueAtTime(qValue, start);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(peakGain, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(masterGain);
+
+    const offset = Math.random() * Math.max(0.1, noiseBuffer.duration - duration - 0.1);
+    src.start(start, offset, duration + 0.05);
+
+    activeNodes.push(src);
+    src.onended = () => {
+      const idx = activeNodes.indexOf(src);
+      if (idx !== -1) activeNodes.splice(idx, 1);
+      try { src.disconnect(); filter.disconnect(); gain.disconnect(); } catch (e) {}
+    };
+  }
+
+  return {
+    unlock,
+    setVolume,
+    stopAll,
+    updateBeds,
+    tone,
+    noise
+  };
+})();
 
 function unlockAudio() {
-  initAudioEngine();
-  if (audioCtx && audioCtx.state === "suspended") {
-    audioCtx.resume().then(() => {
-      syncRealmBackgroundLayers(isUpsideDown, isTrueAbyss);
-    }).catch(() => {});
-  }
+  AudioEngine.unlock();
 }
 
 volumeSlider.addEventListener("input", (e) => {
-  unlockAudio();
-  const val = parseFloat(e.target.value);
-  if (masterGain && audioCtx) {
-    masterGain.gain.setValueAtTime(val, audioCtx.currentTime);
-  }
-  if (val <= 0) {
-    stopAllAudio();
-  } else {
-    syncRealmBackgroundLayers(isUpsideDown, isTrueAbyss);
+  AudioEngine.setVolume(e.target.value);
+});
+
+window.addEventListener("focus", () => {
+  AudioEngine.unlock();
+  AudioEngine.updateBeds(isUpsideDown, isTrueAbyss, 0);
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    AudioEngine.unlock();
+    AudioEngine.updateBeds(isUpsideDown, isTrueAbyss, 0);
   }
 });
 
-function playTone(freqStart, freqEnd, duration, peakGain, type = "triangle") {
-  unlockAudio();
-  if (!audioCtx || audioCtx.state !== "running" || !masterGain) return;
-  try {
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freqStart, now);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
-    gain.gain.setValueAtTime(peakGain, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(gain);
-    gain.connect(masterGain);
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
-  } catch (e) {}
-}
-
 function playRealmEntrySound(isPit = false) {
-  unlockAudio();
-  playTone(isPit ? 110 : 140, 34, 0.55, 0.16, "sawtooth");
-  syncRealmBackgroundLayers(true, isPit);
+  AudioEngine.tone(isPit ? 95 : 130, 26, 0.85, 0.22, "sawtooth", 0);
+  AudioEngine.tone(isPit ? 134 : 184, 31, 0.85, 0.15, "triangle", 0);
+  AudioEngine.noise(0.65, isPit ? 420 : 680, "bandpass", 0.2, 1.2, 0);
+  AudioEngine.updateBeds(true, isPit, 0.25);
 }
 
 function playWatcherRattleCue(intensity = 0.75) {
-  playTone(155, 46, 0.22, 0.13 * intensity, "sawtooth");
+  AudioEngine.noise(0.18, 1650, "bandpass", 0.15 * intensity, 4.5, 0);
+  AudioEngine.tone(190, 52, 0.22, 0.11 * intensity, "sawtooth", 0);
 }
 
 function playWhisperCue(intensity = 0.85) {
-  playTone(260, 110, 0.24, 0.08 * intensity, "sine");
-  setTimeout(() => playTone(195, 85, 0.22, 0.07 * intensity, "triangle"), 110);
+  AudioEngine.noise(0.13, 920, "bandpass", 0.12 * intensity, 4.2, 0);
+  AudioEngine.noise(0.14, 1180, "bandpass", 0.11 * intensity, 4.5, 0.14);
+  AudioEngine.noise(0.15, 1420, "bandpass", 0.1 * intensity, 4.8, 0.30);
 }
 
 function playFlickerSound() {
-  playWatcherRattleCue(0.75);
+  AudioEngine.noise(0.09, 2700, "highpass", 0.16, 1.0, 0);
+  AudioEngine.tone(90, 38, 0.12, 0.13, "sawtooth", 0);
 }
 
-function updateAmbientSoundscape(_proximity, isAbyss, isPit) {
-  syncRealmBackgroundLayers(isAbyss, isPit);
+function updateAmbientSoundscape(proximity, isAbyss, isPit) {
+  AudioEngine.updateBeds(isAbyss, isPit, proximity);
 }
 
 function playEdenCollectSound() {
-  playTone(440, 659.25, 0.14, 0.07, "sine");
+  const isCorrupt = hasCrownEquipped() || score >= 12 || hauntedBySheolThisRun;
+  const baseNote = isCorrupt ? 508 : 523.25;
+  const fifthNote = isCorrupt ? 756 : 783.99;
+  AudioEngine.tone(baseNote, baseNote * 1.004, 0.28, 0.065, "sine", 0);
+  AudioEngine.tone(fifthNote, fifthNote * 0.996, 0.36, 0.05, "triangle", 0.06);
 }
 
 function playAbyssCollectSound() {
-  playTone(210, 68, 0.2, 0.1, "triangle");
+  AudioEngine.tone(880, 415.3, 0.32, 0.09, "sine", 0);
+  AudioEngine.tone(1244.5, 587.3, 0.35, 0.06, "triangle", 0.03);
+  AudioEngine.noise(0.15, 2200, "bandpass", 0.08, 3.0, 0);
 }
 
 function playPitCollectSound() {
-  playTone(240, 56, 0.24, 0.11, "sawtooth");
+  AudioEngine.tone(146.83, 41.2, 0.42, 0.15, "sawtooth", 0);
+  AudioEngine.tone(622.25, 293.66, 0.35, 0.07, "sine", 0.02);
+  AudioEngine.noise(0.22, 1100, "bandpass", 0.12, 2.5, 0);
 }
 
 function playDeathSound() {
-  stopAllAudio();
-  playTone(150, 22, 0.42, 0.25, "sawtooth");
+  AudioEngine.stopAll();
+  AudioEngine.noise(0.55, 520, "lowpass", 0.3, 1.0, 0);
+  AudioEngine.tone(110, 24, 0.65, 0.26, "sawtooth", 0);
+  AudioEngine.tone(116.54, 25.5, 0.65, 0.22, "sawtooth", 0.02);
 }
 
 function playTrueEndingSound() {
-  stopAllAudio();
-  playTone(261.63, 523.25, 0.45, 0.09, "sine");
+  AudioEngine.stopAll();
+  AudioEngine.tone(261.63, 261.63, 1.1, 0.08, "sine", 0);
+  AudioEngine.tone(329.63, 329.63, 1.1, 0.06, "sine", 0.08);
+  AudioEngine.tone(392.0, 392.0, 1.2, 0.06, "triangle", 0.16);
 }
 
-function playHeartbeat(_intensity = 1.0) {
-  playTone(72, 34, 0.12, 0.09, "sine");
+function playHeartbeat(intensity = 1.0) {
+  const peak = Math.min(0.2, 0.1 * intensity);
+  AudioEngine.tone(68, 32, 0.11, peak, "sine", 0);
+  AudioEngine.tone(58, 28, 0.14, peak * 0.75, "sine", 0.14);
 }
 
 function playDoorStepSound() {
-  stopAllAudio();
-  playTone(392, 587.33, 0.4, 0.09, "sine");
+  AudioEngine.stopAll();
+  AudioEngine.tone(392.0, 587.33, 0.65, 0.08, "sine", 0);
+  AudioEngine.tone(493.88, 783.99, 0.75, 0.06, "triangle", 0.1);
 }
-// ============================================================================
+// =====================================================================
 
 canvas.focus();
 canvas.addEventListener("click", () => {
@@ -1533,8 +1760,8 @@ function updateHorrorAtmosphere(dt) {
   } else {
     lullCooldown -= dt;
     if (lullCooldown <= 0) {
-      lullSilenceTimer = 0.65;
-      lullCooldown = isUpsideDown ? (6.5 + Math.random() * 4.5) : (10 + Math.random() * 7);
+      lullSilenceTimer = 0.45;
+      lullCooldown = isUpsideDown ? (7.5 + Math.random() * 4.5) : (11 + Math.random() * 7);
     }
   }
 }
@@ -1677,7 +1904,6 @@ function toggleCodex() {
 
 function syncEdenRealmDisplay() {
   if (isUpsideDown || gameOver) return;
-  stopDrone();
   setWhisperShake(false);
   const rot = getEdenRotLevel();
   realmText.innerText = rot > 0 ? "REALM: CORRUPTED GROVE" : (hauntedBySheolThisRun ? "REALM: PALE EDEN" : "REALM: EDEN'S GROVE");
@@ -2095,6 +2321,8 @@ function triggerUpsideDown(trueMode = false) {
   if (!enterEmptySheol) {
     playRealmEntrySound(allowPit);
     spawnItem();
+  } else {
+    AudioEngine.updateBeds(true, false, 0);
   }
 }
 
@@ -2247,6 +2475,7 @@ function respawnAfterRunEnd() {
   
   updateSigilHUD();
   spawnItem();
+  AudioEngine.updateBeds(false, false, 0);
 }
 
 function resetGame() {
@@ -2457,7 +2686,7 @@ function drawSheolSheep() {
 
 function updateSanityBorder() {
   if (!isUpsideDown || gameOver) {
-    syncRealmBackgroundLayers(false, false);
+    updateAmbientSoundscape(0, false, false);
     if (!gameOver) {
       const rot = getEdenRotLevel();
       canvas.style.borderColor = rot > 0.4 ? "#4a3228" : (hauntedBySheolThisRun ? "#2b3942" : "#333");
@@ -2469,7 +2698,7 @@ function updateSanityBorder() {
   }
 
   if (isEmptySheolActive()) {
-    syncRealmBackgroundLayers(false, false);
+    updateAmbientSoundscape(0, true, false);
     const pulse = (Math.sin(glitchTimer * 0.08) + 1) / 2;
     canvas.style.borderColor = `rgba(185, 20, 20, ${0.65 + pulse * 0.25})`;
     canvas.style.boxShadow = `0 0 ${18 + pulse * 10}px rgba(175, 0, 0, ${(0.35 + pulse * 0.2).toFixed(2)})`;
