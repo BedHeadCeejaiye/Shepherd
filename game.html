@@ -1986,15 +1986,15 @@ const edenRotPatches = [
 ];
 
 const meadowClearings = [
-  { x: 215, y: 46, w: 120, h: 74 },
-  { x: 390, y: 230, w: 110, h: 68 }
+  { x: 225, y: 28, w: 125, h: 74 },
+  { x: 380, y: 235, w: 115, h: 68 }
 ];
 
 const meadowSpecks = [
-  [18, 22], [54, 18], [134, 26], [268, 20], [372, 24], [520, 22], [568, 30],
-  [32, 118], [146, 112], [242, 132], [354, 128], [468, 104], [556, 124],
-  [24, 228], [96, 218], [184, 246], [312, 224], [496, 186], [566, 236],
-  [44, 344], [142, 368], [266, 356], [386, 364], [492, 344], [562, 358]
+  [16, 20], [52, 16], [132, 24], [264, 18], [368, 22], [516, 20], [566, 28],
+  [28, 114], [142, 108], [238, 128], [350, 124], [464, 100], [552, 120],
+  [22, 224], [92, 214], [180, 242], [308, 220], [492, 182], [562, 232],
+  [40, 340], [138, 364], [262, 352], [382, 360], [488, 340], [558, 354]
 ];
 
 let playerStillTimer = performance.now();
@@ -2043,30 +2043,31 @@ function checkForbiddenFruitSpawn() {
   }
 }
 
+// Arranged around the pasture borders and open clearing to echo the reference scene
 const wiseTree = {
-  x: 60,
-  y: 50,
+  x: 56,
+  y: 34,
   width: 45,
   height: 45,
   style: "round"
 };
 
 const forestTrees = [
-  { x: 180, y: 40, width: 45, height: 45, style: "boxy" },
-  { x: 310, y: 70, width: 45, height: 45, style: "round" },
-  { x: 440, y: 45, width: 45, height: 45, style: "boxy" },
-  { x: 120, y: 160, width: 45, height: 45, style: "boxy" },
-  { x: 250, y: 180, width: 45, height: 45, style: "round" },
-  { x: 400, y: 150, width: 45, height: 45, style: "boxy" },
-  { x: 70, y: 290, width: 45, height: 45, style: "round" },
-  { x: 190, y: 320, width: 45, height: 45, style: "boxy" },
-  { x: 330, y: 300, width: 45, height: 45, style: "round" },
-  { x: 450, y: 280, width: 45, height: 45, style: "boxy" }
+  { x: 10, y: 84, width: 45, height: 45, style: "round" },
+  { x: 10, y: 138, width: 45, height: 45, style: "boxy" },
+  { x: 10, y: 296, width: 45, height: 45, style: "round" },
+  { x: 10, y: 350, width: 45, height: 45, style: "boxy" },
+  { x: 64, y: 350, width: 45, height: 45, style: "round" },
+  { x: 118, y: 350, width: 45, height: 45, style: "boxy" },
+  { x: 462, y: 108, width: 45, height: 45, style: "round" },
+  { x: 516, y: 108, width: 45, height: 45, style: "boxy" },
+  { x: 462, y: 162, width: 45, height: 45, style: "boxy" },
+  { x: 516, y: 162, width: 45, height: 45, style: "round" }
 ];
 
 const anomaly = {
-  x: 520,
-  y: 190,
+  x: 516,
+  y: 216,
   width: 45,
   height: 45,
   style: "round"
@@ -2612,8 +2613,8 @@ function spawnItem() {
   let attempts = 0;
   while (attempts < 200) {
     attempts++;
-    item.x = 40 + Math.random() * (canvas.width - 120);
-    item.y = 40 + Math.random() * (canvas.height - 80);
+    item.x = 70 + Math.random() * (canvas.width - 170);
+    item.y = 45 + Math.random() * (canvas.height - 105);
     let valid = true;
     if (!isUpsideDown) {
       for (const tree of forestTrees) {
@@ -2853,10 +2854,10 @@ function respawnAfterRunEnd() {
   isWhispering = false;
   setWhisperShake(false);
   phantomItem.active = false;
-  player.x = 50;
-  player.y = 200;
-  lastPlayerX = 50;
-  lastPlayerY = 200;
+  player.x = 76;
+  player.y = 190;
+  lastPlayerX = 76;
+  lastPlayerY = 190;
   watcher.baseSpeed = 330;
   
   canvas.style.borderColor = "#333";
@@ -2918,23 +2919,18 @@ function drawPixelGrid(grid, palette, ox, oy, pxSize) {
   }
 }
 
-// 13x15 GBA trainer/shepherd sprite (hat, hair, face, jacket, boots)
-const SHEPHERD_SPRITE = [
-  "....OOOOO....",
-  "...ORRRRRRO..",
-  "..ORRHHRRRO..",
-  "..OWWWWWWWWO.",
-  "...OMMMMMMO..",
-  "...OMEMEMMO..",
-  "...OMMMMMMO..",
-  "....OOOOOO...",
-  "..OOBBBBBBOO.",
-  ".OOBTBBBBTBOO",
-  ".OO.OBBBBO.OO",
-  ".OO.OBBBBO.OO",
-  "....OOBBOO...",
-  "...OO..OO....",
-  "..OOO..OOO..."
+// 13x12 fluffy sheep player sprite with dark outline, highlights, ears, and hooves
+const PLAYER_SHEEP_SPRITE = [
+  "...OOOOOOOO...",
+  "..OHHHHHHHHO..",
+  ".OHWWWWWWWWHO.",
+  "OOWWWWHWWWWWO.",
+  "EOWWWWEWWWWWOE",
+  "OOWWWWWWWWWWO.",
+  ".OWWWSSWWWWWO.",
+  "..OOOOOOOOOO..",
+  "...OO....OO...",
+  "..OHO....OHO.."
 ];
 
 const SHEEP_SPRITE = [
@@ -3001,7 +2997,6 @@ function drawRetroGround(isFlickering, rot, hauntBlend) {
     }
   }
 
-  // Extra scattered accents
   ctx.fillStyle = isFlickering ? "#ff1744" : lerpColor("#b8f2d8", "#6d8275", rot);
   for (let i = 0; i < meadowSpecks.length; i++) {
     const [sx, sy] = meadowSpecks[i];
@@ -3022,11 +3017,9 @@ function drawTree(x, y, style = "round", rot = 0, isWise = false) {
   const luminous = Boolean(isWise && (cipherUnwound || badges.cipherDecoded));
   const paleHaunt = !isUpsideDown && hauntedBySheolThisRun && rot < 0.2 && !luminous ? 0.28 : 0;
 
-  // Ground shadow
   ctx.fillStyle = "rgba(12, 34, 28, 0.35)";
   ctx.fillRect(x + 7, y + 37, 31, 6);
 
-  // Trunk with GBA outline and warm bark
   const barkOutline = "#181410";
   const barkMid = lerpColor("#7a4b24", "#362620", Math.max(rot, paleHaunt));
   const barkHi = lerpColor("#a86d38", "#4d372e", Math.max(rot, paleHaunt));
@@ -3044,13 +3037,11 @@ function drawTree(x, y, style = "round", rot = 0, isWise = false) {
     ctx.fillRect(x - 2, y - 1, 49, 32);
   }
 
-  // GBA-style multi-tier foliage with bright left highlight & deep right shadow
   const leafOutline = luminous ? "#5c3800" : "#142e18";
   const leafDark = luminous ? "#a66c00" : lerpColor("#1c6628", "#22332b", Math.max(rot, paleHaunt));
   const leafMid = luminous ? "#eab308" : lerpColor("#369e34", "#354d40", Math.max(rot, paleHaunt));
   const leafLight = luminous ? "#fef08a" : lerpColor("#88dc54", "#547361", Math.max(rot, paleHaunt));
 
-  // Lower canopy tier
   ctx.fillStyle = leafOutline;
   ctx.fillRect(x + 4, y + 11, 37, 17);
   ctx.fillStyle = leafDark;
@@ -3061,7 +3052,6 @@ function drawTree(x, y, style = "round", rot = 0, isWise = false) {
   ctx.fillRect(x + 8, y + 14, 11, 5);
   ctx.fillRect(x + 12, y + 19, 6, 4);
 
-  // Upper canopy tier
   ctx.fillStyle = leafOutline;
   ctx.fillRect(x + 8, y + 3, 29, 13);
   ctx.fillStyle = leafDark;
@@ -3094,27 +3084,26 @@ function drawPlayerSprite() {
   ctx.fillStyle = "rgba(12, 34, 28, 0.34)";
   ctx.fillRect(Math.floor(player.x + 2), Math.floor(player.y + player.size - 2), player.size - 4, 4);
 
-  const hatColor = hasCrownEquipped() ? "#b91c1c" : "#dc2626";
-  const capAccent = hasCrownEquipped() ? "#fca5a5" : "#f8fafc";
-  const hairColor = hasCrownEquipped() ? "#270909" : "#3b2314";
-  const skinColor = isFlickering ? "#cbd5e1" : "#fcd34d";
-  const tunicColor = godMode
-    ? "#eab308"
-    : (isFlickering ? "#94a3b8" : (hasCrownEquipped() ? "#7f1d1d" : "#2563eb"));
-  const tunicHi = godMode
+  const woolBase = godMode
     ? "#fef08a"
-    : (isFlickering ? "#e2e8f0" : (hasCrownEquipped() ? "#ef4444" : "#60a5fa"));
+    : (isFlickering ? "#cbd5e1" : (hasCrownEquipped() ? "#fecaca" : "#f8fafc"));
+  const woolHi = godMode
+    ? "#ffffff"
+    : (isFlickering ? "#f1f5f9" : (hasCrownEquipped() ? "#fee2e2" : "#ffffff"));
+  const woolShade = godMode
+    ? "#eab308"
+    : (isFlickering ? "#94a3b8" : (hasCrownEquipped() ? "#fca5a5" : "#cbd5e1"));
+  const earColor = hasCrownEquipped() ? "#ff1744" : "#f9a8d4";
+  const hoofColor = hasCrownEquipped() ? "#7f1d1d" : "#3b2314";
 
-  drawPixelGrid(SHEPHERD_SPRITE, {
+  drawPixelGrid(PLAYER_SHEEP_SPRITE, {
     O: "#181818",
-    R: hatColor,
-    W: capAccent,
-    H: hairColor,
-    M: skinColor,
-    E: hasCrownEquipped() ? "#ff1744" : "#181818",
-    B: tunicColor,
-    T: tunicHi
-  }, player.x - 3, player.y - 6, 2);
+    W: woolBase,
+    H: woolHi,
+    S: woolShade,
+    E: earColor,
+    P: hoofColor
+  }, player.x - 3, player.y - 2, 2);
 }
 
 function drawWiseTreeShockwave() {
