@@ -359,13 +359,13 @@
     transition: none;
   }
 
-  /* Page II: Matching Dimensions & Layout */
+  /* Page II: Freehand Ink Pad + Typed Notes */
   #codex-page-2-main {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     overflow: hidden;
-    padding-right: 5px;
+    padding-right: 4px;
     font-size: 12px;
     color: #bc6c25;
   }
@@ -377,10 +377,10 @@
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    height: 26px;
+    height: 24px;
     flex-shrink: 0;
     border-bottom: 1px dashed #4a3327;
-    padding-bottom: 6px;
+    padding-bottom: 5px;
     box-sizing: border-box;
   }
   #page2-whisper-select {
@@ -408,30 +408,67 @@
     cursor: pointer;
     box-sizing: border-box;
   }
-  .page2-step-btn:hover {
+  .page2-step-btn:hover,
+  .page2-step-btn.active {
     background: #38281e;
     color: #ffd700;
+    border-color: #b8862d;
   }
   #page2-raw-whisper {
-    height: 54px;
+    height: 44px;
     flex-shrink: 0;
     background: rgba(12, 9, 7, 0.75);
     border: 1px dashed #4a3327;
-    padding: 6px 8px;
+    padding: 5px 8px;
     color: #d4a373;
-    font-size: 12px;
-    line-height: 1.4;
+    font-size: 11px;
+    line-height: 1.35;
     word-break: break-all;
     overflow-y: auto;
     box-sizing: border-box;
   }
-  #page2-scratchpad {
+  .page2-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    height: 22px;
+    flex-shrink: 0;
+    box-sizing: border-box;
+  }
+  .page2-tool-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  #page2-workspace {
+    position: relative;
     flex: 1 1 auto;
     min-height: 0;
     width: 100%;
-    box-sizing: border-box;
-    background: rgba(10, 8, 6, 0.72);
     border: 1px solid #4a3327;
+    background: rgba(10, 8, 6, 0.78);
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  #page2-ink-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+    touch-action: none;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+    border-radius: 0;
+  }
+  #page2-scratchpad {
+    display: none;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    background: transparent;
+    border: none;
     color: #e6d5b8;
     font-family: 'Courier New', Courier, monospace;
     font-size: 12px;
@@ -440,6 +477,26 @@
     outline: none;
     resize: none;
     overflow-y: auto;
+  }
+  .page2-side-rule {
+    width: 2px;
+    flex: 1 1 auto;
+    min-height: 24px;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(212, 163, 115, 0.28) 0px,
+      rgba(212, 163, 115, 0.28) 6px,
+      transparent 6px,
+      transparent 12px
+    );
+  }
+  .page2-side-stamp {
+    font-size: 9px;
+    color: #7a5c4a;
+    letter-spacing: 0.8px;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    flex-shrink: 0;
   }
 
   #codex-footer {
@@ -577,11 +634,29 @@
               <select id="page2-whisper-select" onchange="onPage2WhisperChange()"></select>
               <button class="page2-step-btn" type="button" onclick="stepPage2Whisper(-1)">PREV</button>
               <button class="page2-step-btn" type="button" onclick="stepPage2Whisper(1)">NEXT</button>
+              <button class="page2-step-btn" type="button" onclick="insertSelectedWhisperIntoNotes()">INSERT</button>
             </div>
             <div id="page2-raw-whisper">[ No whisper recorded yet. ]</div>
-            <textarea id="page2-scratchpad" placeholder="Write notes here..."></textarea>
+            <div class="page2-toolbar">
+              <div class="page2-tool-group">
+                <button id="page2-mode-ink-btn" class="page2-step-btn active" type="button" onclick="setPage2Mode('ink')">INK PAD</button>
+                <button id="page2-mode-notes-btn" class="page2-step-btn" type="button" onclick="setPage2Mode('notes')">NOTES</button>
+              </div>
+              <div id="page2-ink-controls" class="page2-tool-group">
+                <button id="page2-tool-pen-btn" class="page2-step-btn active" type="button" onclick="setPage2InkTool('pen')">PEN</button>
+                <button id="page2-tool-eraser-btn" class="page2-step-btn" type="button" onclick="setPage2InkTool('eraser')">ERASER</button>
+                <button class="page2-step-btn" type="button" onclick="clearPage2Ink()">CLEAR</button>
+              </div>
+            </div>
+            <div id="page2-workspace">
+              <canvas id="page2-ink-canvas" width="460" height="178"></canvas>
+              <textarea id="page2-scratchpad" placeholder="Write cipher notes..."></textarea>
+            </div>
           </div>
-          <div id="codex-page-2-side" class="codex-side-col"></div>
+          <div id="codex-page-2-side" class="codex-side-col">
+            <div class="page2-side-stamp">FOLIO II</div>
+            <div class="page2-side-rule"></div>
+          </div>
         </div>
       </div>
       <div id="codex-footer">Press [C] or click [CLOSE] to return to the path.</div>
@@ -793,13 +868,147 @@ function getNextCipheredAcrosticWhisper() {
   return watcherAcrosticWhispers[idx];
 }
 
-// Page II scratchpad helpers
+// Page II: Freehand Ink Pad + Typed Notes
+const page2InkCanvas = document.getElementById("page2-ink-canvas");
+const page2InkCtx = page2InkCanvas.getContext("2d");
+const page2ModeInkBtn = document.getElementById("page2-mode-ink-btn");
+const page2ModeNotesBtn = document.getElementById("page2-mode-notes-btn");
+const page2InkControls = document.getElementById("page2-ink-controls");
+const page2ToolPenBtn = document.getElementById("page2-tool-pen-btn");
+const page2ToolEraserBtn = document.getElementById("page2-tool-eraser-btn");
+
+const PAGE2_NOTES_KEY = "eden_abyss_page2_notes";
+const PAGE2_INK_KEY = "eden_abyss_page2_ink";
+
+let page2Mode = "ink";
+let page2InkTool = "pen";
+let isDrawingPage2Ink = false;
+let lastPage2Pt = null;
+
 function getSavedPage2Notes() {
-  return localStorage.getItem("eden_abyss_page2_notes") || "";
+  return localStorage.getItem(PAGE2_NOTES_KEY) || "";
 }
 
 function savePage2Notes() {
-  localStorage.setItem("eden_abyss_page2_notes", page2Scratchpad.value);
+  localStorage.setItem(PAGE2_NOTES_KEY, page2Scratchpad.value);
+}
+
+function savePage2Ink() {
+  try {
+    localStorage.setItem(PAGE2_INK_KEY, page2InkCanvas.toDataURL("image/png"));
+  } catch (e) {}
+}
+
+function loadPage2Ink() {
+  page2InkCtx.clearRect(0, 0, page2InkCanvas.width, page2InkCanvas.height);
+  const savedData = localStorage.getItem(PAGE2_INK_KEY);
+  if (!savedData) return;
+  const img = new Image();
+  img.onload = () => {
+    page2InkCtx.save();
+    page2InkCtx.globalCompositeOperation = "source-over";
+    page2InkCtx.clearRect(0, 0, page2InkCanvas.width, page2InkCanvas.height);
+    page2InkCtx.drawImage(img, 0, 0, page2InkCanvas.width, page2InkCanvas.height);
+    page2InkCtx.restore();
+  };
+  img.src = savedData;
+}
+
+function clearPage2Ink() {
+  page2InkCtx.clearRect(0, 0, page2InkCanvas.width, page2InkCanvas.height);
+  localStorage.removeItem(PAGE2_INK_KEY);
+}
+
+function setPage2InkTool(tool) {
+  page2InkTool = tool === "eraser" ? "eraser" : "pen";
+  page2ToolPenBtn.classList.toggle("active", page2InkTool === "pen");
+  page2ToolEraserBtn.classList.toggle("active", page2InkTool === "eraser");
+  page2InkCanvas.style.cursor = page2InkTool === "eraser" ? "cell" : "crosshair";
+}
+
+function setPage2Mode(mode) {
+  page2Mode = mode === "notes" ? "notes" : "ink";
+  const isNotes = page2Mode === "notes";
+  page2ModeInkBtn.classList.toggle("active", !isNotes);
+  page2ModeNotesBtn.classList.toggle("active", isNotes);
+  page2InkControls.style.display = isNotes ? "none" : "flex";
+  page2InkCanvas.style.display = isNotes ? "none" : "block";
+  page2Scratchpad.style.display = isNotes ? "block" : "none";
+  if (isNotes) {
+    page2Scratchpad.focus();
+  }
+}
+
+function getPage2CanvasCoords(e) {
+  const rect = page2InkCanvas.getBoundingClientRect();
+  const scaleX = rect.width ? page2InkCanvas.width / rect.width : 1;
+  const scaleY = rect.height ? page2InkCanvas.height / rect.height : 1;
+  return {
+    x: (e.clientX - rect.left) * scaleX,
+    y: (e.clientY - rect.top) * scaleY
+  };
+}
+
+function drawPage2Segment(fromPt, toPt) {
+  page2InkCtx.save();
+  page2InkCtx.lineCap = "round";
+  page2InkCtx.lineJoin = "round";
+  if (page2InkTool === "eraser") {
+    page2InkCtx.globalCompositeOperation = "destination-out";
+    page2InkCtx.lineWidth = 14;
+    page2InkCtx.strokeStyle = "rgba(0,0,0,1)";
+  } else {
+    page2InkCtx.globalCompositeOperation = "source-over";
+    page2InkCtx.lineWidth = 1.6;
+    page2InkCtx.strokeStyle = codexOverlay.classList.contains("amber-tinted") ? "#f0c45a" : "#e6c396";
+  }
+  page2InkCtx.beginPath();
+  page2InkCtx.moveTo(fromPt.x, fromPt.y);
+  page2InkCtx.lineTo(toPt.x, toPt.y);
+  page2InkCtx.stroke();
+  page2InkCtx.restore();
+}
+
+page2InkCanvas.addEventListener("pointerdown", (e) => {
+  if (page2Mode !== "ink") return;
+  e.stopPropagation();
+  page2InkCanvas.setPointerCapture(e.pointerId);
+  isDrawingPage2Ink = true;
+  lastPage2Pt = getPage2CanvasCoords(e);
+  drawPage2Segment(lastPage2Pt, { x: lastPage2Pt.x + 0.1, y: lastPage2Pt.y + 0.1 });
+});
+
+page2InkCanvas.addEventListener("pointermove", (e) => {
+  if (!isDrawingPage2Ink || page2Mode !== "ink" || !lastPage2Pt) return;
+  const nextPt = getPage2CanvasCoords(e);
+  drawPage2Segment(lastPage2Pt, nextPt);
+  lastPage2Pt = nextPt;
+});
+
+function finishPage2InkStroke(e) {
+  if (!isDrawingPage2Ink) return;
+  isDrawingPage2Ink = false;
+  lastPage2Pt = null;
+  if (e && page2InkCanvas.hasPointerCapture && page2InkCanvas.hasPointerCapture(e.pointerId)) {
+    try {
+      page2InkCanvas.releasePointerCapture(e.pointerId);
+    } catch (err) {}
+  }
+  savePage2Ink();
+}
+
+page2InkCanvas.addEventListener("pointerup", finishPage2InkStroke);
+page2InkCanvas.addEventListener("pointercancel", finishPage2InkStroke);
+
+function insertSelectedWhisperIntoNotes() {
+  if (recordedWhispers.length === 0) return;
+  const idx = Math.max(0, Math.min(recordedWhispers.length - 1, parseInt(page2WhisperSelect.value, 10) || 0));
+  const snippet = recordedWhispers[idx];
+  setPage2Mode("notes");
+  const current = page2Scratchpad.value;
+  page2Scratchpad.value = current ? `${current}\n${snippet}` : snippet;
+  savePage2Notes();
+  page2Scratchpad.focus();
 }
 
 page2Scratchpad.addEventListener("input", savePage2Notes);
@@ -859,6 +1068,9 @@ function refreshPage2() {
     page2WhisperSelect.value = String(Math.max(0, Math.min(recordedWhispers.length - 1, prevIdx)));
   }
   page2Scratchpad.value = getSavedPage2Notes();
+  loadPage2Ink();
+  setPage2Mode(page2Mode);
+  setPage2InkTool(page2InkTool);
   onPage2WhisperChange();
 }
 
