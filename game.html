@@ -237,6 +237,7 @@
     align-items: center;
     gap: 8px;
     letter-spacing: 0.6px;
+    flex-shrink: 0;
   }
   #codex-overlay.amber-tinted #codex-header {
     color: #f0c45a;
@@ -264,21 +265,28 @@
     border-color: #b8862d;
   }
   #codex-body {
-    flex-grow: 1;
+    flex: 1 1 auto;
     display: flex;
-    gap: 10px;
     overflow: hidden;
     min-height: 0;
+    width: 100%;
   }
-  #codex-page-1 {
-    flex-grow: 1;
+  .codex-page {
+    flex: 1 1 auto;
     display: flex;
     gap: 10px;
     overflow: hidden;
     min-height: 0;
+    height: 100%;
+    width: 100%;
+  }
+  .codex-main-col {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    box-sizing: border-box;
   }
   #codex-content {
-    flex-grow: 1;
     font-size: 12px;
     color: #bc6c25;
     overflow-y: auto;
@@ -305,19 +313,21 @@
   #codex-overlay.amber-tinted #codex-content::-webkit-scrollbar-thumb {
     background: #8c6623;
   }
-  #codex-margin {
+  .codex-side-col {
     width: 56px;
+    height: 100%;
     flex-shrink: 0;
     border-left: 1px dashed #3e2b22;
     padding-left: 8px;
+    padding-top: 4px;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
     gap: 8px;
-    padding-top: 4px;
   }
-  #codex-overlay.amber-tinted #codex-margin {
+  #codex-overlay.amber-tinted .codex-side-col {
     border-left-color: #6e501c;
   }
   .margin-notch {
@@ -349,73 +359,75 @@
     transition: none;
   }
 
-  /* Page II: Plain Manuscript Page & Scratchpad */
-  #codex-page-2 {
-    flex-grow: 1;
-    display: none;
+  /* Page II: Matching Dimensions & Layout */
+  #codex-page-2-main {
+    display: flex;
     flex-direction: column;
-    gap: 10px;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: #5c4033 transparent;
-    padding-right: 4px;
+    gap: 8px;
+    overflow: hidden;
+    padding-right: 5px;
     font-size: 12px;
     color: #bc6c25;
   }
-  #codex-overlay.amber-tinted #codex-page-2 {
+  #codex-overlay.amber-tinted #codex-page-2-main {
     color: #d99b38;
-  }
-  #codex-page-2::-webkit-scrollbar {
-    width: 6px;
-  }
-  #codex-page-2::-webkit-scrollbar-thumb {
-    background: #5c4033;
-    border-radius: 3px;
   }
   .page2-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
+    height: 26px;
+    flex-shrink: 0;
     border-bottom: 1px dashed #4a3327;
     padding-bottom: 6px;
+    box-sizing: border-box;
   }
   #page2-whisper-select {
-    flex-grow: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 22px;
     background: #14100d;
     color: #d4a373;
     border: 1px solid #5c4033;
     font-family: 'Courier New', Courier, monospace;
     font-size: 11px;
-    padding: 4px 6px;
+    padding: 2px 6px;
     outline: none;
+    box-sizing: border-box;
   }
   .page2-step-btn {
+    height: 22px;
+    flex-shrink: 0;
     background: #241a14;
     border: 1px solid #6e4f3a;
     color: #e6c396;
     font-family: 'Courier New', Courier, monospace;
     font-size: 10px;
-    padding: 3px 7px;
+    padding: 0 7px;
     cursor: pointer;
+    box-sizing: border-box;
   }
   .page2-step-btn:hover {
     background: #38281e;
     color: #ffd700;
   }
   #page2-raw-whisper {
+    height: 54px;
+    flex-shrink: 0;
     background: rgba(12, 9, 7, 0.75);
     border: 1px dashed #4a3327;
-    padding: 8px 10px;
+    padding: 6px 8px;
     color: #d4a373;
     font-size: 12px;
-    line-height: 1.5;
+    line-height: 1.4;
     word-break: break-all;
-    min-height: 36px;
+    overflow-y: auto;
+    box-sizing: border-box;
   }
   #page2-scratchpad {
-    flex-grow: 1;
-    min-height: 145px;
+    flex: 1 1 auto;
+    min-height: 0;
     width: 100%;
     box-sizing: border-box;
     background: rgba(10, 8, 6, 0.72);
@@ -423,10 +435,11 @@
     color: #e6d5b8;
     font-family: 'Courier New', Courier, monospace;
     font-size: 12px;
-    line-height: 1.55;
+    line-height: 1.5;
     padding: 8px 10px;
     outline: none;
     resize: none;
+    overflow-y: auto;
   }
 
   #codex-footer {
@@ -437,6 +450,7 @@
     color: #8d6e63;
     text-align: center;
     letter-spacing: 0.8px;
+    flex-shrink: 0;
   }
   #codex-overlay.amber-tinted #codex-footer {
     border-top-color: #8c6623;
@@ -552,19 +566,22 @@
         </div>
       </div>
       <div id="codex-body">
-        <div id="codex-page-1">
-          <div id="codex-content">Unraveling the parchment...</div>
-          <div id="codex-margin"></div>
+        <div id="codex-page-1" class="codex-page">
+          <div id="codex-content" class="codex-main-col">Unraveling the parchment...</div>
+          <div id="codex-margin" class="codex-side-col"></div>
         </div>
 
-        <div id="codex-page-2">
-          <div class="page2-bar">
-            <select id="page2-whisper-select" onchange="onPage2WhisperChange()"></select>
-            <button class="page2-step-btn" type="button" onclick="stepPage2Whisper(-1)">PREV</button>
-            <button class="page2-step-btn" type="button" onclick="stepPage2Whisper(1)">NEXT</button>
+        <div id="codex-page-2" class="codex-page" style="display: none;">
+          <div id="codex-page-2-main" class="codex-main-col">
+            <div class="page2-bar">
+              <select id="page2-whisper-select" onchange="onPage2WhisperChange()"></select>
+              <button class="page2-step-btn" type="button" onclick="stepPage2Whisper(-1)">PREV</button>
+              <button class="page2-step-btn" type="button" onclick="stepPage2Whisper(1)">NEXT</button>
+            </div>
+            <div id="page2-raw-whisper">[ No whisper recorded yet. ]</div>
+            <textarea id="page2-scratchpad" placeholder="Write notes here..."></textarea>
           </div>
-          <div id="page2-raw-whisper">[ No whisper recorded yet. ]</div>
-          <textarea id="page2-scratchpad" placeholder="Write notes here..."></textarea>
+          <div id="codex-page-2-side" class="codex-side-col"></div>
         </div>
       </div>
       <div id="codex-footer">Press [C] or click [CLOSE] to return to the path.</div>
