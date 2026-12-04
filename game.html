@@ -997,7 +997,6 @@ const AudioEngine = (() => {
       const white = Math.random() * 2 - 1;
       pink = 0.965 * pink + white * 0.075;
       brown = (brown + 0.03 * white) / 1.03;
-      // Add subtle vinyl/tape crackle spikes
       const crackle = Math.random() < 0.0012 ? (Math.random() * 2 - 1) * 0.65 : 0;
       data[i] = Math.max(-1, Math.min(1, pink * 0.5 + brown * 2.6 + crackle));
     }
@@ -1042,7 +1041,6 @@ const AudioEngine = (() => {
   function setupBeds() {
     const now = ctx.currentTime;
 
-    // 1. Eden breeze + creeping subterranean hum
     edenBreezeGain = ctx.createGain();
     edenBreezeGain.gain.setValueAtTime(0.0001, now);
     edenBreezeFilter = ctx.createBiquadFilter();
@@ -1061,12 +1059,11 @@ const AudioEngine = (() => {
     edenRotGain.gain.setValueAtTime(0.0001, now);
     edenRotOsc = ctx.createOscillator();
     edenRotOsc.type = "sine";
-    edenRotOsc.frequency.setValueAtTime(34.65, now); // Low C#1 dread hum
+    edenRotOsc.frequency.setValueAtTime(34.65, now);
     edenRotOsc.connect(edenRotGain);
     edenRotGain.connect(masterGain);
     edenRotOsc.start();
 
-    // 2. Triple-oscillator abyssal dread drone with breathing LFO
     droneGain = ctx.createGain();
     droneGain.gain.setValueAtTime(0.0001, now);
 
@@ -1077,15 +1074,15 @@ const AudioEngine = (() => {
 
     droneOscA = ctx.createOscillator();
     droneOscA.type = "sawtooth";
-    droneOscA.frequency.setValueAtTime(36.71, now); // D1
+    droneOscA.frequency.setValueAtTime(36.71, now);
 
     droneOscB = ctx.createOscillator();
     droneOscB.type = "sawtooth";
-    droneOscB.frequency.setValueAtTime(51.91, now); // Ab1 (Tritone)
+    droneOscB.frequency.setValueAtTime(51.91, now);
 
     droneSubOsc = ctx.createOscillator();
     droneSubOsc.type = "sine";
-    droneSubOsc.frequency.setValueAtTime(27.5, now); // A0 sub-rumble
+    droneSubOsc.frequency.setValueAtTime(27.5, now);
 
     droneLfo = ctx.createOscillator();
     droneLfo.type = "sine";
@@ -1106,7 +1103,6 @@ const AudioEngine = (() => {
     droneSubOsc.start();
     droneLfo.start();
 
-    // 3. Hollow cavern wind
     abyssWindGain = ctx.createGain();
     abyssWindGain.gain.setValueAtTime(0.0001, now);
     abyssWindFilter = ctx.createBiquadFilter();
@@ -1121,7 +1117,6 @@ const AudioEngine = (() => {
     abyssWindGain.connect(masterGain);
     abyssWindSrc.start();
 
-    // 4. Stereo-panned Watcher proximity static & radio interference
     proximityStaticGain = ctx.createGain();
     proximityStaticGain.gain.setValueAtTime(0.0001, now);
     proximityStaticFilter = ctx.createBiquadFilter();
@@ -1239,8 +1234,8 @@ const AudioEngine = (() => {
 
     if (isWatcherFleeing) {
       const pulse = (Math.sin(glitchTimer * 0.45) + 1) * 0.5;
-      droneOscA.frequency.setTargetAtTime(73.42, now, 0.05); // D2
-      droneOscB.frequency.setTargetAtTime(77.78, now, 0.05); // Eb2 (grinding half-step)
+      droneOscA.frequency.setTargetAtTime(73.42, now, 0.05);
+      droneOscB.frequency.setTargetAtTime(77.78, now, 0.05);
       droneSubOsc.frequency.setTargetAtTime(36.71, now, 0.05);
       droneLfo.frequency.setTargetAtTime(2.6, now, 0.05);
       droneFilter.frequency.setTargetAtTime(240 + pulse * 260, now, 0.05);
@@ -1254,19 +1249,17 @@ const AudioEngine = (() => {
     droneLfo.frequency.setTargetAtTime(0.2 + clampedProx * 0.85, now, 0.1);
 
     if (isPit) {
-      // Abaddon: Crushing low tritone + sub-octave
-      droneOscA.frequency.setTargetAtTime(32.70, now, 0.1); // C1
-      droneOscB.frequency.setTargetAtTime(46.25, now, 0.1); // F#1 (Tritone)
-      droneSubOsc.frequency.setTargetAtTime(24.50, now, 0.1); // G0
+      droneOscA.frequency.setTargetAtTime(32.70, now, 0.1);
+      droneOscB.frequency.setTargetAtTime(46.25, now, 0.1);
+      droneSubOsc.frequency.setTargetAtTime(24.50, now, 0.1);
       droneFilter.frequency.setTargetAtTime(85 + clampedProx * 210, now, 0.08);
       droneGain.gain.setTargetAtTime(0.095 + clampedProx * 0.06, now, 0.08);
       abyssWindFilter.frequency.setTargetAtTime(135 + clampedProx * 130, now, 0.1);
       abyssWindGain.gain.setTargetAtTime(0.095, now, 0.1);
     } else {
-      // Sheol: Cold hollow abyssal drone
-      droneOscA.frequency.setTargetAtTime(36.71, now, 0.1); // D1
-      droneOscB.frequency.setTargetAtTime(51.91, now, 0.1); // Ab1 (Tritone)
-      droneSubOsc.frequency.setTargetAtTime(27.50, now, 0.1); // A0
+      droneOscA.frequency.setTargetAtTime(36.71, now, 0.1);
+      droneOscB.frequency.setTargetAtTime(51.91, now, 0.1);
+      droneSubOsc.frequency.setTargetAtTime(27.50, now, 0.1);
       droneFilter.frequency.setTargetAtTime(78 + clampedProx * 170, now, 0.08);
       droneGain.gain.setTargetAtTime(0.075 + clampedProx * 0.05, now, 0.08);
       abyssWindFilter.frequency.setTargetAtTime(185 + clampedProx * 150, now, 0.1);
@@ -1393,6 +1386,10 @@ function unlockAudio() {
   AudioEngine.unlock();
 }
 
+function stopAllAudio() {
+  AudioEngine.stopAll();
+}
+
 volumeSlider.addEventListener("input", (e) => {
   AudioEngine.setVolume(e.target.value);
 });
@@ -1410,7 +1407,6 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function playRealmEntrySound(isPit = false) {
-  // Heavy abyssal tear + sub-octave drop
   AudioEngine.tone(isPit ? 82 : 110, 20, 1.05, 0.25, "sawtooth", 0, true);
   AudioEngine.tone(isPit ? 116 : 155, 24, 1.05, 0.18, "triangle", 0, false);
   AudioEngine.noise(0.85, isPit ? 340 : 520, "bandpass", 0.24, 1.4, 0);
@@ -1426,7 +1422,6 @@ function playWatcherRattleCue(intensity = 0.85) {
 
 function playWhisperCue(intensity = 0.9) {
   const pan = AudioEngine.computeWatcherPan();
-  // Uncanny, guttural 4-syllable raspy breath cadence
   AudioEngine.noise(0.14, 780, "bandpass", 0.14 * intensity, 4.8, 0, pan);
   AudioEngine.noise(0.16, 1080, "bandpass", 0.13 * intensity, 5.2, 0.13, pan);
   AudioEngine.noise(0.14, 860, "bandpass", 0.12 * intensity, 4.6, 0.29, pan);
@@ -1445,8 +1440,8 @@ function updateAmbientSoundscape(proximity, isAbyss, isPit) {
 
 function playEdenCollectSound() {
   const isCorrupt = hasCrownEquipped() || score >= 10 || hauntedBySheolThisRun;
-  const baseNote = isCorrupt ? 493.88 : 523.25; // Drops to B4 when uneasy
-  const secondNote = isCorrupt ? 523.25 : 783.99; // Minor second dread vs pure fifth
+  const baseNote = isCorrupt ? 493.88 : 523.25;
+  const secondNote = isCorrupt ? 523.25 : 783.99;
   AudioEngine.tone(baseNote, baseNote * 0.996, 0.30, 0.06, "sine", 0);
   AudioEngine.tone(secondNote, secondNote * 0.992, 0.42, 0.048, "triangle", 0.065);
   if (isCorrupt) {
@@ -1455,7 +1450,6 @@ function playEdenCollectSound() {
 }
 
 function playAbyssCollectSound() {
-  // Shattered glass chime + low iron resonance
   AudioEngine.tone(830.6, 392.0, 0.36, 0.095, "sine", 0);
   AudioEngine.tone(1174.6, 554.37, 0.38, 0.065, "triangle", 0.025);
   AudioEngine.tone(98.0, 36.71, 0.32, 0.11, "sawtooth", 0, true);
@@ -1463,7 +1457,6 @@ function playAbyssCollectSound() {
 }
 
 function playPitCollectSound() {
-  // Heavy iron chain & subterranean bell
   AudioEngine.tone(130.81, 32.70, 0.5, 0.18, "sawtooth", 0, true);
   AudioEngine.tone(587.33, 277.18, 0.42, 0.075, "sine", 0.02);
   AudioEngine.noise(0.28, 980, "bandpass", 0.14, 2.8, 0);
@@ -1471,7 +1464,6 @@ function playPitCollectSound() {
 
 function playDeathSound() {
   AudioEngine.stopAll();
-  // Violent distorted sub-impact + screeching static burst
   AudioEngine.noise(0.75, 480, "lowpass", 0.34, 1.0, 0);
   AudioEngine.noise(0.32, 2600, "bandpass", 0.22, 1.8, 0);
   AudioEngine.tone(110, 20, 0.85, 0.28, "sawtooth", 0, true);
@@ -1480,10 +1472,9 @@ function playDeathSound() {
 
 function playTrueEndingSound() {
   AudioEngine.stopAll();
-  // Deep, haunting minor-to-open cathedral resonance
   AudioEngine.tone(130.81, 130.81, 1.4, 0.09, "sine", 0);
   AudioEngine.tone(261.63, 261.63, 1.3, 0.075, "sine", 0.06);
-  AudioEngine.tone(311.13, 329.63, 1.4, 0.06, "triangle", 0.14); // Eb4 bending into E4
+  AudioEngine.tone(311.13, 329.63, 1.4, 0.06, "triangle", 0.14);
   AudioEngine.tone(392.0, 392.0, 1.5, 0.06, "sine", 0.22);
 }
 
