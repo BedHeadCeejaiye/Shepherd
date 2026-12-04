@@ -29,7 +29,7 @@
     border: 3px solid #333;
     border-radius: 4px;
     box-shadow: 0 0 20px rgba(0,0,0,0.8);
-    background-color: #558b2f;
+    background-color: #48b898;
     outline: none;
     transition: border-color 0.15s ease;
     display: block;
@@ -1985,10 +1985,16 @@ const edenRotPatches = [
   { x: 510, y: 205, r: 36 }
 ];
 
-const meadowTuftCoords = [
-  [24, 28], [88, 132], [156, 74], [234, 128], [296, 44], [362, 188],
-  [478, 152], [536, 86], [548, 284], [388, 348], [268, 248], [148, 238],
-  [42, 154], [312, 152], [496, 336], [562, 134], [116, 368], [428, 84]
+const meadowClearings = [
+  { x: 215, y: 46, w: 120, h: 74 },
+  { x: 390, y: 230, w: 110, h: 68 }
+];
+
+const meadowSpecks = [
+  [18, 22], [54, 18], [134, 26], [268, 20], [372, 24], [520, 22], [568, 30],
+  [32, 118], [146, 112], [242, 132], [354, 128], [468, 104], [556, 124],
+  [24, 228], [96, 218], [184, 246], [312, 224], [496, 186], [566, 236],
+  [44, 344], [142, 368], [266, 356], [386, 364], [492, 344], [562, 358]
 ];
 
 let playerStillTimer = performance.now();
@@ -2895,7 +2901,7 @@ function checkCollision(ax, ay, aw, ah, bx, by, bw, bh) {
   return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 }
 
-// ==================== RETRO GBC PIXEL ART HELPERS ====================
+// ==================== GBA EMERALD / ROUTE ART HELPERS ====================
 function drawPixelGrid(grid, palette, ox, oy, pxSize) {
   const startX = Math.floor(ox);
   const startY = Math.floor(oy);
@@ -2912,26 +2918,31 @@ function drawPixelGrid(grid, palette, ox, oy, pxSize) {
   }
 }
 
+// 13x15 GBA trainer/shepherd sprite (hat, hair, face, jacket, boots)
 const SHEPHERD_SPRITE = [
-  "....OOOO....",
-  "...OHHHHO...",
-  "...OHMMMO...",
-  "....OOOO....",
-  "..OOBBBBOO..",
-  ".OOBBBBBBOO.",
-  ".O.OBBBBO.O.",
-  "...OBBBBO...",
-  "...OOMMOO...",
-  "...OO..OO...",
-  "..OO....OO.."
+  "....OOOOO....",
+  "...ORRRRRRO..",
+  "..ORRHHRRRO..",
+  "..OWWWWWWWWO.",
+  "...OMMMMMMO..",
+  "...OMEMEMMO..",
+  "...OMMMMMMO..",
+  "....OOOOOO...",
+  "..OOBBBBBBOO.",
+  ".OOBTBBBBTBOO",
+  ".OO.OBBBBO.OO",
+  ".OO.OBBBBO.OO",
+  "....OOBBOO...",
+  "...OO..OO....",
+  "..OOO..OOO..."
 ];
 
 const SHEEP_SPRITE = [
   "..OOOOOOOO..",
   ".OWWWWWWWWO.",
-  "OWWWWWWWWWWO",
+  "OWWWHWWWWWWWO",
   "OWWWWWWWWOEO",
-  "OWWWWWWWWWWO",
+  "OWWWSWWWWWWWO",
   ".OOOOOOOOOOO",
   "..OO....OO.."
 ];
@@ -2958,47 +2969,51 @@ const EYE_SIGIL_SPRITE = [
 ];
 
 function drawRetroGround(isFlickering, rot, hauntBlend) {
-  const tileSize = 20;
+  const tileSize = 16;
   const baseGrass = isFlickering
-    ? "#180404"
-    : lerpColor("#589430", "#2d3b34", Math.max(rot, hauntBlend));
-  const altGrass = isFlickering
-    ? "#220505"
-    : lerpColor("#4d8529", "#26332c", Math.max(rot, hauntBlend));
+    ? "#1a0406"
+    : lerpColor("#48b898", "#354d44", Math.max(rot, hauntBlend));
+  const clearingColor = isFlickering
+    ? "#29070a"
+    : lerpColor("#98e6c2", "#526b5e", Math.max(rot, hauntBlend));
+  const speckColor = isFlickering
+    ? "#7f1d1d"
+    : lerpColor("#7ad8b4", "#4a6357", Math.max(rot, hauntBlend));
 
   ctx.fillStyle = baseGrass;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = altGrass;
-  for (let ty = 0; ty < canvas.height; ty += tileSize) {
-    for (let tx = 0; tx < canvas.width; tx += tileSize) {
-      if (((tx / tileSize) + (ty / tileSize)) % 2 === 1) {
-        ctx.fillRect(tx, ty, tileSize, tileSize);
-      }
+  // Stepped GBA-style clearing patches
+  ctx.fillStyle = clearingColor;
+  for (const cl of meadowClearings) {
+    ctx.fillRect(cl.x + 12, cl.y, cl.w - 24, 12);
+    ctx.fillRect(cl.x + 4, cl.y + 12, cl.w - 8, cl.h - 24);
+    ctx.fillRect(cl.x + 12, cl.y + cl.h - 12, cl.w - 24, 12);
+  }
+
+  // Stippled meadow dots like GBA route grass
+  ctx.fillStyle = speckColor;
+  for (let ty = 8; ty < canvas.height - 8; ty += tileSize) {
+    for (let tx = 8; tx < canvas.width - 8; tx += tileSize) {
+      const offsetX = ((ty / tileSize) % 2) * 6;
+      ctx.fillRect(tx + offsetX, ty, 2, 2);
+      ctx.fillRect(tx + offsetX + 6, ty + 6, 2, 2);
     }
+  }
+
+  // Extra scattered accents
+  ctx.fillStyle = isFlickering ? "#ff1744" : lerpColor("#b8f2d8", "#6d8275", rot);
+  for (let i = 0; i < meadowSpecks.length; i++) {
+    const [sx, sy] = meadowSpecks[i];
+    ctx.fillRect(sx, sy, 2, 2);
   }
 
   if (!isFlickering && rot > 0.05) {
     const visiblePatches = Math.ceil(edenRotPatches.length * (rot / 0.75));
     for (let i = 0; i < visiblePatches; i++) {
       const p = edenRotPatches[i];
-      ctx.fillStyle = `rgba(38, 22, 18, ${(0.2 + rot * 0.35).toFixed(2)})`;
+      ctx.fillStyle = `rgba(38, 22, 18, ${(0.22 + rot * 0.35).toFixed(2)})`;
       ctx.fillRect(Math.floor(p.x - p.r * 0.6), Math.floor(p.y - p.r * 0.45), Math.floor(p.r * 1.2), Math.floor(p.r * 0.9));
-    }
-  }
-
-  const bladeColor = isFlickering ? "#991b1b" : lerpColor("#78b842", "#475c50", Math.max(rot, hauntBlend));
-  const flowerColor = isFlickering ? "#ff1744" : lerpColor("#fff59d", "#7a664e", rot);
-
-  ctx.fillStyle = bladeColor;
-  for (let i = 0; i < meadowTuftCoords.length; i++) {
-    const [gx, gy] = meadowTuftCoords[i];
-    ctx.fillRect(gx, gy, 2, 4);
-    ctx.fillRect(gx + 4, gy + 1, 2, 3);
-    if (i % 3 === 0) {
-      ctx.fillStyle = flowerColor;
-      ctx.fillRect(gx + 2, gy - 1, 2, 2);
-      ctx.fillStyle = bladeColor;
     }
   }
 }
@@ -3008,56 +3023,65 @@ function drawTree(x, y, style = "round", rot = 0, isWise = false) {
   const paleHaunt = !isUpsideDown && hauntedBySheolThisRun && rot < 0.2 && !luminous ? 0.28 : 0;
 
   // Ground shadow
-  ctx.fillStyle = "rgba(10, 14, 10, 0.32)";
-  ctx.fillRect(x + 7, y + 36, 31, 7);
+  ctx.fillStyle = "rgba(12, 34, 28, 0.35)";
+  ctx.fillRect(x + 7, y + 37, 31, 6);
 
-  // Trunk with GBC shading & dark outline
-  const trunkOutline = "#181008";
-  const trunkBase = lerpColor("#4a2b12", "#241914", Math.max(rot, paleHaunt));
-  const trunkLight = lerpColor("#7a4920", "#3a2820", Math.max(rot, paleHaunt));
+  // Trunk with GBA outline and warm bark
+  const barkOutline = "#181410";
+  const barkMid = lerpColor("#7a4b24", "#362620", Math.max(rot, paleHaunt));
+  const barkHi = lerpColor("#a86d38", "#4d372e", Math.max(rot, paleHaunt));
 
-  ctx.fillStyle = trunkOutline;
-  ctx.fillRect(x + 15, y + 23, 15, 16);
-  ctx.fillStyle = trunkBase;
-  ctx.fillRect(x + 17, y + 24, 11, 14);
-  ctx.fillStyle = trunkLight;
-  ctx.fillRect(x + 18, y + 24, 3, 13);
+  ctx.fillStyle = barkOutline;
+  ctx.fillRect(x + 16, y + 25, 13, 14);
+  ctx.fillStyle = barkMid;
+  ctx.fillRect(x + 18, y + 26, 9, 12);
+  ctx.fillStyle = barkHi;
+  ctx.fillRect(x + 19, y + 26, 3, 11);
 
   if (luminous) {
     const pulse = (Math.sin(glitchTimer * 0.08) + 1) / 2;
-    ctx.fillStyle = `rgba(255, 215, 0, ${(0.16 + pulse * 0.12).toFixed(2)})`;
-    ctx.fillRect(x - 2, y - 2, 49, 32);
+    ctx.fillStyle = `rgba(255, 215, 0, ${(0.18 + pulse * 0.14).toFixed(2)})`;
+    ctx.fillRect(x - 2, y - 1, 49, 32);
   }
 
-  const outline = luminous ? "#784b00" : "#122912";
-  const shadowLeaf = luminous
-    ? "#b87a00"
-    : lerpColor("#174219", "#212e28", Math.max(rot, paleHaunt));
-  const midLeaf = luminous
-    ? "#eab308"
-    : lerpColor("#286e26", "#354a3f", Math.max(rot, paleHaunt));
-  const hiLeaf = luminous
-    ? "#fef08a"
-    : lerpColor("#499c36", "#4f6b5c", Math.max(rot, paleHaunt));
+  // GBA-style multi-tier foliage with bright left highlight & deep right shadow
+  const leafOutline = luminous ? "#5c3800" : "#142e18";
+  const leafDark = luminous ? "#a66c00" : lerpColor("#1c6628", "#22332b", Math.max(rot, paleHaunt));
+  const leafMid = luminous ? "#eab308" : lerpColor("#369e34", "#354d40", Math.max(rot, paleHaunt));
+  const leafLight = luminous ? "#fef08a" : lerpColor("#88dc54", "#547361", Math.max(rot, paleHaunt));
 
-  ctx.fillStyle = outline;
-  ctx.fillRect(x + 4, y + 4, 37, 23);
+  // Lower canopy tier
+  ctx.fillStyle = leafOutline;
+  ctx.fillRect(x + 4, y + 11, 37, 17);
+  ctx.fillStyle = leafDark;
+  ctx.fillRect(x + 6, y + 13, 33, 13);
+  ctx.fillStyle = leafMid;
+  ctx.fillRect(x + 7, y + 13, 25, 11);
+  ctx.fillStyle = leafLight;
+  ctx.fillRect(x + 8, y + 14, 11, 5);
+  ctx.fillRect(x + 12, y + 19, 6, 4);
 
-  ctx.fillStyle = shadowLeaf;
-  ctx.fillRect(x + 6, y + 6, 33, 19);
+  // Upper canopy tier
+  ctx.fillStyle = leafOutline;
+  ctx.fillRect(x + 8, y + 3, 29, 13);
+  ctx.fillStyle = leafDark;
+  ctx.fillRect(x + 10, y + 5, 25, 9);
+  ctx.fillStyle = leafMid;
+  ctx.fillRect(x + 11, y + 5, 19, 8);
+  ctx.fillStyle = leafLight;
+  ctx.fillRect(x + 12, y + 6, 10, 4);
+  ctx.fillRect(x + 19, y + 3, 7, 3);
 
-  ctx.fillStyle = midLeaf;
-  ctx.fillRect(x + 7, y + 6, 30, 15);
-
-  ctx.fillStyle = hiLeaf;
-  ctx.fillRect(x + 9, y + 7, 18, 6);
-  if (style === "round") {
-    ctx.fillRect(x + 13, y + 5, 19, 4);
+  if (style === "boxy") {
+    ctx.fillStyle = leafMid;
+    ctx.fillRect(x + 8, y + 11, 29, 5);
+    ctx.fillStyle = leafLight;
+    ctx.fillRect(x + 9, y + 11, 12, 3);
   }
 
   if (luminous) {
     ctx.fillStyle = "#fffbeb";
-    ctx.fillRect(x + 21, y + 11, 3, 3);
+    ctx.fillRect(x + 21, y + 10, 3, 3);
   } else if (rot > 0.35 || paleHaunt > 0) {
     ctx.fillStyle = "rgba(25, 8, 8, 0.55)";
     ctx.fillRect(x + 14, y + 12, 3, 7);
@@ -3067,29 +3091,30 @@ function drawTree(x, y, style = "round", rot = 0, isWise = false) {
 
 function drawPlayerSprite() {
   const isFlickering = !hasCrownEquipped() && flickerFrames > 0;
-  ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
-  ctx.fillRect(player.x + 2, player.y + player.size - 2, player.size - 4, 4);
+  ctx.fillStyle = "rgba(12, 34, 28, 0.34)";
+  ctx.fillRect(Math.floor(player.x + 2), Math.floor(player.y + player.size - 2), player.size - 4, 4);
 
-  const tunic = godMode
+  const hatColor = hasCrownEquipped() ? "#b91c1c" : "#dc2626";
+  const capAccent = hasCrownEquipped() ? "#fca5a5" : "#f8fafc";
+  const hairColor = hasCrownEquipped() ? "#270909" : "#3b2314";
+  const skinColor = isFlickering ? "#cbd5e1" : "#fcd34d";
+  const tunicColor = godMode
     ? "#eab308"
-    : (isFlickering ? "#94a3b8" : (hasCrownEquipped() ? "#991b1b" : "#3b82f6"));
+    : (isFlickering ? "#94a3b8" : (hasCrownEquipped() ? "#7f1d1d" : "#2563eb"));
   const tunicHi = godMode
     ? "#fef08a"
-    : (isFlickering ? "#cbd5e1" : (hasCrownEquipped() ? "#ef4444" : "#93c5fd"));
-  const skin = isFlickering ? "#cbd5e1" : "#fcd34d";
-  const hair = hasCrownEquipped() ? "#450a0a" : "#3f2314";
+    : (isFlickering ? "#e2e8f0" : (hasCrownEquipped() ? "#ef4444" : "#60a5fa"));
 
   drawPixelGrid(SHEPHERD_SPRITE, {
-    O: "#141810",
-    H: hair,
-    M: skin,
-    B: tunic,
+    O: "#181818",
+    R: hatColor,
+    W: capAccent,
+    H: hairColor,
+    M: skinColor,
+    E: hasCrownEquipped() ? "#ff1744" : "#181818",
+    B: tunicColor,
     T: tunicHi
-  }, player.x - 2, player.y - 2, 2);
-
-  // Keep directional eye accent crisp
-  ctx.fillStyle = hasCrownEquipped() ? "#ff1744" : "#141810";
-  ctx.fillRect(Math.floor(player.x + 13), Math.floor(player.y + 5), 3, 3);
+  }, player.x - 3, player.y - 6, 2);
 }
 
 function drawWiseTreeShockwave() {
@@ -3195,8 +3220,10 @@ function drawSheolSheep() {
 
   const woolColor = sheolSheep.fleeing ? "#fee2e2" : "#f8fafc";
   drawPixelGrid(SHEEP_SPRITE, {
-    O: "#141810",
+    O: "#181818",
     W: woolColor,
+    H: "#ffffff",
+    S: "#cbd5e1",
     E: "#ff1744"
   }, sheolSheep.x - 3, sheolSheep.y - 2, 2);
 }
@@ -3941,7 +3968,6 @@ function draw() {
     ctx.fillStyle = isTrueAbyss ? "#060101" : "#0b0304";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Cracked retro dungeon tile grid
     ctx.strokeStyle = isTrueAbyss ? "#3b0508" : "#24090c";
     ctx.lineWidth = 1;
     for (let ty = 0; ty < canvas.height; ty += 24) {
