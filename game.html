@@ -234,17 +234,49 @@
     margin-bottom: 10px;
     display: flex;
     justify-content: space-between;
+    align-items: center;
+    gap: 8px;
     letter-spacing: 1px;
   }
   #codex-overlay.amber-tinted #codex-header {
     color: #f0c45a;
     border-bottom-color: #8c6623;
   }
+  .codex-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+  }
+  .codex-leaf-link {
+    cursor: pointer;
+    color: #e6be8a;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .codex-leaf-link:hover {
+    color: #ffd700;
+  }
+  .codex-close-link {
+    cursor: pointer;
+    color: #dda15e;
+  }
+  .codex-close-link:hover {
+    color: #ffd700;
+  }
   #codex-body {
     flex-grow: 1;
     display: flex;
     gap: 10px;
     overflow: hidden;
+  }
+  #codex-leaf-one {
+    flex-grow: 1;
+    display: flex;
+    gap: 10px;
+    overflow: hidden;
+    height: 100%;
   }
   #codex-content {
     flex-grow: 1;
@@ -273,6 +305,96 @@
   }
   #codex-overlay.amber-tinted #codex-content::-webkit-scrollbar-thumb {
     background: #8c6623;
+  }
+  #codex-leaf-two {
+    flex-grow: 1;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #5c4033 transparent;
+    padding-right: 4px;
+    color: #d4a373;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  #codex-overlay.amber-tinted #codex-leaf-two {
+    color: #e0b25c;
+    scrollbar-color: #8c6623 transparent;
+  }
+  .riddle-leaf-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .riddle-leaf-label {
+    color: #b5895a;
+    font-size: 10px;
+    letter-spacing: 0.5px;
+  }
+  .riddle-leaf-select,
+  .riddle-leaf-num {
+    background: rgba(12, 9, 7, 0.9);
+    border: 1px solid #5c4033;
+    color: #f0c45a;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 11px;
+    padding: 3px 6px;
+    outline: none;
+  }
+  .riddle-leaf-select {
+    flex-grow: 1;
+    max-width: 280px;
+  }
+  .riddle-leaf-num {
+    width: 48px;
+    text-align: center;
+  }
+  .riddle-leaf-btn {
+    background: #241a14;
+    border: 1px solid #6e4f3a;
+    color: #d4a373;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 10px;
+    padding: 3px 7px;
+    cursor: pointer;
+  }
+  .riddle-leaf-btn:hover,
+  .riddle-leaf-btn.active {
+    background: #38271c;
+    border-color: #b8862d;
+    color: #ffd700;
+  }
+  .riddle-leaf-box {
+    background: rgba(10, 8, 6, 0.65);
+    border: 1px dashed #4e372b;
+    padding: 6px 8px;
+    color: #e6cfa9;
+    word-break: break-all;
+  }
+  .riddle-leaf-draft {
+    color: #c99a5b;
+    font-size: 11px;
+    min-height: 15px;
+    word-break: break-all;
+  }
+  #riddle-scratchpad-input {
+    width: 100%;
+    min-height: 46px;
+    resize: none;
+    box-sizing: border-box;
+    background: rgba(9, 7, 5, 0.88);
+    border: 1px solid #5c4033;
+    color: #f0d5a3;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 11px;
+    padding: 5px 7px;
+    outline: none;
+  }
+  #riddle-scratchpad-input:focus {
+    border-color: #b8862d;
   }
   #codex-margin {
     width: 56px;
@@ -433,11 +555,35 @@
     
     <div id="codex-overlay">
       <div id="codex-header">
-        <span>~ TORN MANUSCRIPT OF THE ARCHIVES ~</span>
-        <span style="cursor: pointer; color: #dda15e;" onclick="toggleCodex()">[CLOSE]</span>
+        <span id="codex-leaf-title">~ TORN MANUSCRIPT // LEAF I ~</span>
+        <div class="codex-header-actions">
+          <span id="codex-turn-leaf-btn" class="codex-leaf-link" onclick="toggleCodexLeaf()">[TURN LEAF -&gt;]</span>
+          <span class="codex-close-link" onclick="toggleCodex()">[CLOSE]</span>
+        </div>
       </div>
       <div id="codex-body">
-        <div id="codex-content">Unraveling the parchment...</div>
+        <div id="codex-leaf-one">
+          <div id="codex-content">Unraveling the parchment...</div>
+        </div>
+        <div id="codex-leaf-two">
+          <div class="riddle-leaf-row">
+            <span class="riddle-leaf-label">WHISPER:</span>
+            <select id="riddle-whisper-select" class="riddle-leaf-select" onchange="onRiddleWhisperChange()"></select>
+            <button id="riddle-split-btn" class="riddle-leaf-btn active" type="button" onclick="toggleRiddleSplitMode()">SPLIT [00]</button>
+          </div>
+          <div id="riddle-raw-display" class="riddle-leaf-box">No whispers recorded yet.</div>
+          <div class="riddle-leaf-row">
+            <span class="riddle-leaf-label">TEST SHIFT:</span>
+            <input id="riddle-shift-input" class="riddle-leaf-num" type="number" min="-25" max="25" value="0" oninput="updateRiddleLeafDraft()" />
+            <button id="riddle-parity-btn" class="riddle-leaf-btn" type="button" onclick="toggleRiddleParityMode()">MODE: ALL</button>
+            <button class="riddle-leaf-btn" type="button" onclick="resetRiddleLeafShift()">RESET</button>
+          </div>
+          <div id="riddle-draft-display" class="riddle-leaf-draft"></div>
+          <div class="riddle-leaf-row">
+            <span class="riddle-leaf-label">MARGIN SCRATCHPAD (SAVED):</span>
+          </div>
+          <textarea id="riddle-scratchpad-input" placeholder="Jot down word breaks, shift notes, or acrostic letters..." spellcheck="false" oninput="saveRiddleScratchpad()"></textarea>
+        </div>
         <div id="codex-margin"></div>
       </div>
       <div id="codex-footer">Press [C] or click [CLOSE] to return to the path.</div>
@@ -476,8 +622,20 @@ const riddleModalFeedback = document.getElementById("riddle-modal-feedback");
 const riddleAnswerInput = document.getElementById("riddle-answer-input");
 
 const codexOverlay = document.getElementById("codex-overlay");
+const codexLeafTitle = document.getElementById("codex-leaf-title");
+const codexTurnLeafBtn = document.getElementById("codex-turn-leaf-btn");
+const codexLeafOne = document.getElementById("codex-leaf-one");
+const codexLeafTwo = document.getElementById("codex-leaf-two");
 const codexContent = document.getElementById("codex-content");
 const codexMargin = document.getElementById("codex-margin");
+
+const riddleWhisperSelect = document.getElementById("riddle-whisper-select");
+const riddleSplitBtn = document.getElementById("riddle-split-btn");
+const riddleRawDisplay = document.getElementById("riddle-raw-display");
+const riddleShiftInput = document.getElementById("riddle-shift-input");
+const riddleParityBtn = document.getElementById("riddle-parity-btn");
+const riddleDraftDisplay = document.getElementById("riddle-draft-display");
+const riddleScratchpadInput = document.getElementById("riddle-scratchpad-input");
 
 const consoleOverlay = document.getElementById("console-overlay");
 const consoleLog = document.getElementById("console-log");
@@ -485,6 +643,10 @@ const consoleInput = document.getElementById("console-input");
 
 let consoleOpen = false;
 let codexOpen = false;
+let codexActiveLeaf = 1;
+let riddleSplitByZeroZero = true;
+let riddleParityMode = "ALL"; // "ALL" | "EVEN" | "ODD"
+let riddleScratchpadText = localStorage.getItem("eden_abyss_riddle_scratchpad") || "";
 let riddleModalOpen = false;
 let godMode = false;
 
@@ -1841,6 +2003,9 @@ function recordWatcherWhisper(line) {
   }
   if (codexOpen) {
     buildCodexManuscript();
+    if (codexActiveLeaf === 2) {
+      refreshRiddleLeaf(true);
+    }
   }
 }
 
@@ -1850,6 +2015,9 @@ function clearRecordedWhispers() {
   lastProximityWhisperTime = 0;
   if (codexOpen) {
     buildCodexManuscript();
+    if (codexActiveLeaf === 2) {
+      refreshRiddleLeaf(true);
+    }
   }
 }
 
@@ -1987,6 +2155,140 @@ function buildCodexManuscript() {
   codexContent.innerText = manuscript;
 }
 
+function applyCodexLeafView() {
+  const isLeafTwo = codexActiveLeaf === 2;
+  codexLeafOne.style.display = isLeafTwo ? "none" : "flex";
+  codexLeafTwo.style.display = isLeafTwo ? "flex" : "none";
+  codexLeafTitle.innerText = isLeafTwo
+    ? "~ RIDDLE LEAF // CIPHER LEDGER ~"
+    : "~ TORN MANUSCRIPT // LEAF I ~";
+  codexTurnLeafBtn.innerText = isLeafTwo
+    ? "[<- MANUSCRIPT]"
+    : "[TURN LEAF ->]";
+  if (isLeafTwo) {
+    refreshRiddleLeaf(true);
+  }
+}
+
+function toggleCodexLeaf() {
+  codexActiveLeaf = codexActiveLeaf === 1 ? 2 : 1;
+  applyCodexLeafView();
+}
+
+function shiftLetterRaw(ch, shiftAmount) {
+  const code = ch.charCodeAt(0) - 65;
+  if (code < 0 || code > 25) return ch;
+  const shifted = ((code + shiftAmount) % 26 + 26) % 26;
+  return String.fromCharCode(65 + shifted);
+}
+
+function refreshRiddleLeaf(rebuildOptions = false) {
+  if (rebuildOptions) {
+    const prevVal = riddleWhisperSelect.value;
+    riddleWhisperSelect.innerHTML = "";
+    if (recordedWhispers.length === 0) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "(No whispers recorded yet)";
+      riddleWhisperSelect.appendChild(opt);
+    } else {
+      recordedWhispers.forEach((line, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = `Whisper #${idx + 1} (${line.length} chars)`;
+        riddleWhisperSelect.appendChild(opt);
+      });
+      if (prevVal !== "" && Number(prevVal) < recordedWhispers.length) {
+        riddleWhisperSelect.value = prevVal;
+      } else {
+        riddleWhisperSelect.value = "0";
+      }
+    }
+  }
+
+  riddleSplitBtn.classList.toggle("active", riddleSplitByZeroZero);
+  riddleParityBtn.innerText = `MODE: ${riddleParityMode}`;
+  riddleParityBtn.classList.toggle("active", riddleParityMode !== "ALL");
+  riddleScratchpadInput.value = riddleScratchpadText;
+
+  const idx = Number(riddleWhisperSelect.value);
+  if (recordedWhispers.length === 0 || Number.isNaN(idx) || !recordedWhispers[idx]) {
+    riddleRawDisplay.innerText = "Encounter the Watcher in Sheol or Abaddon (or run unlockwhispers) to record ciphered lines.";
+    riddleDraftDisplay.innerText = "";
+    return;
+  }
+
+  const rawLine = recordedWhispers[idx];
+  const parts = riddleSplitByZeroZero ? rawLine.split("00") : [rawLine];
+  riddleRawDisplay.innerText = riddleSplitByZeroZero
+    ? parts.map((p, i) => `[${i + 1}] ${p || "(empty)"}`).join("  |  ")
+    : rawLine;
+
+  updateRiddleLeafDraft();
+}
+
+function updateRiddleLeafDraft() {
+  const idx = Number(riddleWhisperSelect.value);
+  if (recordedWhispers.length === 0 || Number.isNaN(idx) || !recordedWhispers[idx]) {
+    riddleDraftDisplay.innerText = "";
+    return;
+  }
+
+  const rawShift = parseInt(riddleShiftInput.value, 10);
+  const shiftVal = Number.isNaN(rawShift) ? 0 : rawShift;
+  const rawLine = recordedWhispers[idx];
+  const segments = riddleSplitByZeroZero ? rawLine.split("00") : [rawLine];
+
+  const transformedSegments = segments.map((seg) => {
+    let out = "";
+    for (let i = 0; i < seg.length; i++) {
+      const ch = seg[i];
+      const isAlpha = ch >= "A" && ch <= "Z";
+      if (!isAlpha) {
+        out += ch;
+        continue;
+      }
+      const matchesParity =
+        riddleParityMode === "ALL" ||
+        (riddleParityMode === "EVEN" && i % 2 === 0) ||
+        (riddleParityMode === "ODD" && i % 2 === 1);
+      out += matchesParity && shiftVal !== 0 ? shiftLetterRaw(ch, shiftVal) : ch;
+    }
+    return out;
+  });
+
+  riddleDraftDisplay.innerText = riddleSplitByZeroZero
+    ? `Draft: ${transformedSegments.join(" ")}`
+    : `Draft: ${transformedSegments[0]}`;
+}
+
+function onRiddleWhisperChange() {
+  updateRiddleLeafDraft();
+}
+
+function toggleRiddleSplitMode() {
+  riddleSplitByZeroZero = !riddleSplitByZeroZero;
+  refreshRiddleLeaf(false);
+}
+
+function toggleRiddleParityMode() {
+  if (riddleParityMode === "ALL") riddleParityMode = "EVEN";
+  else if (riddleParityMode === "EVEN") riddleParityMode = "ODD";
+  else riddleParityMode = "ALL";
+  refreshRiddleLeaf(false);
+}
+
+function resetRiddleLeafShift() {
+  riddleShiftInput.value = "0";
+  riddleParityMode = "ALL";
+  refreshRiddleLeaf(false);
+}
+
+function saveRiddleScratchpad() {
+  riddleScratchpadText = riddleScratchpadInput.value;
+  localStorage.setItem("eden_abyss_riddle_scratchpad", riddleScratchpadText);
+}
+
 function toggleCodex() {
   codexOpen = !codexOpen;
   if (codexOpen) {
@@ -1998,6 +2300,7 @@ function toggleCodex() {
     buildCodexManuscript();
     applyCodexHarvestTint();
     renderCodexMargin();
+    applyCodexLeafView();
     codexOverlay.style.display = "flex";
   } else {
     codexOverlay.style.display = "none";
@@ -2163,6 +2466,7 @@ function processCommand(cmd) {
     }
     if (codexOpen) {
       buildCodexManuscript();
+      if (codexActiveLeaf === 2) refreshRiddleLeaf(true);
     }
     logToConsole(`[SYS]: Added all ${recordedWhispers.length} ciphered acrostic whispers to the Codex [C].`);
   } else if (baseCmd === "unlockseals" || baseCmd === "allseals") {
