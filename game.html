@@ -629,7 +629,6 @@ function clearMovementKeys() {
 
 function openRiddleModal() {
   clearMovementKeys();
-  stopAllAudio();
   riddleModalOpen = true;
   riddleModalQuestion.innerText = `"${WISE_TREE_RIDDLE}"`;
   riddleModalFeedback.innerText = "";
@@ -940,19 +939,10 @@ function getEdenRotLevel() {
   return hasCrownEquipped() ? 0.75 : 0.0;
 }
 
-// ==================== DUAL-LAYER REALM LOOPS & STRICT CUTOFF ENGINE ====================
-const SOUND_FILES = {
-  sheolCue: "sounds/Creepy%20Suspense%20%28Horror%20Thriller%20Sound%29%20-%20Sound%20Effect%20for%20editing.mp3",
-  abaddonStart: "sounds/Jumpscare%20Chase%20%28Horror%20Sound%29%20-%20Sound%20Effect%20for%20editing.mp3",
-  abyssBg: "sounds/Rising%20Suspense%20%28with%20Horror%20Flare%29%20-%20Sound%20Effect%20for%20Editing.mp3",
-  whisperCue: "sounds/Horror%20Whispering%20%28Ghost%20talking%29%20-%20Sound%20Effect%20for%20editing.mp3"
-};
-
+// ==================== ORIGINAL WEB AUDIO SYNTH SOUND ENGINE ====================
 let audioCtx = null;
 let masterGain = null;
-const sfxTemplates = {};
-const activeClipsByKey = {};
-const activeRealmLoops = {}; // key -> { audio, scale }
+let lastHeartbeatTime = 0;
 
 function initAudioEngine() {
   if (!audioCtx) {
@@ -963,171 +953,6 @@ function initAudioEngine() {
       masterGain.connect(audioCtx.destination);
     } catch (e) {}
   }
-}
-
-function getSfxTemplate(key) {
-  const src = SOUND_FILES[key];
-  if (!src) return null;
-  if (!sfxTemplates[key]) {
-    const el = new Audio(src);
-    el.preload = "auto";
-    sfxTemplates[key] = el;
-  }
-  return sfxTemplates[key];
-}
-
-function stopSfxKey(key) {
-  const list = activeClipsByKey[key];
-  if (!list || list.length === 0) return;
-  while (list.length > 0) {
-    const clip = list.pop();
-    try {
-      clip.pause();
-      clip.currentTime = 0;
-    } catch (e) {}
-  }
-}
-
-function stopRealmLoopKey(key) {
-  const entry = activeRealmLoops[key];
-  if (!entry) return;
-  try {
-    entry.audio.pause();
-    entry.audio.currentTime = 0;
-  } catch (e) {}
-  delete activeRealmLoops[key];
-}
-
-function stopRealmLoops(exceptKeys = []) {
-  const keep = new Set(exceptKeys);
-  for (const key of Object.keys(activeRealmLoops)) {
-    if (!keep.has(key)) {
-      stopRealmLoopKey(key);
-    }
-  }
-}
-
-function stopAllAudio() {
-  stopRealmLoops([]);
-  for (const key of Object.keys(activeClipsByKey)) {
-    stopSfxKey(key);
-  }
-}
-
-function ensureRealmLoop(key, scale) {
-  const vol = parseFloat(volumeSlider.value);
-  const src = SOUND_FILES[key];
-  if (!src || vol <= 0) {
-    stopRealmLoopKey(key);
-    return;
-  }
-
-  let entry = activeRealmLoops[key];
-  if (!entry) {
-    const audio = new Audio(src);
-    audio.loop = true;
-    audio.preload = "auto";
-    audio.addEventListener("pause", () => {
-      const currentEntry = activeRealmLoops[key];
-      const currentVol = parseFloat(volumeSlider.value);
-      if (
-        currentEntry &&
-        currentEntry.audio === audio &&
-        currentVol > 0 &&
-        !gameOver &&
-        !consoleOpen &&
-        !codexOpen &&
-        !riddleModalOpen
-      ) {
-        audio.play().catch(() => {});
-      }
-    });
-    entry = { audio, scale };
-    activeRealmLoops[key] = entry;
-  } else {
-    entry.scale = scale;
-  }
-
-  entry.audio.volume = Math.max(0, Math.min(1, vol * entry.scale));
-  if (audioCtx && audioCtx.state === "suspended") {
-    audioCtx.resume().catch(() => {});
-  }
-  if (entry.audio.paused) {
-    entry.audio.play().catch(() => {});
-  }
-}
-
-function syncRealmBackgroundLayers(isAbyss, isPit) {
-  const vol = parseFloat(volumeSlider.value);
-  const canRun = Boolean(
-    isAbyss &&
-    !isEmptySheolActive() &&
-    !gameOver &&
-    !consoleOpen &&
-    !codexOpen &&
-    !riddleModalOpen &&
-    vol > 0
-  );
-
-  if (!canRun) {
-    stopRealmLoops([]);
-    return;
-  }
-
-  // Primary bed + quieter companion bed playing together in the active realm
-  if (isPit) {
-    stopRealmLoops(["abaddonStart", "abyssBg"]);
-    ensureRealmLoop("abaddonStart", 0.36);
-    ensureRealmLoop("abyssBg", 0.20);
-  } else {
-    stopRealmLoops(["sheolCue", "abyssBg"]);
-    ensureRealmLoop("sheolCue", 0.34);
-    ensureRealmLoop("abyssBg", 0.18);
-  }
-}
-
-function playSfxFile(key, volumeScale = 1.0, { exclusiveKey = true, maxDurationMs = null, fallbackFn = null } = {}) {
-  const vol = parseFloat(volumeSlider.value);
-  if (vol <= 0) return;
-
-  if (exclusiveKey) {
-    stopSfxKey(key);
-  }
-
-  const template = getSfxTemplate(key);
-  if (template) {
-    try {
-      const clip = template.cloneNode();
-      clip.volume = Math.max(0, Math.min(1, vol * volumeScale));
-      if (!activeClipsByKey[key]) activeClipsByKey[key] = [];
-      activeClipsByKey[key].push(clip);
-
-      let timerId = null;
-      const cleanup = () => {
-        if (timerId) clearTimeout(timerId);
-        const idx = activeClipsByKey[key]?.indexOf(clip);
-        if (idx !== undefined && idx !== -1) {
-          activeClipsByKey[key].splice(idx, 1);
-        }
-        try {
-          clip.pause();
-          clip.currentTime = 0;
-        } catch (e) {}
-      };
-
-      clip.addEventListener("ended", cleanup, { once: true });
-      if (maxDurationMs && maxDurationMs > 0) {
-        timerId = setTimeout(cleanup, maxDurationMs);
-      }
-
-      clip.play().catch(() => {
-        cleanup();
-        if (fallbackFn) fallbackFn();
-      });
-      return;
-    } catch (e) {}
-  }
-  if (fallbackFn) fallbackFn();
 }
 
 function unlockAudio() {
@@ -1143,25 +968,19 @@ volumeSlider.addEventListener("input", (e) => {
   if (masterGain && audioCtx) {
     masterGain.gain.setValueAtTime(val, audioCtx.currentTime);
   }
-  if (val <= 0) {
-    stopAllAudio();
-  } else {
-    for (const entry of Object.values(activeRealmLoops)) {
-      entry.audio.volume = Math.max(0, Math.min(1, val * entry.scale));
-    }
-  }
 });
 
-function fallbackTone(freqStart, freqEnd, duration, peakGain, type = "triangle") {
+function playTone(freqStart, freqEnd, duration, peakGain, type = "triangle", delay = 0) {
   if (!audioCtx || audioCtx.state !== "running") return;
   try {
-    const now = audioCtx.currentTime;
+    const now = audioCtx.currentTime + delay;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freqStart, now);
     osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
-    gain.gain.setValueAtTime(peakGain, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(peakGain, now + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(gain);
     gain.connect(masterGain);
@@ -1172,25 +991,20 @@ function fallbackTone(freqStart, freqEnd, duration, peakGain, type = "triangle")
 
 function playRealmEntrySound(isPit = false) {
   unlockAudio();
-  syncRealmBackgroundLayers(true, isPit);
+  playTone(isPit ? 120 : 165, isPit ? 38 : 52, 0.55, 0.14, "sawtooth", 0);
+  playTone(220, 110, 0.45, 0.09, "triangle", 0.08);
 }
 
 function playWatcherRattleCue(intensity = 0.75) {
   unlockAudio();
-  fallbackTone(150, 48, 0.22, 0.14 * intensity, "sawtooth");
+  playTone(150, 48, 0.22, 0.14 * intensity, "sawtooth", 0);
+  playTone(115, 42, 0.18, 0.1 * intensity, "square", 0.07);
 }
 
-function playWhisperCue(intensity = 0.85, durationMs = 3000) {
+function playWhisperCue(intensity = 0.85) {
   unlockAudio();
-  playSfxFile("whisperCue", intensity, {
-    exclusiveKey: true,
-    maxDurationMs: durationMs,
-    fallbackFn: () => fallbackTone(240, 95, 0.16, 0.09, "sine")
-  });
-}
-
-function stopWhisperCue() {
-  stopSfxKey("whisperCue");
+  playTone(260, 120, 0.22, 0.08 * intensity, "sine", 0);
+  playTone(195, 85, 0.26, 0.07 * intensity, "triangle", 0.09);
 }
 
 function playFlickerSound() {
@@ -1198,48 +1012,45 @@ function playFlickerSound() {
   playWatcherRattleCue(0.75);
 }
 
-function updateAmbientSoundscape(_proximity, isAbyss, isPit) {
-  syncRealmBackgroundLayers(isAbyss, isPit);
-}
-
 function playEdenCollectSound() {
   unlockAudio();
-  fallbackTone(440, 659.25, 0.14, 0.06, "sine");
+  playTone(440, 659.25, 0.14, 0.07, "sine", 0);
+  playTone(659.25, 880, 0.12, 0.05, "sine", 0.06);
 }
 
 function playAbyssCollectSound() {
   unlockAudio();
-  fallbackTone(190, 65, 0.2, 0.09, "triangle");
+  playTone(190, 65, 0.22, 0.1, "triangle", 0);
 }
 
 function playPitCollectSound() {
   unlockAudio();
-  fallbackTone(220, 58, 0.22, 0.1, "triangle");
+  playTone(220, 58, 0.24, 0.11, "sawtooth", 0);
 }
 
 function playDeathSound() {
   unlockAudio();
-  stopAllAudio();
-  fallbackTone(145, 22, 0.38, 0.26, "sawtooth");
+  playTone(145, 22, 0.42, 0.26, "sawtooth", 0);
+  playTone(95, 28, 0.36, 0.16, "square", 0.06);
 }
 
 function playTrueEndingSound() {
   unlockAudio();
-  stopAllAudio();
-  fallbackTone(261.63, 523.25, 0.45, 0.08, "sine");
+  playTone(261.63, 392.0, 0.25, 0.08, "sine", 0);
+  playTone(392.0, 523.25, 0.38, 0.09, "sine", 0.14);
 }
 
-function playHeartbeat(_intensity = 1.0) {
+function playHeartbeat(intensity = 1.0) {
   unlockAudio();
-  fallbackTone(72, 34, 0.12, 0.08, "sine");
+  playTone(72, 34, 0.12, 0.09 * intensity, "sine", 0);
+  playTone(64, 30, 0.12, 0.07 * intensity, "sine", 0.14);
 }
 
 function playDoorStepSound() {
   unlockAudio();
-  stopAllAudio();
-  fallbackTone(392, 587.33, 0.4, 0.08, "sine");
+  playTone(392, 587.33, 0.35, 0.09, "sine", 0);
 }
-// ================================================================================
+// =========================================================================
 
 canvas.focus();
 canvas.addEventListener("click", () => {
@@ -1623,8 +1434,8 @@ function triggerGlitchSnap(duration = 3, soundType = "rattle") {
   glitchTearTimer = Math.max(glitchTearTimer, duration);
   shakeTime = Math.max(shakeTime, duration + 2);
   if (soundType === "whisper") {
-    playWhisperCue(0.85, 2200);
-  } else {
+    playWhisperCue(0.85);
+  } else if (soundType === "rattle") {
     playWatcherRattleCue(0.75);
   }
 }
@@ -1647,7 +1458,6 @@ function updateHorrorAtmosphere(dt) {
 
 function updateWatcherProximityLore(now = performance.now()) {
   if (!isUpsideDown || isEmptySheolActive() || isWatcherFleeing || doorCinematicActive || gameOver) {
-    stopWhisperCue();
     return;
   }
 
@@ -1657,7 +1467,6 @@ function updateWatcherProximityLore(now = performance.now()) {
   );
 
   if (dist > WHISPER_RADIUS) {
-    stopWhisperCue();
     return;
   }
 
@@ -1668,7 +1477,7 @@ function updateWatcherProximityLore(now = performance.now()) {
     setWhisperShake(true);
     setLore(line);
     recordWatcherWhisper(line);
-    playWhisperCue(0.9, 3200);
+    playWhisperCue(0.9);
     lastProximityWhisperTime = now;
     triggerGlitchSnap(2, "none");
   }
@@ -1771,7 +1580,6 @@ function toggleCodex() {
     if (consoleOpen) toggleConsole();
     if (riddleModalOpen) closeRiddleModal();
     clearMovementKeys();
-    stopAllAudio();
     checkAllBadges();
     buildCodexManuscript();
     applyCodexHarvestTint();
@@ -1785,7 +1593,6 @@ function toggleCodex() {
 
 function syncEdenRealmDisplay() {
   if (isUpsideDown || gameOver) return;
-  stopRealmLoops([]);
   setWhisperShake(false);
   const rot = getEdenRotLevel();
   realmText.innerText = rot > 0 ? "REALM: CORRUPTED GROVE" : (hauntedBySheolThisRun ? "REALM: PALE EDEN" : "REALM: EDEN'S GROVE");
@@ -2020,7 +1827,6 @@ function toggleConsole() {
     if (codexOpen) toggleCodex();
     if (riddleModalOpen) closeRiddleModal();
     clearMovementKeys();
-    stopAllAudio();
     consoleOverlay.style.display = "flex";
     consoleInput.focus();
   } else {
@@ -2117,8 +1923,6 @@ function spawnPhantomItem() {
 }
 
 function triggerUpsideDown(trueMode = false) {
-  stopAllAudio();
-
   const enterEmptySheol = hasCrownEquipped();
   watcherConsumed = enterEmptySheol;
   const allowPit = trueMode && !enterEmptySheol;
@@ -2260,7 +2064,6 @@ function handleAnomalyTouch() {
 }
 
 function respawnAfterRunEnd() {
-  stopAllAudio();
   clearMovementKeys();
   if (riddleModalOpen) closeRiddleModal();
 
@@ -2565,9 +2368,6 @@ function drawSheolSheep() {
 
 function updateSanityBorder() {
   if (!isUpsideDown || gameOver) {
-    if (Object.keys(activeRealmLoops).length > 0) {
-      stopRealmLoops([]);
-    }
     if (!gameOver) {
       const rot = getEdenRotLevel();
       canvas.style.borderColor = rot > 0.4 ? "#4a3228" : (hauntedBySheolThisRun ? "#2b3942" : "#333");
@@ -2579,9 +2379,6 @@ function updateSanityBorder() {
   }
 
   if (isEmptySheolActive()) {
-    if (Object.keys(activeRealmLoops).length > 0) {
-      stopRealmLoops([]);
-    }
     const pulse = (Math.sin(glitchTimer * 0.08) + 1) / 2;
     canvas.style.borderColor = `rgba(185, 20, 20, ${0.65 + pulse * 0.25})`;
     canvas.style.boxShadow = `0 0 ${18 + pulse * 10}px rgba(175, 0, 0, ${(0.35 + pulse * 0.2).toFixed(2)})`;
@@ -2591,8 +2388,6 @@ function updateSanityBorder() {
   const dist = Math.hypot(player.x - watcher.x, player.y - watcher.y);
   const proximity = Math.max(0, Math.min(1, 1 - (dist - 30) / 320));
   const pulse = (Math.sin(glitchTimer * ((isWatcherFleeing ? 0.3 : 0.08) + proximity * 0.25)) + 1) / 2;
-
-  updateAmbientSoundscape(proximity, isUpsideDown, isTrueAbyss);
 
   const now = performance.now();
   const heartbeatInterval = isWatcherFleeing ? 520 : Math.max(260, 820 - proximity * 540);
@@ -2796,7 +2591,6 @@ function updateEmptySheolCinematic(dt) {
 
 function update(dt) {
   if (consoleOpen || codexOpen || riddleModalOpen) {
-    stopAllAudio();
     return;
   }
 
@@ -2811,9 +2605,6 @@ function update(dt) {
   }
 
   if (!isUpsideDown) {
-    if (Object.keys(activeRealmLoops).length > 0) {
-      stopRealmLoops([]);
-    }
     updateSanityBorder();
     evaluateCorruptedEdenDemonKing();
   }
@@ -2831,10 +2622,7 @@ function update(dt) {
   if (watcherStunTimer > 0) watcherStunTimer -= dt * 60;
   if (flickerCooldown > 0) flickerCooldown -= dt * 60;
   if (fleeGraceTimer > 0) fleeGraceTimer -= dt;
-  if (gameOver) {
-    stopAllAudio();
-    return;
-  }
+  if (gameOver) return;
 
   const emptySheol = isEmptySheolActive();
 
@@ -2863,6 +2651,7 @@ function update(dt) {
         flickerFrames = Math.floor(Math.random() * 12) + 1;
       }
       flickerCooldown = Math.floor(Math.random() * 360) + 240;
+      playFlickerSound();
       triggerGlitchSnap(3, "none");
     }
   }
@@ -2933,7 +2722,6 @@ function update(dt) {
     stillSheepEyesGathered = 0;
     if (isWhispering) {
       isWhispering = false;
-      stopWhisperCue();
       setWhisperShake(false);
       loreBox.style.color = isUpsideDown ? "#ff9999" : (demonKingTriggerTimer > 0 ? "#ffd700" : "#e0e0e0");
       loreBox.style.fontStyle = "normal";
@@ -2948,7 +2736,7 @@ function update(dt) {
       loreBox.style.fontStyle = "italic";
       const pool = hauntedBySheolThisRun ? hauntedEdenWhispers : edenWhispers;
       loreBox.innerText = pool[Math.floor(Math.random() * pool.length)];
-      playWhisperCue(0.8, 2800);
+      playWhisperCue(0.8);
     }
   }
 
@@ -2998,7 +2786,6 @@ function update(dt) {
       
       if (score >= 20) {
         gameOver = true;
-        stopAllAudio();
         if (hasCrownEquipped()) {
           crownedHarvestWon = true;
           saveEnding("crownedHarvest");
@@ -3049,7 +2836,6 @@ function update(dt) {
         } else {
           gameOver = true;
           won = true;
-          stopAllAudio();
           saveEnding("revelation");
           shakeTime = 9999;
         }
