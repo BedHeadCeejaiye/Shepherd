@@ -33,6 +33,7 @@
     outline: none;
     transition: border-color 0.15s ease;
     display: block;
+    image-rendering: pixelated;
   }
   #hud {
     width: 600px;
@@ -226,7 +227,8 @@
     background-image: radial-gradient(circle, #292014 0%, #0e0b07 100%);
   }
   #codex-header {
-    font-size: 12px;
+    height: 24px;
+    font-size: 11px;
     font-weight: bold;
     color: #d4a373;
     border-bottom: 1px dashed #5c4033;
@@ -236,8 +238,16 @@
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.4px;
     flex-shrink: 0;
+    box-sizing: border-box;
+  }
+  #codex-page-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   #codex-overlay.amber-tinted #codex-header {
     color: #f0c45a;
@@ -255,9 +265,10 @@
     color: #e6c396;
     font-family: 'Courier New', Courier, monospace;
     font-size: 10px;
-    padding: 3px 7px;
+    padding: 2px 6px;
     cursor: pointer;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
   }
   .codex-page-btn:hover {
     background: #3a291f;
@@ -359,7 +370,7 @@
     transition: none;
   }
 
-  /* Page II: Matching Dimensions & Layout */
+  /* Page II: Note-Taking Layout */
   #codex-page-2-main {
     display: flex;
     flex-direction: column;
@@ -372,85 +383,121 @@
   #codex-overlay.amber-tinted #codex-page-2-main {
     color: #d99b38;
   }
-  .page2-bar {
+  .notes-topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    height: 26px;
+    gap: 8px;
+    height: 24px;
     flex-shrink: 0;
     border-bottom: 1px dashed #4a3327;
-    padding-bottom: 6px;
+    padding-bottom: 4px;
+    box-sizing: border-box;
+  }
+  .notes-label {
+    font-size: 11px;
+    font-weight: bold;
+    color: #d4a373;
+    letter-spacing: 0.5px;
+  }
+  #codex-overlay.amber-tinted .notes-label {
+    color: #f0c45a;
+  }
+  .notes-meta {
+    font-size: 10px;
+    color: #8d6e63;
+  }
+  .notes-whisper-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    flex-shrink: 0;
+    background: rgba(12, 9, 7, 0.75);
+    border: 1px dashed #4a3327;
+    padding: 3px 6px;
     box-sizing: border-box;
   }
   #page2-whisper-select {
-    flex: 1 1 auto;
-    min-width: 0;
-    height: 22px;
+    width: 78px;
+    flex-shrink: 0;
+    height: 20px;
     background: #14100d;
     color: #d4a373;
     border: 1px solid #5c4033;
     font-family: 'Courier New', Courier, monospace;
-    font-size: 11px;
-    padding: 2px 6px;
+    font-size: 10px;
+    padding: 0 4px;
     outline: none;
     box-sizing: border-box;
   }
-  .page2-step-btn {
-    height: 22px;
+  #page2-raw-whisper {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #d4a373;
+    font-size: 11px;
+  }
+  .page2-mini-btn {
+    height: 20px;
     flex-shrink: 0;
     background: #241a14;
     border: 1px solid #6e4f3a;
     color: #e6c396;
     font-family: 'Courier New', Courier, monospace;
     font-size: 10px;
-    padding: 0 7px;
+    padding: 0 6px;
     cursor: pointer;
     box-sizing: border-box;
+    white-space: nowrap;
   }
-  .page2-step-btn:hover {
+  .page2-mini-btn:hover {
     background: #38281e;
     color: #ffd700;
-  }
-  #page2-raw-whisper {
-    height: 54px;
-    flex-shrink: 0;
-    background: rgba(12, 9, 7, 0.75);
-    border: 1px dashed #4a3327;
-    padding: 6px 8px;
-    color: #d4a373;
-    font-size: 12px;
-    line-height: 1.4;
-    word-break: break-all;
-    overflow-y: auto;
-    box-sizing: border-box;
   }
   #page2-scratchpad {
     flex: 1 1 auto;
     min-height: 0;
     width: 100%;
     box-sizing: border-box;
-    background: rgba(10, 8, 6, 0.72);
-    border: 1px solid #4a3327;
+    background: rgba(10, 8, 6, 0.78);
+    border: 1px solid #5c4033;
     color: #e6d5b8;
     font-family: 'Courier New', Courier, monospace;
     font-size: 12px;
-    line-height: 1.5;
-    padding: 8px 10px;
+    line-height: 1.55;
+    padding: 10px;
     outline: none;
     resize: none;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #5c4033 transparent;
+  }
+  #codex-overlay.amber-tinted #page2-scratchpad {
+    border-color: #8c6623;
+    scrollbar-color: #8c6623 transparent;
+  }
+  #page2-scratchpad::-webkit-scrollbar {
+    width: 6px;
+  }
+  #page2-scratchpad::-webkit-scrollbar-thumb {
+    background: #5c4033;
+    border-radius: 3px;
   }
 
   #codex-footer {
+    height: 18px;
     border-top: 1px dashed #5c4033;
-    padding-top: 6px;
+    padding-top: 5px;
     margin-top: 6px;
     font-size: 10px;
     color: #8d6e63;
     text-align: center;
     letter-spacing: 0.8px;
     flex-shrink: 0;
+    box-sizing: border-box;
   }
   #codex-overlay.amber-tinted #codex-footer {
     border-top-color: #8c6623;
@@ -559,9 +606,9 @@
     
     <div id="codex-overlay">
       <div id="codex-header">
-        <span id="codex-page-title">~ PAGE I: TORN MANUSCRIPT OF THE ARCHIVES ~</span>
+        <span id="codex-page-title">~ PAGE I: TORN MANUSCRIPT ~</span>
         <div class="codex-header-actions">
-          <button id="codex-page-toggle-btn" class="codex-page-btn" type="button" onclick="toggleCodexPage()">[TURN PAGE -&gt; PAGE II]</button>
+          <button id="codex-page-toggle-btn" class="codex-page-btn" type="button" onclick="toggleCodexPage()">[PAGE II: NOTES]</button>
           <span style="cursor: pointer; color: #dda15e;" onclick="toggleCodex()">[CLOSE]</span>
         </div>
       </div>
@@ -573,13 +620,17 @@
 
         <div id="codex-page-2" class="codex-page" style="display: none;">
           <div id="codex-page-2-main" class="codex-main-col">
-            <div class="page2-bar">
-              <select id="page2-whisper-select" onchange="onPage2WhisperChange()"></select>
-              <button class="page2-step-btn" type="button" onclick="stepPage2Whisper(-1)">PREV</button>
-              <button class="page2-step-btn" type="button" onclick="stepPage2Whisper(1)">NEXT</button>
+            <div class="notes-topbar">
+              <span class="notes-label">FIELD SCRATCHPAD</span>
+              <span id="page2-note-count" class="notes-meta">0 CHARS</span>
             </div>
-            <div id="page2-raw-whisper">[ No whisper recorded yet. ]</div>
-            <textarea id="page2-scratchpad" placeholder="Write notes here..."></textarea>
+            <div class="notes-whisper-strip">
+              <select id="page2-whisper-select" onchange="onPage2WhisperChange()"></select>
+              <span id="page2-raw-whisper">[ No whisper recorded yet. ]</span>
+              <button class="page2-mini-btn" type="button" onclick="insertSelectedWhisperIntoNotes()">+ NOTE</button>
+              <button class="page2-mini-btn" type="button" onclick="clearPage2Notes()">CLEAR</button>
+            </div>
+            <textarea id="page2-scratchpad" placeholder="Jot down clues, cipher shifts, or observations..."></textarea>
           </div>
           <div id="codex-page-2-side" class="codex-side-col"></div>
         </div>
@@ -606,6 +657,8 @@ Type 'help' for available administrative commands. Press [F1] to close.
 <script>
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
 const scoreTextTop = document.getElementById("score-text-top");
 const scoreTextBottom = document.getElementById("score-text-bottom");
 const realmText = document.getElementById("realm-text");
@@ -630,6 +683,7 @@ const codexMargin = document.getElementById("codex-margin");
 const page2WhisperSelect = document.getElementById("page2-whisper-select");
 const page2RawWhisper = document.getElementById("page2-raw-whisper");
 const page2Scratchpad = document.getElementById("page2-scratchpad");
+const page2NoteCount = document.getElementById("page2-note-count");
 
 const consoleOverlay = document.getElementById("console-overlay");
 const consoleLog = document.getElementById("console-log");
@@ -798,8 +852,30 @@ function getSavedPage2Notes() {
   return localStorage.getItem("eden_abyss_page2_notes") || "";
 }
 
+function updateNoteCounter() {
+  const len = page2Scratchpad.value.length;
+  page2NoteCount.innerText = `${len} ${len === 1 ? "CHAR" : "CHARS"}`;
+}
+
 function savePage2Notes() {
   localStorage.setItem("eden_abyss_page2_notes", page2Scratchpad.value);
+  updateNoteCounter();
+}
+
+function insertSelectedWhisperIntoNotes() {
+  if (recordedWhispers.length === 0) return;
+  const idx = Math.max(0, Math.min(recordedWhispers.length - 1, parseInt(page2WhisperSelect.value, 10) || 0));
+  const snippet = `#${idx + 1}: ${recordedWhispers[idx]}`;
+  const current = page2Scratchpad.value;
+  page2Scratchpad.value = current ? `${current}\n${snippet}` : snippet;
+  savePage2Notes();
+  page2Scratchpad.focus();
+}
+
+function clearPage2Notes() {
+  page2Scratchpad.value = "";
+  savePage2Notes();
+  page2Scratchpad.focus();
 }
 
 page2Scratchpad.addEventListener("input", savePage2Notes);
@@ -812,14 +888,14 @@ function setCodexPage(pageNum) {
   if (codexActivePage === 2) {
     codexPage1.style.display = "none";
     codexPage2.style.display = "flex";
-    codexPageTitle.innerText = "~ PAGE II: MANUSCRIPT NOTES ~";
-    codexPageToggleBtn.innerText = "[<- PAGE I]";
+    codexPageTitle.innerText = "~ PAGE II: FIELD SCRATCHPAD ~";
+    codexPageToggleBtn.innerText = "[PAGE I: ARCHIVE]";
     refreshPage2();
   } else {
     codexPage2.style.display = "none";
     codexPage1.style.display = "flex";
-    codexPageTitle.innerText = "~ PAGE I: TORN MANUSCRIPT OF THE ARCHIVES ~";
-    codexPageToggleBtn.innerText = "[TURN PAGE -> PAGE II]";
+    codexPageTitle.innerText = "~ PAGE I: TORN MANUSCRIPT ~";
+    codexPageToggleBtn.innerText = "[PAGE II: NOTES]";
   }
 }
 
@@ -829,20 +905,14 @@ function toggleCodexPage() {
 
 function onPage2WhisperChange() {
   if (recordedWhispers.length === 0) {
+    page2WhisperSelect.disabled = true;
     page2RawWhisper.innerText = "[ No whisper recorded yet. ]";
     return;
   }
+  page2WhisperSelect.disabled = false;
   const idx = Math.max(0, Math.min(recordedWhispers.length - 1, parseInt(page2WhisperSelect.value, 10) || 0));
   page2WhisperSelect.value = String(idx);
   page2RawWhisper.innerText = recordedWhispers[idx];
-}
-
-function stepPage2Whisper(delta) {
-  if (recordedWhispers.length === 0) return;
-  const current = parseInt(page2WhisperSelect.value, 10) || 0;
-  const next = (current + delta + recordedWhispers.length) % recordedWhispers.length;
-  page2WhisperSelect.value = String(next);
-  onPage2WhisperChange();
 }
 
 function refreshPage2() {
@@ -859,6 +929,7 @@ function refreshPage2() {
     page2WhisperSelect.value = String(Math.max(0, Math.min(recordedWhispers.length - 1, prevIdx)));
   }
   page2Scratchpad.value = getSavedPage2Notes();
+  updateNoteCounter();
   onPage2WhisperChange();
 }
 
@@ -1914,6 +1985,12 @@ const edenRotPatches = [
   { x: 510, y: 205, r: 36 }
 ];
 
+const meadowTuftCoords = [
+  [24, 28], [88, 132], [156, 74], [234, 128], [296, 44], [362, 188],
+  [478, 152], [536, 86], [548, 284], [388, 348], [268, 248], [148, 238],
+  [42, 154], [312, 152], [496, 336], [562, 134], [116, 368], [428, 84]
+];
+
 let playerStillTimer = performance.now();
 let lastPlayerX = 50;
 let lastPlayerY = 200;
@@ -2818,48 +2895,201 @@ function checkCollision(ax, ay, aw, ah, bx, by, bw, bh) {
   return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 }
 
+// ==================== RETRO GBC PIXEL ART HELPERS ====================
+function drawPixelGrid(grid, palette, ox, oy, pxSize) {
+  const startX = Math.floor(ox);
+  const startY = Math.floor(oy);
+  for (let r = 0; r < grid.length; r++) {
+    const row = grid[r];
+    for (let c = 0; c < row.length; c++) {
+      const ch = row[c];
+      if (ch === ".") continue;
+      const color = palette[ch];
+      if (!color) continue;
+      ctx.fillStyle = color;
+      ctx.fillRect(startX + c * pxSize, startY + r * pxSize, pxSize, pxSize);
+    }
+  }
+}
+
+const SHEPHERD_SPRITE = [
+  "....OOOO....",
+  "...OHHHHO...",
+  "...OHMMMO...",
+  "....OOOO....",
+  "..OOBBBBOO..",
+  ".OOBBBBBBOO.",
+  ".O.OBBBBO.O.",
+  "...OBBBBO...",
+  "...OOMMOO...",
+  "...OO..OO...",
+  "..OO....OO.."
+];
+
+const SHEEP_SPRITE = [
+  "..OOOOOOOO..",
+  ".OWWWWWWWWO.",
+  "OWWWWWWWWWWO",
+  "OWWWWWWWWOEO",
+  "OWWWWWWWWWWO",
+  ".OOOOOOOOOOO",
+  "..OO....OO.."
+];
+
+const FRUIT_SPRITE = [
+  "....GO....",
+  "...OOOO...",
+  "..OMMMMO..",
+  ".OMMHHMMO.",
+  ".OMMMMMMO.",
+  ".OMMSSMMO.",
+  "..OMMMMO..",
+  "...OOOO..."
+];
+
+const EYE_SIGIL_SPRITE = [
+  "...OOOOOO...",
+  ".OOWWWWWWO..",
+  "OWWWORRWWO..",
+  "OWWORRRRWWO.",
+  "OWWWORRWWO..",
+  ".OOWWWWWWO..",
+  "...OOOOOO..."
+];
+
+function drawRetroGround(isFlickering, rot, hauntBlend) {
+  const tileSize = 20;
+  const baseGrass = isFlickering
+    ? "#180404"
+    : lerpColor("#589430", "#2d3b34", Math.max(rot, hauntBlend));
+  const altGrass = isFlickering
+    ? "#220505"
+    : lerpColor("#4d8529", "#26332c", Math.max(rot, hauntBlend));
+
+  ctx.fillStyle = baseGrass;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = altGrass;
+  for (let ty = 0; ty < canvas.height; ty += tileSize) {
+    for (let tx = 0; tx < canvas.width; tx += tileSize) {
+      if (((tx / tileSize) + (ty / tileSize)) % 2 === 1) {
+        ctx.fillRect(tx, ty, tileSize, tileSize);
+      }
+    }
+  }
+
+  if (!isFlickering && rot > 0.05) {
+    const visiblePatches = Math.ceil(edenRotPatches.length * (rot / 0.75));
+    for (let i = 0; i < visiblePatches; i++) {
+      const p = edenRotPatches[i];
+      ctx.fillStyle = `rgba(38, 22, 18, ${(0.2 + rot * 0.35).toFixed(2)})`;
+      ctx.fillRect(Math.floor(p.x - p.r * 0.6), Math.floor(p.y - p.r * 0.45), Math.floor(p.r * 1.2), Math.floor(p.r * 0.9));
+    }
+  }
+
+  const bladeColor = isFlickering ? "#991b1b" : lerpColor("#78b842", "#475c50", Math.max(rot, hauntBlend));
+  const flowerColor = isFlickering ? "#ff1744" : lerpColor("#fff59d", "#7a664e", rot);
+
+  ctx.fillStyle = bladeColor;
+  for (let i = 0; i < meadowTuftCoords.length; i++) {
+    const [gx, gy] = meadowTuftCoords[i];
+    ctx.fillRect(gx, gy, 2, 4);
+    ctx.fillRect(gx + 4, gy + 1, 2, 3);
+    if (i % 3 === 0) {
+      ctx.fillStyle = flowerColor;
+      ctx.fillRect(gx + 2, gy - 1, 2, 2);
+      ctx.fillStyle = bladeColor;
+    }
+  }
+}
+
 function drawTree(x, y, style = "round", rot = 0, isWise = false) {
   const luminous = Boolean(isWise && (cipherUnwound || badges.cipherDecoded));
   const paleHaunt = !isUpsideDown && hauntedBySheolThisRun && rot < 0.2 && !luminous ? 0.28 : 0;
 
-  ctx.fillStyle = lerpColor("#2e1c0c", "#1a1412", Math.max(rot, paleHaunt));
-  ctx.fillRect(x + 16, y + 22, 13, 20);
+  // Ground shadow
+  ctx.fillStyle = "rgba(10, 14, 10, 0.32)";
+  ctx.fillRect(x + 7, y + 36, 31, 7);
+
+  // Trunk with GBC shading & dark outline
+  const trunkOutline = "#181008";
+  const trunkBase = lerpColor("#4a2b12", "#241914", Math.max(rot, paleHaunt));
+  const trunkLight = lerpColor("#7a4920", "#3a2820", Math.max(rot, paleHaunt));
+
+  ctx.fillStyle = trunkOutline;
+  ctx.fillRect(x + 15, y + 23, 15, 16);
+  ctx.fillStyle = trunkBase;
+  ctx.fillRect(x + 17, y + 24, 11, 14);
+  ctx.fillStyle = trunkLight;
+  ctx.fillRect(x + 18, y + 24, 3, 13);
 
   if (luminous) {
     const pulse = (Math.sin(glitchTimer * 0.08) + 1) / 2;
-    ctx.fillStyle = `rgba(255, 215, 0, ${0.18 + pulse * 0.14})`;
-    ctx.beginPath();
-    ctx.arc(x + 22.5, y + 16, 26 + pulse * 3, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillStyle = `rgba(255, 215, 0, ${(0.16 + pulse * 0.12).toFixed(2)})`;
+    ctx.fillRect(x - 2, y - 2, 49, 32);
   }
 
-  ctx.fillStyle = luminous
-    ? lerpColor("#d4a017", "#f0c45a", 0.55)
-    : lerpColor("#1b4d1b", "#2a3b34", Math.max(rot, paleHaunt));
-  if (style === "boxy") {
-    ctx.fillRect(x + 5, y + 5, 35, 22);
-  } else {
-    ctx.beginPath();
-    ctx.arc(x + 22.5, y + 16, 19, 0, Math.PI * 2);
-    ctx.fill();
+  const outline = luminous ? "#784b00" : "#122912";
+  const shadowLeaf = luminous
+    ? "#b87a00"
+    : lerpColor("#174219", "#212e28", Math.max(rot, paleHaunt));
+  const midLeaf = luminous
+    ? "#eab308"
+    : lerpColor("#286e26", "#354a3f", Math.max(rot, paleHaunt));
+  const hiLeaf = luminous
+    ? "#fef08a"
+    : lerpColor("#499c36", "#4f6b5c", Math.max(rot, paleHaunt));
+
+  ctx.fillStyle = outline;
+  ctx.fillRect(x + 4, y + 4, 37, 23);
+
+  ctx.fillStyle = shadowLeaf;
+  ctx.fillRect(x + 6, y + 6, 33, 19);
+
+  ctx.fillStyle = midLeaf;
+  ctx.fillRect(x + 7, y + 6, 30, 15);
+
+  ctx.fillStyle = hiLeaf;
+  ctx.fillRect(x + 9, y + 7, 18, 6);
+  if (style === "round") {
+    ctx.fillRect(x + 13, y + 5, 19, 4);
   }
 
   if (luminous) {
-    ctx.strokeStyle = "#ffd700";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(x + 22.5, y + 16, 21, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.fillStyle = "#fffbeb";
+    ctx.fillRect(x + 21, y + 11, 3, 3);
   } else if (rot > 0.35 || paleHaunt > 0) {
-    ctx.strokeStyle = `rgba(20, 10, 10, ${rot > 0.35 ? (rot - 0.3) * 1.2 : 0.22})`;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(x + 22, y + 22);
-    ctx.lineTo(x + 14, y + 10);
-    ctx.moveTo(x + 23, y + 22);
-    ctx.lineTo(x + 31, y + 12);
-    ctx.stroke();
+    ctx.fillStyle = "rgba(25, 8, 8, 0.55)";
+    ctx.fillRect(x + 14, y + 12, 3, 7);
+    ctx.fillRect(x + 27, y + 10, 3, 8);
   }
+}
+
+function drawPlayerSprite() {
+  const isFlickering = !hasCrownEquipped() && flickerFrames > 0;
+  ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
+  ctx.fillRect(player.x + 2, player.y + player.size - 2, player.size - 4, 4);
+
+  const tunic = godMode
+    ? "#eab308"
+    : (isFlickering ? "#94a3b8" : (hasCrownEquipped() ? "#991b1b" : "#3b82f6"));
+  const tunicHi = godMode
+    ? "#fef08a"
+    : (isFlickering ? "#cbd5e1" : (hasCrownEquipped() ? "#ef4444" : "#93c5fd"));
+  const skin = isFlickering ? "#cbd5e1" : "#fcd34d";
+  const hair = hasCrownEquipped() ? "#450a0a" : "#3f2314";
+
+  drawPixelGrid(SHEPHERD_SPRITE, {
+    O: "#141810",
+    H: hair,
+    M: skin,
+    B: tunic,
+    T: tunicHi
+  }, player.x - 2, player.y - 2, 2);
+
+  // Keep directional eye accent crisp
+  ctx.fillStyle = hasCrownEquipped() ? "#ff1744" : "#141810";
+  ctx.fillRect(Math.floor(player.x + 13), Math.floor(player.y + 5), 3, 3);
 }
 
 function drawWiseTreeShockwave() {
@@ -2869,16 +3099,8 @@ function drawWiseTreeShockwave() {
 
   ctx.save();
   ctx.strokeStyle = `rgba(255, 215, 0, ${wiseTreeShockwave.alpha.toFixed(2)})`;
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(cx, cy, wiseTreeShockwave.radius, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.strokeStyle = `rgba(255, 248, 200, ${(wiseTreeShockwave.alpha * 0.55).toFixed(2)})`;
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.arc(cx, cy, Math.max(8, wiseTreeShockwave.radius * 0.72), 0, Math.PI * 2);
-  ctx.stroke();
+  ctx.lineWidth = 2;
+  ctx.strokeRect(Math.floor(cx - wiseTreeShockwave.radius), Math.floor(cy - wiseTreeShockwave.radius), Math.floor(wiseTreeShockwave.radius * 2), Math.floor(wiseTreeShockwave.radius * 2));
   ctx.restore();
 }
 
@@ -2886,9 +3108,9 @@ function drawGlitchTearOverlay() {
   if (glitchTearTimer <= 0) return;
   ctx.save();
   for (let i = 0; i < 4; i++) {
-    const sy = Math.random() * canvas.height;
-    const sh = 2 + Math.random() * 5;
-    const shift = (Math.random() - 0.5) * 24;
+    const sy = Math.floor(Math.random() * canvas.height);
+    const sh = 2 + Math.floor(Math.random() * 5);
+    const shift = Math.floor((Math.random() - 0.5) * 24);
     ctx.fillStyle = i % 2 === 0 ? "rgba(255, 23, 68, 0.16)" : "rgba(255, 255, 255, 0.08)";
     ctx.fillRect(Math.max(0, shift), sy, canvas.width, sh);
   }
@@ -2899,7 +3121,7 @@ function drawPlayerWatcherRings(px, py, psize) {
   if (!hasCrownEquipped()) return;
 
   ctx.save();
-  ctx.translate(px + psize / 2, py + psize / 2);
+  ctx.translate(Math.floor(px + psize / 2), Math.floor(py + psize / 2));
   ctx.rotate(glitchTimer * 0.12);
 
   ctx.strokeStyle = "#ff1744";
@@ -2935,35 +3157,23 @@ function drawSheolDoor() {
   if (!isEmptySheolActive()) return;
 
   const pulse = (Math.sin(glitchTimer * 0.08) + 1) / 2;
-  const cx = sheolDoor.x + sheolDoor.width / 2;
-  const cy = sheolDoor.y + sheolDoor.height / 2;
+  const cx = Math.floor(sheolDoor.x + sheolDoor.width / 2);
+  const cy = Math.floor(sheolDoor.y + sheolDoor.height / 2);
 
   ctx.save();
+  ctx.strokeStyle = `rgba(255, 82, 82, ${(0.25 + pulse * 0.35).toFixed(2)})`;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(sheolDoor.x - 4, sheolDoor.y - 4, sheolDoor.width + 8, sheolDoor.height + 8);
 
-  ctx.strokeStyle = `rgba(255, 82, 82, ${0.22 + pulse * 0.3})`;
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(sheolDoor.x - 5, sheolDoor.y - 5, sheolDoor.width + 10, sheolDoor.height + 10);
-
-  ctx.fillStyle = "#120305";
+  ctx.fillStyle = "#140406";
   ctx.fillRect(sheolDoor.x, sheolDoor.y, sheolDoor.width, sheolDoor.height);
 
-  ctx.strokeStyle = "#ff8a80";
+  ctx.strokeStyle = "#fca5a5";
   ctx.lineWidth = 2;
   ctx.strokeRect(sheolDoor.x, sheolDoor.y, sheolDoor.width, sheolDoor.height);
 
-  ctx.strokeStyle = `rgba(255, 255, 255, ${0.45 + pulse * 0.45})`;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(cx, sheolDoor.y + 8);
-  ctx.lineTo(cx, sheolDoor.y + sheolDoor.height - 8);
-  ctx.stroke();
-
-  ctx.translate(cx, cy);
-  ctx.rotate(glitchTimer * 0.04);
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(-6, -6, 12, 12);
-
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(cx - 2, cy - 2, 4, 4);
   ctx.restore();
 }
 
@@ -2971,47 +3181,24 @@ function drawSheolSheep() {
   if (!isEmptySheolActive() || !sheolSheep.active) return;
 
   for (const t of sheolSheep.trail) {
-    ctx.save();
-    ctx.fillStyle = `rgba(255, 255, 255, ${(t.life / 8) * 0.25})`;
-    ctx.fillRect(t.x, t.y, sheolSheep.size, sheolSheep.size);
-    ctx.restore();
+    ctx.fillStyle = `rgba(255, 255, 255, ${((t.life / 8) * 0.25).toFixed(2)})`;
+    ctx.fillRect(Math.floor(t.x), Math.floor(t.y), sheolSheep.size, sheolSheep.size);
   }
 
   if (sheepEyeTarget.active) {
-    const ex = sheepEyeTarget.x + sheepEyeTarget.size / 2;
-    const ey = sheepEyeTarget.y + sheepEyeTarget.size / 2;
-    const pulse = (Math.sin(glitchTimer * 0.14) + 1) / 2;
-
-    ctx.save();
-    ctx.strokeStyle = `rgba(255, 23, 68, ${0.25 + pulse * 0.35})`;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(ex, ey, 13 + pulse * 3, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.ellipse(ex, ey, 10, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#ff0000";
-    ctx.beginPath();
-    ctx.arc(ex, ey, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    drawPixelGrid(EYE_SIGIL_SPRITE, {
+      O: "#3b0712",
+      W: "#f8fafc",
+      R: "#ff1744"
+    }, sheepEyeTarget.x - 6, sheepEyeTarget.y - 2, 2);
   }
 
-  ctx.save();
-  ctx.fillStyle = sheolSheep.fleeing ? "rgba(255, 82, 82, 0.22)" : "rgba(255, 255, 255, 0.14)";
-  ctx.beginPath();
-  ctx.arc(sheolSheep.x + sheolSheep.size / 2, sheolSheep.y + sheolSheep.size / 2, 16, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(sheolSheep.x, sheolSheep.y, sheolSheep.size, sheolSheep.size);
-
-  ctx.fillStyle = "#000000";
-  ctx.fillRect(sheolSheep.x + 11, sheolSheep.y + 5, 3, 3);
-  ctx.restore();
+  const woolColor = sheolSheep.fleeing ? "#fee2e2" : "#f8fafc";
+  drawPixelGrid(SHEEP_SPRITE, {
+    O: "#141810",
+    W: woolColor,
+    E: "#ff1744"
+  }, sheolSheep.x - 3, sheolSheep.y - 2, 2);
 }
 
 function updateSanityBorder() {
@@ -3030,7 +3217,7 @@ function updateSanityBorder() {
   if (isEmptySheolActive()) {
     updateAmbientSoundscape(0, true, false);
     const pulse = (Math.sin(glitchTimer * 0.08) + 1) / 2;
-    canvas.style.borderColor = `rgba(185, 20, 20, ${0.65 + pulse * 0.25})`;
+    canvas.style.borderColor = `rgba(185, 20, 20, ${(0.65 + pulse * 0.25).toFixed(2)})`;
     canvas.style.boxShadow = `0 0 ${18 + pulse * 10}px rgba(175, 0, 0, ${(0.35 + pulse * 0.2).toFixed(2)})`;
     return;
   }
@@ -3052,7 +3239,7 @@ function updateSanityBorder() {
   const spread = Math.round(12 + proximity * 35 + pulse * 10);
   const red = Math.round(120 + proximity * 135);
 
-  canvas.style.borderColor = `rgba(${red}, 15, 15, ${0.5 + proximity * 0.5})`;
+  canvas.style.borderColor = `rgba(${red}, 15, 15, ${(0.5 + proximity * 0.5).toFixed(2)})`;
   canvas.style.boxShadow = `0 0 ${spread}px rgba(${red}, 0, 0, ${alpha.toFixed(2)})`;
 }
 
@@ -3645,16 +3832,16 @@ function drawWatcher(wx, wy, wsize, fleeing = false) {
   if (fleeing) {
     for (let t of watcherTrail) {
       ctx.save();
-      ctx.translate(t.x + wsize / 2, t.y + wsize / 2);
-      ctx.strokeStyle = `rgba(255, 23, 68, ${t.life / 15})`;
-      ctx.lineWidth = 1.5;
+      ctx.translate(Math.floor(t.x + wsize / 2), Math.floor(t.y + wsize / 2));
+      ctx.strokeStyle = `rgba(255, 23, 68, ${(t.life / 15).toFixed(2)})`;
+      ctx.lineWidth = 2;
       ctx.strokeRect(-16, -16, 32, 32);
       ctx.restore();
     }
   }
 
   ctx.save();
-  ctx.translate(wx + wsize / 2, wy + wsize / 2);
+  ctx.translate(Math.floor(wx + wsize / 2), Math.floor(wy + wsize / 2));
   const rotSpeed = watcherStunTimer > 0 ? 0.03 : (fleeing ? 0.45 : (watcherLungeSurge > 1.1 ? 0.24 : 0.12));
   ctx.rotate(glitchTimer * rotSpeed);
   
@@ -3665,13 +3852,9 @@ function drawWatcher(wx, wy, wsize, fleeing = false) {
   ctx.strokeRect(-18, -18, 36, 36);
 
   ctx.fillStyle = fleeing ? "#ff1744" : "#ffffff";
-  ctx.beginPath();
-  ctx.arc(0, 0, 7, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#000000";
-  ctx.beginPath();
-  ctx.arc(0, 0, 3, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillRect(-7, -5, 14, 10);
+  ctx.fillStyle = "#140406";
+  ctx.fillRect(-3, -3, 6, 6);
   ctx.restore();
 }
 
@@ -3679,8 +3862,8 @@ function draw() {
   ctx.save();
 
   if (shakeTime > 0) {
-    const dx = (Math.random() - 0.5) * 14;
-    const dy = (Math.random() - 0.5) * 14;
+    const dx = Math.floor((Math.random() - 0.5) * 14);
+    const dy = Math.floor((Math.random() - 0.5) * 14);
     ctx.translate(dx, dy);
   }
 
@@ -3689,54 +3872,39 @@ function draw() {
     const rot = getEdenRotLevel();
     const hauntBlend = !isFlickering && hauntedBySheolThisRun && rot < 0.2 ? 0.26 : 0;
 
-    ctx.fillStyle = isFlickering ? "#1c0303" : lerpColor("#558b2f", "#2f3e38", Math.max(rot, hauntBlend));
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    if (!isFlickering && rot > 0.05) {
-      const visiblePatches = Math.ceil(edenRotPatches.length * (rot / 0.75));
-      for (let i = 0; i < visiblePatches; i++) {
-        const p = edenRotPatches[i];
-        ctx.fillStyle = `rgba(38, 22, 18, ${0.18 + rot * 0.35})`;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r * (0.6 + rot * 0.6), 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    ctx.fillStyle = isFlickering ? "#ff0000" : lerpColor("#fff59d", "#594a3c", rot);
-    for (let i = 0; i < 10; i++) {
-      ctx.fillRect((i * 59) % 580, (i * 83) % 380, 4, 4);
-    }
+    drawRetroGround(isFlickering, rot, hauntBlend);
 
     if (isFlickering) {
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.ellipse(item.x + 7, item.y + 7, 12, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#ff0000";
-      ctx.beginPath();
-      ctx.arc(item.x + 7, item.y + 7, 4, 0, Math.PI * 2);
-      ctx.fill();
-      
-      ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+      drawPixelGrid(EYE_SIGIL_SPRITE, {
+        O: "#3b0712",
+        W: "#f8fafc",
+        R: "#ff1744"
+      }, item.x - 5, item.y - 1, 2);
+      ctx.translate(Math.floor((Math.random() - 0.5) * 8), Math.floor((Math.random() - 0.5) * 8));
     } else {
-      ctx.fillStyle = lerpColor("#ffd700", "#c99a2e", rot);
-      ctx.beginPath();
-      ctx.arc(item.x + 7, item.y + 7, 7, 0, Math.PI * 2);
-      ctx.fill();
+      const fruitGold = lerpColor("#facc15", "#ca8a04", rot);
+      const fruitHi = lerpColor("#fef08a", "#fde047", rot);
+      drawPixelGrid(FRUIT_SPRITE, {
+        G: "#22c55e",
+        O: "#291506",
+        M: fruitGold,
+        H: fruitHi,
+        S: "#a16207"
+      }, item.x - 1, item.y - 1, 2);
     }
 
     if (forbiddenFruit.active) {
-      const glow = 5 + Math.sin(glitchTimer * 0.1) * 2;
+      const pulse = Math.floor(Math.sin(glitchTimer * 0.1) * 2);
       ctx.fillStyle = "rgba(255, 23, 68, 0.35)";
-      ctx.beginPath();
-      ctx.arc(forbiddenFruit.x + 7, forbiddenFruit.y + 7, glow + 5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(Math.floor(forbiddenFruit.x - 3 - pulse), Math.floor(forbiddenFruit.y - 3 - pulse), 20 + pulse * 2, 20 + pulse * 2);
 
-      ctx.fillStyle = "#ff1744";
-      ctx.beginPath();
-      ctx.arc(forbiddenFruit.x + 7, forbiddenFruit.y + 7, 7, 0, Math.PI * 2);
-      ctx.fill();
+      drawPixelGrid(FRUIT_SPRITE, {
+        G: "#4ade80",
+        O: "#2b050d",
+        M: "#ef4444",
+        H: "#fca5a5",
+        S: "#991b1b"
+      }, forbiddenFruit.x - 1, forbiddenFruit.y - 1, 2);
     }
 
     if (isFlickering && !hasCrownEquipped()) {
@@ -3744,12 +3912,7 @@ function draw() {
     }
 
     drawPlayerWatcherRings(player.x, player.y, player.size);
-
-    ctx.fillStyle = godMode ? "#ffd700" : (isFlickering ? "#b0bec5" : "#ffffff");
-    ctx.fillRect(player.x, player.y, player.size, player.size);
-    ctx.fillStyle = hasCrownEquipped() ? "#ff1744" : "#000000";
-    ctx.fillRect(player.x + 12, player.y + 5, 3, 3);
-
+    drawPlayerSprite();
     drawDemonKingSideCallout();
 
     drawTree(wiseTree.x, wiseTree.y, wiseTree.style, rot, true);
@@ -3775,27 +3938,34 @@ function draw() {
   } else {
     const emptySheol = isEmptySheolActive();
 
-    ctx.fillStyle = isTrueAbyss ? "#050000" : "#090202";
+    ctx.fillStyle = isTrueAbyss ? "#060101" : "#0b0304";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.strokeStyle = isTrueAbyss ? "#4a0000" : "#2a0808";
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 8; i++) {
+    // Cracked retro dungeon tile grid
+    ctx.strokeStyle = isTrueAbyss ? "#3b0508" : "#24090c";
+    ctx.lineWidth = 1;
+    for (let ty = 0; ty < canvas.height; ty += 24) {
       ctx.beginPath();
-      ctx.moveTo(i * 85, 0);
-      ctx.lineTo(i * 85 + 15, 60);
+      ctx.moveTo(0, ty);
+      ctx.lineTo(canvas.width, ty);
+      ctx.stroke();
+    }
+    for (let tx = 0; tx < canvas.width; tx += 24) {
+      ctx.beginPath();
+      ctx.moveTo(tx, 0);
+      ctx.lineTo(tx, canvas.height);
       ctx.stroke();
     }
 
     ctx.font = "10px Courier New";
-    ctx.fillStyle = "rgba(255, 0, 0, 0.22)";
+    ctx.fillStyle = "rgba(255, 0, 0, 0.24)";
     for (let g of subliminalGlyphs) {
-      ctx.fillText(g.text, g.x, g.y);
+      ctx.fillText(g.text, Math.floor(g.x), Math.floor(g.y));
     }
 
     if (Math.floor(glitchTimer) % 10 < 2) {
       ctx.fillStyle = "rgba(255, 0, 0, 0.08)";
-      ctx.fillRect(0, Math.random() * canvas.height, canvas.width, 4);
+      ctx.fillRect(0, Math.floor(Math.random() * canvas.height), canvas.width, 4);
     }
 
     if (!emptySheol) {
@@ -3805,24 +3975,21 @@ function draw() {
       }
 
       if (!isWatcherFleeing) {
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.ellipse(item.x + 7, item.y + 7, 10, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#ff0000";
-        ctx.beginPath();
-        ctx.arc(item.x + 7, item.y + 7, 3.5, 0, Math.PI * 2);
-        ctx.fill();
+        drawPixelGrid(EYE_SIGIL_SPRITE, {
+          O: "#3b0712",
+          W: "#f8fafc",
+          R: "#ff1744"
+        }, item.x - 5, item.y - 1, 2);
 
         if (phantomItem.active && Math.floor(glitchTimer) % 6 < 4) {
-          ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
-          ctx.beginPath();
-          ctx.ellipse(phantomItem.x + 7, phantomItem.y + 7, 10, 6, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "rgba(255, 0, 0, 0.55)";
-          ctx.beginPath();
-          ctx.arc(phantomItem.x + 7, phantomItem.y + 7, 3.5, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.save();
+          ctx.globalAlpha = 0.55;
+          drawPixelGrid(EYE_SIGIL_SPRITE, {
+            O: "#3b0712",
+            W: "#f8fafc",
+            R: "#ff1744"
+          }, phantomItem.x - 5, phantomItem.y - 1, 2);
+          ctx.restore();
         }
       }
     } else {
@@ -3831,9 +3998,7 @@ function draw() {
     }
 
     drawPlayerWatcherRings(player.x, player.y, player.size);
-
-    ctx.fillStyle = isWatcherFleeing ? "#ff1744" : (godMode ? "#ffd700" : (doorCinematicActive ? "#ff8a80" : "#b0bec5"));
-    ctx.fillRect(player.x, player.y, player.size, player.size);
+    drawPlayerSprite();
 
     if (!emptySheol) {
       drawWatcher(watcher.x, watcher.y, watcher.size, isWatcherFleeing);
