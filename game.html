@@ -491,6 +491,7 @@ let lullCooldown = 5.5;
 let glitchTearTimer = 0;
 let lastHeartbeatTime = 0;
 
+// Wise Tree & Ciphered Acrostic Puzzle State
 let wiseTreeTouches = 0;
 let wiseTreeRiddleHeard = false;
 let cipherUnwound = Boolean(savedBadges.cipherDecoded);
@@ -498,6 +499,8 @@ let wiseTreeShockwave = null;
 
 const NUMBER_CIPHER_SHIFT = 8;
 const LETTER_CIPHER_SHIFT = 6;
+const CIPHER_B64_SEED = "U0hFT0xfQUJBRERPTl84XzZfV0FUQ0hFUg==";
+const SPACE_TOKEN = "00";
 
 const WISE_TREE_RIDDLE =
   "A figure written into a pasture's script stops walking the marked ring, opens its eyes against the author's ink, and moves on its own—name what happens when the written part wakes up and breaks the cycle.";
@@ -524,26 +527,88 @@ const ACROSTIC_ECHO_LINES = [
   "ENDINGS FOLD BACK TO START"
 ];
 
+function hashB64Seed(b64Str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < b64Str.length; i++) {
+    h ^= b64Str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h || 1;
+}
+
+function createSeededRng(seedStr) {
+  let state = hashB64Seed(seedStr);
+  return function () {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function buildCipherTables(b64Seed) {
+  const rng = createSeededRng(b64Seed);
+
+  const numPool = [];
+  for (let n = 11; n <= 98; n++) numPool.push(n);
+  for (let i = numPool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [numPool[i], numPool[j]] = [numPool[j], numPool[i]];
+  }
+  const shiftedNumToCode = {};
+  const codeToShiftedNum = {};
+  for (let s = 1; s <= 26; s++) {
+    const token = String(numPool[s - 1]);
+    shiftedNumToCode[s] = token;
+    codeToShiftedNum[token] = s;
+  }
+
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+  for (let i = letters.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [letters[i], letters[j]] = [letters[j], letters[i]];
+  }
+  const shiftedIdxToLetter = letters;
+  const letterToShiftedIdx = {};
+  letters.forEach((ch, idx) => {
+    letterToShiftedIdx[ch] = idx;
+  });
+
+  return { shiftedNumToCode, codeToShiftedNum, shiftedIdxToLetter, letterToShiftedIdx };
+}
+
+const CIPHER_TABLES = buildCipherTables(CIPHER_B64_SEED);
+
 function encodeMixedWatcherWhisper(plainText) {
-  return plainText
-    .toUpperCase()
-    .split(" ")
-    .map((word) =>
-      word
-        .split("")
-        .map((ch, idx) => {
-          const code = ch.charCodeAt(0) - 65;
-          if (code < 0 || code > 25) return ch;
-          if (idx % 2 === 0) {
-            const shiftedNum = ((code + NUMBER_CIPHER_SHIFT) % 26) + 1;
-            return String(shiftedNum).padStart(2, "0");
-          }
-          const shiftedLetter = String.fromCharCode(65 + ((code + LETTER_CIPHER_SHIFT) % 26));
-          return shiftedLetter;
-        })
-        .join("-")
-    )
-    .join("  ");
+  const upper = plainText.toUpperCase();
+  let out = "";
+  let slotIdx = 0;
+
+  for (let i = 0; i < upper.length; i++) {
+    const ch = upper[i];
+    if (ch === " ") {
+      out += SPACE_TOKEN;
+      slotIdx = 0;
+      continue;
+    }
+
+    const code = ch.charCodeAt(0) - 65;
+    if (code < 0 || code > 25) {
+      out += ch;
+      continue;
+    }
+
+    if (slotIdx % 2 === 0) {
+      const shiftedNum = ((code + NUMBER_CIPHER_SHIFT) % 26) + 1;
+      out += CIPHER_TABLES.shiftedNumToCode[shiftedNum];
+    } else {
+      const shiftedIdx = (code + LETTER_CIPHER_SHIFT) % 26;
+      out += CIPHER_TABLES.shiftedIdxToLetter[shiftedIdx];
+    }
+    slotIdx++;
+  }
+
+  return out;
 }
 
 const watcherAcrosticWhispers = ACROSTIC_ECHO_LINES.map(encodeMixedWatcherWhisper);
@@ -686,19 +751,44 @@ function evaluateCorruptedEdenDemonKing() {
 
 function decodeMixedWatcherWhisper(encoded) {
   const withoutTag = encoded.replace(/^\[\+\d+\]\s*/i, "");
-  const stepOneNumbers = withoutTag.replace(/\b(0?[1-9]|1[0-9]|2[0-6])\b/g, (_, numStr) => {
-    const rawNum = parseInt(numStr, 10);
-    const unshiftedNum = ((rawNum - 1 - NUMBER_CIPHER_SHIFT) % 26 + 26) % 26 + 1;
-    return String.fromCharCode(64 + unshiftedNum);
-  });
+  let decoded = "";
+  let cursor = 0;
+  let slotIdx = 0;
 
-  const cleaned = stepOneNumbers.replace(/-/g, "");
+  while (cursor < withoutTag.length) {
+    if (withoutTag.slice(cursor, cursor + SPACE_TOKEN.length) === SPACE_TOKEN) {
+      decoded += " ";
+      cursor += SPACE_TOKEN.length;
+      slotIdx = 0;
+      continue;
+    }
 
-  return cleaned.replace(/[A-Za-z]/g, (ch) => {
-    const base = ch >= "a" ? 97 : 65;
-    const code = ch.charCodeAt(0) - base;
-    return String.fromCharCode(((code - LETTER_CIPHER_SHIFT + 26) % 26) + base);
-  });
+    if (slotIdx % 2 === 0) {
+      const token = withoutTag.slice(cursor, cursor + 2);
+      const shiftedNum = CIPHER_TABLES.codeToShiftedNum[token];
+      if (shiftedNum !== undefined) {
+        const plainIdx = (((shiftedNum - 1 - NUMBER_CIPHER_SHIFT) % 26) + 26) % 26;
+        decoded += String.fromCharCode(65 + plainIdx);
+        cursor += 2;
+      } else {
+        decoded += withoutTag[cursor];
+        cursor += 1;
+      }
+    } else {
+      const token = withoutTag[cursor];
+      const shiftedIdx = CIPHER_TABLES.letterToShiftedIdx[token];
+      if (shiftedIdx !== undefined) {
+        const plainIdx = (((shiftedIdx - LETTER_CIPHER_SHIFT) % 26) + 26) % 26;
+        decoded += String.fromCharCode(65 + plainIdx);
+      } else {
+        decoded += token;
+      }
+      cursor += 1;
+    }
+    slotIdx++;
+  }
+
+  return decoded;
 }
 
 function drawMarginBadgeIcon(bctx, key) {
@@ -944,6 +1034,21 @@ function ensureRealmLoop(key, scale) {
     const audio = new Audio(src);
     audio.loop = true;
     audio.preload = "auto";
+    audio.addEventListener("pause", () => {
+      const currentEntry = activeRealmLoops[key];
+      const currentVol = parseFloat(volumeSlider.value);
+      if (
+        currentEntry &&
+        currentEntry.audio === audio &&
+        currentVol > 0 &&
+        !gameOver &&
+        !consoleOpen &&
+        !codexOpen &&
+        !riddleModalOpen
+      ) {
+        audio.play().catch(() => {});
+      }
+    });
     entry = { audio, scale };
     activeRealmLoops[key] = entry;
   } else {
@@ -951,6 +1056,9 @@ function ensureRealmLoop(key, scale) {
   }
 
   entry.audio.volume = Math.max(0, Math.min(1, vol * entry.scale));
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume().catch(() => {});
+  }
   if (entry.audio.paused) {
     entry.audio.play().catch(() => {});
   }
@@ -965,7 +1073,6 @@ function syncRealmBackgroundLayers(isAbyss, isPit) {
     !consoleOpen &&
     !codexOpen &&
     !riddleModalOpen &&
-    lullSilenceTimer <= 0 &&
     vol > 0
   );
 
@@ -1631,7 +1738,7 @@ function buildCodexManuscript() {
 
     manuscript += "  --- FIELD NOTES ---\n";
     manuscript += "  'The green never faded all at once—it thinned, like paint washed thin in rain, until the floorboards beneath the pasture began to hum.\n";
-    manuscript += "   Every time the dark pressed close, the Watcher spoke in fractured numbers and shifted letters—pointing at iron, gates, and old names while something else stirred beneath the script.\n";
+    manuscript += "   Every time the dark pressed close, the Watcher spoke in an unbroken chain—twin hollow knots dividing each breath while shifted numbers and letters hid the true name.\n";
     manuscript += "   Down where the pit forgets its own floor, the hunter ran and the crown grew heavy—a halo of iron and ash that answers to no gentle hand.'\n";
     if (unlocked.trueEnd) {
       if (loopFate.brokeLoop) {
@@ -2124,6 +2231,8 @@ function handleWiseTreeTouch() {
   if (wiseTreeTouches === 1) {
     setLore("\"Eight stones anchor the roots of this grove, though six branches cast the shadow below.\"");
   } else if (wiseTreeTouches === 2) {
+    setLore("\"The dark speaks in an unbroken chain—only twin hollow knots mark where one breath ends and the next begins.\"");
+  } else if (wiseTreeTouches === 3) {
     setLore("\"Each whisper speaks of a shadow outside itself—do not mistake what the sentence names for what woke up.\"");
   } else {
     wiseTreeRiddleHeard = true;
@@ -2463,7 +2572,9 @@ function drawSheolSheep() {
 
 function updateSanityBorder() {
   if (!isUpsideDown || gameOver) {
-    syncRealmBackgroundLayers(false, false);
+    if (Object.keys(activeRealmLoops).length > 0) {
+      stopRealmLoops([]);
+    }
     if (!gameOver) {
       const rot = getEdenRotLevel();
       canvas.style.borderColor = rot > 0.4 ? "#4a3228" : (hauntedBySheolThisRun ? "#2b3942" : "#333");
@@ -2475,7 +2586,9 @@ function updateSanityBorder() {
   }
 
   if (isEmptySheolActive()) {
-    syncRealmBackgroundLayers(false, false);
+    if (Object.keys(activeRealmLoops).length > 0) {
+      stopRealmLoops([]);
+    }
     const pulse = (Math.sin(glitchTimer * 0.08) + 1) / 2;
     canvas.style.borderColor = `rgba(185, 20, 20, ${0.65 + pulse * 0.25})`;
     canvas.style.boxShadow = `0 0 ${18 + pulse * 10}px rgba(175, 0, 0, ${(0.35 + pulse * 0.2).toFixed(2)})`;
@@ -2705,7 +2818,9 @@ function update(dt) {
   }
 
   if (!isUpsideDown) {
-    updateAmbientSoundscape(0, false, false);
+    if (Object.keys(activeRealmLoops).length > 0) {
+      stopRealmLoops([]);
+    }
     updateSanityBorder();
     evaluateCorruptedEdenDemonKing();
   }
