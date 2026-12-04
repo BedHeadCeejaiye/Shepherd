@@ -33,7 +33,6 @@
     outline: none;
     transition: border-color 0.15s ease;
     display: block;
-    image-rendering: pixelated;
   }
   #hud {
     width: 600px;
@@ -359,6 +358,8 @@
     border-radius: 0;
     transition: none;
   }
+
+  /* Page II: Matching Dimensions & Layout */
   #codex-page-2-main {
     display: flex;
     flex-direction: column;
@@ -440,6 +441,7 @@
     resize: none;
     overflow-y: auto;
   }
+
   #codex-footer {
     border-top: 1px dashed #5c4033;
     padding-top: 6px;
@@ -554,7 +556,7 @@
         <button class="riddle-btn" type="button" onclick="closeRiddleModal()">STEP BACK</button>
       </div>
     </div>
-
+    
     <div id="codex-overlay">
       <div id="codex-header">
         <span id="codex-page-title">~ PAGE I: TORN MANUSCRIPT OF THE ARCHIVES ~</span>
@@ -604,8 +606,6 @@ Type 'help' for available administrative commands. Press [F1] to close.
 <script>
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
-ctx.imageSmoothingEnabled = false;
-
 const scoreTextTop = document.getElementById("score-text-top");
 const scoreTextBottom = document.getElementById("score-text-bottom");
 const realmText = document.getElementById("realm-text");
@@ -634,366 +634,6 @@ const page2Scratchpad = document.getElementById("page2-scratchpad");
 const consoleOverlay = document.getElementById("console-overlay");
 const consoleLog = document.getElementById("console-log");
 const consoleInput = document.getElementById("console-input");
-
-// ==================== CLOVER VALLEY ASSET LOADER ====================
-const CLOVER_FILES = [
-  "Natural_Decor_free.png",
-  "forage_free.png",
-  "Chest-Sheet.png",
-  "Sheep-Sheet.png",
-  "Water_free.png",
-  "Fences.png",
-  "Grass_free.png",
-  "Path_spring.png",
-  "Trees_free.png"
-];
-
-const sheetCache = {};
-for (const fname of CLOVER_FILES) {
-  const img = new Image();
-  const injected = window.CLOVER_ASSETS && window.CLOVER_ASSETS[fname];
-  img.src = injected ? injected : `./assets/${fname}`;
-  sheetCache[fname] = img;
-}
-
-function getSheet(fname) {
-  const img = sheetCache[fname];
-  if (!img || !img.complete || img.naturalWidth === 0) return null;
-  return img;
-}
-
-function drawSheetRect(fname, sx, sy, sw, sh, dx, dy, dw, dh) {
-  const img = getSheet(fname);
-  if (!img) return false;
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(
-    img,
-    Math.floor(sx),
-    Math.floor(sy),
-    Math.floor(sw),
-    Math.floor(sh),
-    Math.round(dx),
-    Math.round(dy),
-    Math.round(dw),
-    Math.round(dh)
-  );
-  ctx.restore();
-  return true;
-}
-
-// Adjust cols/rows/cell sizes here if raw asset dimensions differ from defaults
-const SHEET_LAYOUT = {
-  grassCols: 6,
-  grassRows: 1,
-  chestCols: 5,
-  chestRows: 7,
-  sheepCols: 6,
-  sheepRows: 6,
-  treeCols: 7,
-  treeRows: 1,
-  forageCols: 5,
-  forageRows: 1
-};
-
-const edenChest = {
-  x: 274,
-  y: 122,
-  width: 24,
-  height: 24,
-  unlocked: false
-};
-
-function isNearEdenChest() {
-  const px = player.x + player.size / 2;
-  const py = player.y + player.size / 2;
-  const cx = edenChest.x + edenChest.width / 2;
-  const cy = edenChest.y + edenChest.height / 2;
-  return Math.hypot(px - cx, py - cy) <= 44;
-}
-
-function interactWithEdenChest() {
-  if (isUpsideDown || gameOver) return false;
-  if (!isNearEdenChest()) return false;
-
-  if (!edenChest.unlocked) {
-    edenChest.unlocked = true;
-    playEdenCollectSound();
-    setWhisperShake(false);
-    loreBox.style.color = "#ffd700";
-    loreBox.style.fontStyle = "normal";
-    setLore("The wooden chest clicks open—inside lies the torn Codex. Press [C] to read its pages.");
-    if (codexOpen) {
-      buildCodexManuscript();
-    }
-  } else {
-    toggleCodex();
-  }
-  return true;
-}
-
-function drawEdenChest() {
-  const cx = edenChest.x + edenChest.width / 2;
-  const cy = edenChest.y + edenChest.height / 2;
-  const near = isNearEdenChest();
-
-  if (!edenChest.unlocked) {
-    const pulse = (Math.sin(glitchTimer * 0.09) + 1) / 2;
-    ctx.save();
-    ctx.strokeStyle = `rgba(255, 215, 0, ${0.28 + pulse * 0.35})`;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 16 + pulse * 3, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  const img = getSheet("Chest-Sheet.png");
-  let drewSprite = false;
-  if (img) {
-    const fw = img.naturalWidth / SHEET_LAYOUT.chestCols;
-    const fh = img.naturalHeight / SHEET_LAYOUT.chestRows;
-    const col = edenChest.unlocked ? Math.min(4, SHEET_LAYOUT.chestCols - 1) : 0;
-    const row = 0;
-    drewSprite = drawSheetRect(
-      "Chest-Sheet.png",
-      col * fw,
-      row * fh,
-      fw,
-      fh,
-      edenChest.x - 2,
-      edenChest.y - 2,
-      edenChest.width + 4,
-      edenChest.height + 4
-    );
-  }
-
-  if (!drewSprite) {
-    ctx.fillStyle = edenChest.unlocked ? "#6d4c41" : "#8d6e63";
-    ctx.fillRect(edenChest.x + 2, edenChest.y + 5, edenChest.width - 4, edenChest.height - 7);
-    ctx.strokeStyle = "#ffd700";
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(edenChest.x + 2, edenChest.y + 5, edenChest.width - 4, edenChest.height - 7);
-  }
-
-  if (near) {
-    ctx.save();
-    ctx.font = "bold 10px 'Courier New', monospace";
-    ctx.textAlign = "center";
-    const promptText = edenChest.unlocked ? "[E] / [C] CODEX" : "[E] OPEN CHEST";
-    ctx.fillStyle = "rgba(0, 0, 0, 0.78)";
-    ctx.fillRect(cx - 44, edenChest.y - 16, 88, 13);
-    ctx.fillStyle = "#ffd700";
-    ctx.fillText(promptText, cx, edenChest.y - 6);
-    ctx.restore();
-  }
-}
-
-function drawSheepSprite(x, y, size, opts = {}) {
-  const {
-    dir = "right",
-    moving = false,
-    tintedRed = false,
-    fallbackColor = "#ffffff",
-    eyeColor = "#000000"
-  } = opts;
-
-  const img = getSheet("Sheep-Sheet.png");
-  let drew = false;
-
-  if (img) {
-    const fw = img.naturalWidth / SHEET_LAYOUT.sheepCols;
-    const fh = img.naturalHeight / SHEET_LAYOUT.sheepRows;
-    const animStep = moving ? Math.floor(glitchTimer * 0.18) % 4 : 0;
-    let row = 4;
-    let flipX = false;
-
-    if (dir === "down") {
-      row = 2;
-    } else if (dir === "up") {
-      row = 0;
-    } else if (dir === "left") {
-      row = 4;
-      flipX = true;
-    } else {
-      row = 4;
-      flipX = false;
-    }
-
-    const col = Math.min(SHEET_LAYOUT.sheepCols - 1, animStep);
-    const drawW = size + 10;
-    const drawH = size + 10;
-    const dx = x + size / 2 - drawW / 2;
-    const dy = y + size / 2 - drawH / 2 - 2;
-
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    if (flipX) {
-      ctx.translate(dx + drawW, dy);
-      ctx.scale(-1, 1);
-      ctx.drawImage(
-        img,
-        Math.floor(col * fw),
-        Math.floor(row * fh),
-        Math.floor(fw),
-        Math.floor(fh),
-        0,
-        0,
-        Math.round(drawW),
-        Math.round(drawH)
-      );
-    } else {
-      ctx.drawImage(
-        img,
-        Math.floor(col * fw),
-        Math.floor(row * fh),
-        Math.floor(fw),
-        Math.floor(fh),
-        Math.round(dx),
-        Math.round(dy),
-        Math.round(drawW),
-        Math.round(drawH)
-      );
-    }
-    if (tintedRed) {
-      ctx.fillStyle = "rgba(255, 23, 68, 0.28)";
-      ctx.fillRect(Math.round(dx + 4), Math.round(dy + 4), Math.round(drawW - 8), Math.round(drawH - 8));
-    }
-    ctx.restore();
-    drew = true;
-  }
-
-  if (!drew) {
-    ctx.fillStyle = fallbackColor;
-    ctx.fillRect(x, y, size, size);
-    ctx.fillStyle = eyeColor;
-    ctx.fillRect(x + Math.round(size * 0.6), y + Math.round(size * 0.25), 3, 3);
-  }
-}
-
-function drawWoodedEdenGround(rot, hauntBlend) {
-  const grassImg = getSheet("Grass_free.png");
-  if (grassImg) {
-    const fw = grassImg.naturalWidth / SHEET_LAYOUT.grassCols;
-    const fh = grassImg.naturalHeight / SHEET_LAYOUT.grassRows;
-    const tileSize = 32;
-    const cols = Math.ceil(canvas.width / tileSize);
-    const rows = Math.ceil(canvas.height / tileSize);
-
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const hash = ((c * 37 + r * 73) % 100) / 100;
-        let colIdx = 0;
-        if (rot > 0.35 || hauntBlend > 0.1) {
-          colIdx = hash < 0.55 ? 4 : 2;
-        } else {
-          colIdx = hash < 0.55 ? 0 : (hash < 0.8 ? 1 : 2);
-        }
-        drawSheetRect(
-          "Grass_free.png",
-          Math.min(SHEET_LAYOUT.grassCols - 1, colIdx) * fw,
-          0,
-          fw,
-          fh,
-          c * tileSize,
-          r * tileSize,
-          tileSize,
-          tileSize
-        );
-      }
-    }
-  } else {
-    ctx.fillStyle = lerpColor("#558b2f", "#2f3e38", Math.max(rot, hauntBlend));
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-  }
-
-  // Subtle narrow winding path through the woods
-  const pathImg = getSheet("Path_spring.png");
-  const pathPoints = [
-    { x: 48, y: 204 },
-    { x: 132, y: 200 },
-    { x: 216, y: 184 },
-    { x: 292, y: 150 },
-    { x: 376, y: 178 },
-    { x: 456, y: 204 }
-  ];
-  for (let i = 0; i < pathPoints.length; i++) {
-    const pt = pathPoints[i];
-    if (pathImg) {
-      const pw = Math.min(32, pathImg.naturalWidth);
-      const ph = Math.min(32, pathImg.naturalHeight);
-      if (!drawSheetRect("Path_spring.png", 16, 16, pw, ph, pt.x - 10, pt.y - 10, 22, 22)) {
-        ctx.fillStyle = "rgba(214, 184, 118, 0.35)";
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 11, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else {
-      ctx.fillStyle = "rgba(214, 184, 118, 0.35)";
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, 11, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // Small pond pocket in the lower-right woods
-  const pondX = 508;
-  const pondY = 318;
-  const waterImg = getSheet("Water_free.png");
-  if (waterImg) {
-    const ww = Math.min(48, waterImg.naturalWidth);
-    const wh = Math.min(48, waterImg.naturalHeight);
-    if (!drawSheetRect("Water_free.png", 0, 0, ww, wh, pondX - 20, pondY - 20, 44, 44)) {
-      ctx.fillStyle = "#2979a8";
-      ctx.beginPath();
-      ctx.ellipse(pondX, pondY, 20, 14, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else {
-    ctx.fillStyle = "#2979a8";
-    ctx.beginPath();
-    ctx.ellipse(pondX, pondY, 20, 14, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Scattered natural decor & forage around the woods
-  const decorSpots = [
-    { x: 145, y: 112, sheet: "Natural_Decor_free.png", sx: 0, sy: 32, sw: 16, sh: 16 },
-    { x: 345, y: 118, sheet: "Natural_Decor_free.png", sx: 0, sy: 48, sw: 16, sh: 16 },
-    { x: 235, y: 268, sheet: "forage_free.png", sx: 48, sy: 0, sw: 16, sh: 16 },
-    { x: 382, y: 252, sheet: "forage_free.png", sx: 0, sy: 0, sw: 16, sh: 16 }
-  ];
-  for (const spot of decorSpots) {
-    const sImg = getSheet(spot.sheet);
-    if (sImg && spot.sx + spot.sw <= sImg.naturalWidth && spot.sy + spot.sh <= sImg.naturalHeight) {
-      drawSheetRect(spot.sheet, spot.sx, spot.sy, spot.sw, spot.sh, spot.x, spot.y, 18, 18);
-    }
-  }
-
-  // Wooden fence border around Eden
-  const fenceImg = getSheet("Fences.png");
-  const fenceSpan = 20;
-  for (let x = 0; x < canvas.width; x += fenceSpan) {
-    if (!fenceImg || !drawSheetRect("Fences.png", 0, 0, 16, 16, x, 0, fenceSpan, 14)) {
-      ctx.fillStyle = "#6d4c41";
-      ctx.fillRect(x, 2, fenceSpan - 2, 8);
-    }
-    if (!fenceImg || !drawSheetRect("Fences.png", 0, 0, 16, 16, x, canvas.height - 14, fenceSpan, 14)) {
-      ctx.fillStyle = "#6d4c41";
-      ctx.fillRect(x, canvas.height - 10, fenceSpan - 2, 8);
-    }
-  }
-  for (let y = fenceSpan; y < canvas.height - fenceSpan; y += fenceSpan) {
-    if (!fenceImg || !drawSheetRect("Fences.png", 32, 0, 16, 16, 0, y, 14, fenceSpan)) {
-      ctx.fillStyle = "#6d4c41";
-      ctx.fillRect(2, y, 8, fenceSpan - 2);
-    }
-    if (!fenceImg || !drawSheetRect("Fences.png", 32, 0, 16, 16, canvas.width - 14, y, 14, fenceSpan)) {
-      ctx.fillStyle = "#6d4c41";
-      ctx.fillRect(canvas.width - 10, y, 8, fenceSpan - 2);
-    }
-  }
-}
 
 let consoleOpen = false;
 let codexOpen = false;
@@ -1153,6 +793,7 @@ function getNextCipheredAcrosticWhisper() {
   return watcherAcrosticWhispers[idx];
 }
 
+// Page II scratchpad helpers
 function getSavedPage2Notes() {
   return localStorage.getItem("eden_abyss_page2_notes") || "";
 }
@@ -2276,8 +1917,6 @@ const edenRotPatches = [
 let playerStillTimer = performance.now();
 let lastPlayerX = 50;
 let lastPlayerY = 200;
-let playerFacing = "right";
-let playerMoving = false;
 let isWhispering = false;
 let savedLoreText = '"The Lord is my shepherd; I shall not want. He maketh me to lie down in green pastures..."';
 let phantomItem = { x: 0, y: 0, active: false, timer: 0 };
@@ -2507,14 +2146,7 @@ function buildCodexManuscript() {
   let manuscript = "========================================\n";
   manuscript += "      TORN MANUSCRIPT OF THE ARCHIVES    \n";
   manuscript += "========================================\n\n";
-
-  if (!edenChest.unlocked && !cheatedThisRun) {
-    manuscript += "[ LOCKED // FIND THE CHEST IN EDEN'S GROVE ]\n";
-    manuscript += "  'The pages are still clasped shut. Walk up to the wooden chest in Eden and press [E] to unseal the Codex.'\n\n";
-    codexContent.innerText = manuscript;
-    return;
-  }
-
+  
   manuscript += "[ REALM I: EDEN'S GROVE // THE PASTORAL SANDBOX ]\n";
   if (unlocked.eden) {
     manuscript += "  'We walked upon carpets of seamless green, gathering sweet fruit under an unchanging sky. We thought this was creation itself—an endless loop of quiet grace. But the grass felt too soft, the horizon too abrupt. It was a cage woven from psalm and silence, keeping us blind to the machinery beneath.'\n\n";
@@ -2580,14 +2212,6 @@ function buildCodexManuscript() {
 }
 
 function toggleCodex() {
-  if (!edenChest.unlocked && !cheatedThisRun && !codexOpen) {
-    setWhisperShake(false);
-    loreBox.style.color = "#ffd700";
-    loreBox.style.fontStyle = "normal";
-    setLore("The Codex is still locked inside the wooden chest in Eden. Walk up to it and press [E].");
-    return;
-  }
-
   codexOpen = !codexOpen;
   if (codexOpen) {
     if (consoleOpen) toggleConsole();
@@ -2694,7 +2318,6 @@ function processCommand(cmd) {
       demonKing: false,
       cipherDecoded: false
     };
-    edenChest.unlocked = false;
     wiseTreeTouches = 0;
     wiseTreeRiddleHeard = false;
     cipherUnwound = false;
@@ -2709,7 +2332,7 @@ function processCommand(cmd) {
     updateSigilHUD();
     clearRecordedWhispers();
     resetGame();
-    logToConsole("[SYS]: All endings, badges, fate, whispers, chest lock, and The Watcher restored.");
+    logToConsole("[SYS]: All endings, badges, fate, whispers, and The Watcher restored.");
   } else if (baseCmd === "abyss") {
     markCheatUsed();
     triggerUpsideDown(false);
@@ -2880,12 +2503,6 @@ window.addEventListener("keydown", (e) => {
     return;
   }
 
-  if (e.key.toLowerCase() === "e" && !consoleOpen && !codexOpen && !riddleModalOpen) {
-    e.preventDefault();
-    interactWithEdenChest();
-    return;
-  }
-
   if (consoleOpen || codexOpen || riddleModalOpen) return;
 
   keys[e.key.toLowerCase()] = true;
@@ -2926,9 +2543,6 @@ function spawnItem() {
         valid = false;
       }
       if (checkCollision(item.x, item.y, item.size, item.size, anomaly.x, anomaly.y, anomaly.width, anomaly.height)) {
-        valid = false;
-      }
-      if (checkCollision(item.x, item.y, item.size, item.size, edenChest.x - 6, edenChest.y - 6, edenChest.width + 12, edenChest.height + 12)) {
         valid = false;
       }
     } else if (!isEmptySheolActive()) {
@@ -3016,7 +2630,7 @@ function triggerUpsideDown(trueMode = false) {
   watcher.x = 540;
   watcher.y = 200;
   watcher.baseSpeed = allowPit ? 350 : 330;
-
+  
   realmText.innerText = enterEmptySheol
     ? "REALM: EMPTY SHEOL"
     : (allowPit ? "REALM: ABADDON // THE PIT" : "REALM: SHEOL // THE ABYSS");
@@ -3024,7 +2638,7 @@ function triggerUpsideDown(trueMode = false) {
   scoreTextTop.innerText = enterEmptySheol ? "EMPTY SHEOL" : `SEALS BROKEN: ${eyesCollected}`;
   scoreTextBottom.innerText = enterEmptySheol ? "" : `/ ${targetSeals}`;
   scoreTextTop.style.color = "#ff2a2a";
-
+  
   loreBox.style.background = "#1a0505";
   loreBox.style.borderLeft = "4px solid #ff0000";
   loreBox.style.color = "#ff9999";
@@ -3160,23 +2774,21 @@ function respawnAfterRunEnd() {
   player.y = 200;
   lastPlayerX = 50;
   lastPlayerY = 200;
-  playerFacing = "right";
-  playerMoving = false;
   watcher.baseSpeed = 330;
-
+  
   canvas.style.borderColor = "#333";
   canvas.style.boxShadow = "0 0 20px rgba(0,0,0,0.8)";
 
   checkForbiddenFruitSpawn();
   applyCodexHarvestTint();
-
+  
   const rot = getEdenRotLevel();
   realmText.innerText = rot > 0 ? "REALM: CORRUPTED GROVE" : (hauntedBySheolThisRun ? "REALM: PALE EDEN" : "REALM: EDEN'S GROVE");
   realmText.style.color = rot > 0.45 ? "#d4a373" : (hauntedBySheolThisRun ? "#c5e1a5" : "#a8e6cf");
   scoreTextTop.innerText = `FRUITS GATHERED: ${score}`;
   scoreTextBottom.innerText = `/ 20`;
   scoreTextTop.style.color = "#ffffff";
-
+  
   loreBox.style.background = rot > 0.45 ? "#1c1614" : (hauntedBySheolThisRun ? "#14191c" : "#161a23");
   loreBox.style.borderLeft = rot > 0.45 ? "4px solid #8d6e63" : (hauntedBySheolThisRun ? "4px solid #78909c" : "4px solid #558b2f");
   loreBox.style.color = demonKingTriggerTimer > 0 ? "#ffd700" : "#e0e0e0";
@@ -3190,7 +2802,7 @@ function respawnAfterRunEnd() {
         : '"The Lord is my shepherd; I shall not want. He maketh me to lie down in green pastures..."');
     }
   }
-
+  
   updateSigilHUD();
   spawnItem();
   AudioEngine.updateBeds(false, false, 0);
@@ -3210,6 +2822,9 @@ function drawTree(x, y, style = "round", rot = 0, isWise = false) {
   const luminous = Boolean(isWise && (cipherUnwound || badges.cipherDecoded));
   const paleHaunt = !isUpsideDown && hauntedBySheolThisRun && rot < 0.2 && !luminous ? 0.28 : 0;
 
+  ctx.fillStyle = lerpColor("#2e1c0c", "#1a1412", Math.max(rot, paleHaunt));
+  ctx.fillRect(x + 16, y + 22, 13, 20);
+
   if (luminous) {
     const pulse = (Math.sin(glitchTimer * 0.08) + 1) / 2;
     ctx.fillStyle = `rgba(255, 215, 0, ${0.18 + pulse * 0.14})`;
@@ -3218,39 +2833,15 @@ function drawTree(x, y, style = "round", rot = 0, isWise = false) {
     ctx.fill();
   }
 
-  const treeImg = getSheet("Trees_free.png");
-  let drewSprite = false;
-  if (treeImg) {
-    const fw = treeImg.naturalWidth / SHEET_LAYOUT.treeCols;
-    const fh = treeImg.naturalHeight;
-    const col = luminous ? 4 : (style === "boxy" ? 6 : 3);
-    drewSprite = drawSheetRect(
-      "Trees_free.png",
-      Math.min(SHEET_LAYOUT.treeCols - 1, col) * fw,
-      0,
-      fw,
-      fh,
-      x - 4,
-      y - 12,
-      52,
-      58
-    );
-  }
-
-  if (!drewSprite) {
-    ctx.fillStyle = lerpColor("#2e1c0c", "#1a1412", Math.max(rot, paleHaunt));
-    ctx.fillRect(x + 16, y + 22, 13, 20);
-
-    ctx.fillStyle = luminous
-      ? lerpColor("#d4a017", "#f0c45a", 0.55)
-      : lerpColor("#1b4d1b", "#2a3b34", Math.max(rot, paleHaunt));
-    if (style === "boxy") {
-      ctx.fillRect(x + 5, y + 5, 35, 22);
-    } else {
-      ctx.beginPath();
-      ctx.arc(x + 22.5, y + 16, 19, 0, Math.PI * 2);
-      ctx.fill();
-    }
+  ctx.fillStyle = luminous
+    ? lerpColor("#d4a017", "#f0c45a", 0.55)
+    : lerpColor("#1b4d1b", "#2a3b34", Math.max(rot, paleHaunt));
+  if (style === "boxy") {
+    ctx.fillRect(x + 5, y + 5, 35, 22);
+  } else {
+    ctx.beginPath();
+    ctx.arc(x + 22.5, y + 16, 19, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   if (luminous) {
@@ -3415,13 +3006,11 @@ function drawSheolSheep() {
   ctx.arc(sheolSheep.x + sheolSheep.size / 2, sheolSheep.y + sheolSheep.size / 2, 16, 0, Math.PI * 2);
   ctx.fill();
 
-  drawSheepSprite(sheolSheep.x, sheolSheep.y, sheolSheep.size, {
-    dir: sheolSheep.fleeing ? "left" : "right",
-    moving: true,
-    tintedRed: sheolSheep.fleeing,
-    fallbackColor: "#ffffff",
-    eyeColor: "#000000"
-  });
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(sheolSheep.x, sheolSheep.y, sheolSheep.size, sheolSheep.size);
+
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(sheolSheep.x + 11, sheolSheep.y + 5, 3, 3);
   ctx.restore();
 }
 
@@ -3550,8 +3139,8 @@ function updateEmptySheolCinematic(dt) {
       const doorCenterY = sheolDoor.y + sheolDoor.height / 2;
       const dxDoor = sheepCenterX - doorCenterX;
       const dyDoor = sheepCenterY - doorCenterY;
+      const distDoor = Math.hypot(dxDoor, dyDoor) || 1;
       if (isNearSheolDoor(sheepCenterX, sheepCenterY, DOOR_SAFE_MARGIN_X + 10, DOOR_SAFE_MARGIN_Y + 10)) {
-        const distDoor = Math.hypot(dxDoor, dyDoor) || 1;
         dirX += (dxDoor / distDoor) * 2.4;
         dirY += (dyDoor / distDoor) * 2.4;
       }
@@ -3727,22 +3316,13 @@ function update(dt) {
   let touchedWiseTreeThisFrame = false;
   let touchedAnomalyThisFrame = false;
   let moveDistance = player.speed * dt;
-  playerMoving = false;
 
   if (!doorCinematicActive) {
     let nextX = player.x;
-    if (keys["a"] || keys["arrowleft"]) {
-      nextX -= moveDistance;
-      playerFacing = "left";
-      playerMoving = true;
-    }
-    if (keys["d"] || keys["arrowright"]) {
-      nextX += moveDistance;
-      playerFacing = "right";
-      playerMoving = true;
-    }
+    if (keys["a"] || keys["arrowleft"]) nextX -= moveDistance;
+    if (keys["d"] || keys["arrowright"]) nextX += moveDistance;
     nextX = Math.max(0, Math.min(canvas.width - player.size, nextX));
-
+    
     let collidedX = false;
     if (!isUpsideDown) {
       for (const tree of forestTrees) {
@@ -3765,18 +3345,10 @@ function update(dt) {
     }
 
     let nextY = player.y;
-    if (keys["w"] || keys["arrowup"]) {
-      nextY -= moveDistance;
-      playerFacing = "up";
-      playerMoving = true;
-    }
-    if (keys["s"] || keys["arrowdown"]) {
-      nextY += moveDistance;
-      playerFacing = "down";
-      playerMoving = true;
-    }
+    if (keys["w"] || keys["arrowup"]) nextY -= moveDistance;
+    if (keys["s"] || keys["arrowdown"]) nextY += moveDistance;
     nextY = Math.max(0, Math.min(canvas.height - player.size, nextY));
-
+    
     let collidedY = false;
     if (!isUpsideDown) {
       for (const tree of forestTrees) {
@@ -3868,7 +3440,7 @@ function update(dt) {
             ? "Even the eastern tree trembles when the Watcher's rings pass by."
             : "You remain faithful to the harvest, ignoring the strange pull from the east."));
       }
-
+      
       if (score >= 20) {
         gameOver = true;
         stopAllAudio();
@@ -3898,20 +3470,20 @@ function update(dt) {
       scoreTextTop.innerText = `SEALS BROKEN: ${eyesCollected}`;
       setWhisperShake(false);
       setLore(getSigilLore(eyesCollected, isTrueAbyss));
-
+      
       watcher.baseSpeed += isTrueAbyss ? 16 : 20;
-      watcherStunTimer = 36;
+      watcherStunTimer = 36; 
       shakeTime = 20;
       glitchTearTimer = 2;
       phantomItem.active = false;
-
+      
       if (eyesCollected >= targetSeals) {
         if (isTrueAbyss) {
           if (!isWatcherFleeing) {
             isWatcherFleeing = true;
-            fleeGraceTimer = 0.6;
-            watcherStunTimer = 0;
-            watcher.baseSpeed = 240;
+            fleeGraceTimer = 0.6; 
+            watcherStunTimer = 0; 
+            watcher.baseSpeed = 240; 
             watcherJukeTimer = 0;
             scoreTextTop.innerText = "CONSUME THE WATCHER";
             scoreTextBottom.innerText = "";
@@ -3974,7 +3546,7 @@ function update(dt) {
         fleeY += perpY * 0.85;
 
         if (dist < 160) {
-          dynamicSpeed = 480;
+          dynamicSpeed = 480; 
         } else {
           dynamicSpeed = 270;
         }
@@ -4085,7 +3657,7 @@ function drawWatcher(wx, wy, wsize, fleeing = false) {
   ctx.translate(wx + wsize / 2, wy + wsize / 2);
   const rotSpeed = watcherStunTimer > 0 ? 0.03 : (fleeing ? 0.45 : (watcherLungeSurge > 1.1 ? 0.24 : 0.12));
   ctx.rotate(glitchTimer * rotSpeed);
-
+  
   ctx.strokeStyle = fleeing ? "#ffffff" : (watcherStunTimer > 0 ? "#ff8a80" : "#ff1744");
   ctx.lineWidth = 2;
   ctx.strokeRect(-18, -18, 36, 36);
@@ -4105,7 +3677,6 @@ function drawWatcher(wx, wy, wsize, fleeing = false) {
 
 function draw() {
   ctx.save();
-  ctx.imageSmoothingEnabled = false;
 
   if (shakeTime > 0) {
     const dx = (Math.random() - 0.5) * 14;
@@ -4118,12 +3689,8 @@ function draw() {
     const rot = getEdenRotLevel();
     const hauntBlend = !isFlickering && hauntedBySheolThisRun && rot < 0.2 ? 0.26 : 0;
 
-    if (isFlickering) {
-      ctx.fillStyle = "#1c0303";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    } else {
-      drawWoodedEdenGround(rot, hauntBlend);
-    }
+    ctx.fillStyle = isFlickering ? "#1c0303" : lerpColor("#558b2f", "#2f3e38", Math.max(rot, hauntBlend));
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     if (!isFlickering && rot > 0.05) {
       const visiblePatches = Math.ceil(edenRotPatches.length * (rot / 0.75));
@@ -4136,7 +3703,10 @@ function draw() {
       }
     }
 
-    drawEdenChest();
+    ctx.fillStyle = isFlickering ? "#ff0000" : lerpColor("#fff59d", "#594a3c", rot);
+    for (let i = 0; i < 10; i++) {
+      ctx.fillRect((i * 59) % 580, (i * 83) % 380, 4, 4);
+    }
 
     if (isFlickering) {
       ctx.fillStyle = "#ffffff";
@@ -4147,7 +3717,7 @@ function draw() {
       ctx.beginPath();
       ctx.arc(item.x + 7, item.y + 7, 4, 0, Math.PI * 2);
       ctx.fill();
-
+      
       ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
     } else {
       ctx.fillStyle = lerpColor("#ffd700", "#c99a2e", rot);
@@ -4175,13 +3745,10 @@ function draw() {
 
     drawPlayerWatcherRings(player.x, player.y, player.size);
 
-    drawSheepSprite(player.x, player.y, player.size, {
-      dir: playerFacing,
-      moving: playerMoving,
-      tintedRed: hasCrownEquipped(),
-      fallbackColor: godMode ? "#ffd700" : (isFlickering ? "#b0bec5" : "#ffffff"),
-      eyeColor: hasCrownEquipped() ? "#ff1744" : "#000000"
-    });
+    ctx.fillStyle = godMode ? "#ffd700" : (isFlickering ? "#b0bec5" : "#ffffff");
+    ctx.fillRect(player.x, player.y, player.size, player.size);
+    ctx.fillStyle = hasCrownEquipped() ? "#ff1744" : "#000000";
+    ctx.fillRect(player.x + 12, player.y + 5, 3, 3);
 
     drawDemonKingSideCallout();
 
@@ -4265,13 +3832,8 @@ function draw() {
 
     drawPlayerWatcherRings(player.x, player.y, player.size);
 
-    drawSheepSprite(player.x, player.y, player.size, {
-      dir: playerFacing,
-      moving: playerMoving,
-      tintedRed: isWatcherFleeing || doorCinematicActive,
-      fallbackColor: isWatcherFleeing ? "#ff1744" : (godMode ? "#ffd700" : (doorCinematicActive ? "#ff8a80" : "#b0bec5")),
-      eyeColor: "#000000"
-    });
+    ctx.fillStyle = isWatcherFleeing ? "#ff1744" : (godMode ? "#ffd700" : (doorCinematicActive ? "#ff8a80" : "#b0bec5"));
+    ctx.fillRect(player.x, player.y, player.size, player.size);
 
     if (!emptySheol) {
       drawWatcher(watcher.x, watcher.y, watcher.size, isWatcherFleeing);
@@ -4348,12 +3910,12 @@ function draw() {
       ctx.fillStyle = "#ff1744";
       ctx.font = "bold 18px Courier New";
       ctx.fillText("[THE EIGHTH DAY // ROOT ACCESS GRANTED]", canvas.width / 2, 130);
-
+      
       ctx.fillStyle = "#a8e6cf";
       ctx.font = "11px Courier New";
       ctx.fillText("memory_addr: 0x7fff5fbff800 -- status: WATCHER CONSUMED", canvas.width / 2, 165);
       ctx.fillText("You wear its crown now. The weight settles over everything.", canvas.width / 2, 195);
-
+      
       ctx.fillStyle = "#888888";
       ctx.font = "12px Courier New";
       ctx.fillText("Press [R] to begin a new run.", canvas.width / 2, 245);
