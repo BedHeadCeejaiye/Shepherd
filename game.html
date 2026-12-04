@@ -458,6 +458,8 @@ const consoleOverlay = document.getElementById("console-overlay");
 const consoleLog = document.getElementById("console-log");
 const consoleInput = document.getElementById("console-input");
 
+const SOUND_FILES = {};
+
 let consoleOpen = false;
 let codexOpen = false;
 let riddleModalOpen = false;
@@ -942,7 +944,6 @@ function getEdenRotLevel() {
 // ==================== ORIGINAL WEB AUDIO SYNTH SOUND ENGINE ====================
 let audioCtx = null;
 let masterGain = null;
-let lastHeartbeatTime = 0;
 
 function initAudioEngine() {
   if (!audioCtx) {
