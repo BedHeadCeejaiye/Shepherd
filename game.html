@@ -948,14 +948,12 @@ const AudioEngine = (() => {
   let distortionCurve = null;
   let noiseBuffer = null;
 
-  // Eden breeze & subterranean rot undercurrent
   let edenBreezeSrc = null;
   let edenBreezeFilter = null;
   let edenBreezeGain = null;
   let edenRotOsc = null;
   let edenRotGain = null;
 
-  // Abyssal layers (Sheol / Abaddon / Flee)
   let droneOscA = null;
   let droneOscB = null;
   let droneSubOsc = null;
@@ -1996,14 +1994,13 @@ function buildCodexManuscript() {
 
   if (recordedWhispers.length > 0) {
     manuscript += "[ RECORDED WHISPERS ]\n";
-    recordedWhispers.forEach((line, idx) => {
-      const num = String(idx + 1).padStart(2, "0");
+    recordedWhispers.forEach((line) => {
       if (cipherUnwound || badges.cipherDecoded) {
         const decoded = decodeMixedWatcherWhisper(line);
         const initial = decoded.charAt(0) || "?";
-        manuscript += `  ${num}. [${initial}] ${decoded}  (${line})\n`;
+        manuscript += `  [${initial}] ${decoded}  (${line})\n`;
       } else {
-        manuscript += `  ${num}. ${line}\n`;
+        manuscript += `  ${line}\n`;
       }
     });
     if (cipherUnwound || badges.cipherDecoded) {
