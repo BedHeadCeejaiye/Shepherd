@@ -372,30 +372,6 @@
   #codex-overlay.amber-tinted #codex-page-2-main {
     color: #d99b38;
   }
-  .page2-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    height: 24px;
-    flex-shrink: 0;
-    border-bottom: 1px dashed #4a3327;
-    padding-bottom: 5px;
-    box-sizing: border-box;
-  }
-  #page2-whisper-select {
-    flex: 1 1 auto;
-    min-width: 0;
-    height: 22px;
-    background: #14100d;
-    color: #d4a373;
-    border: 1px solid #5c4033;
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 11px;
-    padding: 2px 6px;
-    outline: none;
-    box-sizing: border-box;
-  }
   .page2-step-btn {
     height: 22px;
     flex-shrink: 0;
@@ -413,19 +389,6 @@
     background: #38281e;
     color: #ffd700;
     border-color: #b8862d;
-  }
-  #page2-raw-whisper {
-    height: 44px;
-    flex-shrink: 0;
-    background: rgba(12, 9, 7, 0.75);
-    border: 1px dashed #4a3327;
-    padding: 5px 8px;
-    color: #d4a373;
-    font-size: 11px;
-    line-height: 1.35;
-    word-break: break-all;
-    overflow-y: auto;
-    box-sizing: border-box;
   }
   .page2-toolbar {
     display: flex;
@@ -630,13 +593,6 @@
 
         <div id="codex-page-2" class="codex-page" style="display: none;">
           <div id="codex-page-2-main" class="codex-main-col">
-            <div class="page2-bar">
-              <select id="page2-whisper-select" onchange="onPage2WhisperChange()"></select>
-              <button class="page2-step-btn" type="button" onclick="stepPage2Whisper(-1)">PREV</button>
-              <button class="page2-step-btn" type="button" onclick="stepPage2Whisper(1)">NEXT</button>
-              <button class="page2-step-btn" type="button" onclick="insertSelectedWhisperIntoNotes()">INSERT</button>
-            </div>
-            <div id="page2-raw-whisper">[ No whisper recorded yet. ]</div>
             <div class="page2-toolbar">
               <div class="page2-tool-group">
                 <button id="page2-mode-ink-btn" class="page2-step-btn active" type="button" onclick="setPage2Mode('ink')">INK PAD</button>
@@ -649,7 +605,7 @@
               </div>
             </div>
             <div id="page2-workspace">
-              <canvas id="page2-ink-canvas" width="460" height="178"></canvas>
+              <canvas id="page2-ink-canvas" width="460" height="254"></canvas>
               <textarea id="page2-scratchpad" placeholder="Write cipher notes..."></textarea>
             </div>
           </div>
@@ -702,8 +658,6 @@ const codexPage2 = document.getElementById("codex-page-2");
 const codexContent = document.getElementById("codex-content");
 const codexMargin = document.getElementById("codex-margin");
 
-const page2WhisperSelect = document.getElementById("page2-whisper-select");
-const page2RawWhisper = document.getElementById("page2-raw-whisper");
 const page2Scratchpad = document.getElementById("page2-scratchpad");
 
 const consoleOverlay = document.getElementById("console-overlay");
@@ -1000,17 +954,6 @@ function finishPage2InkStroke(e) {
 page2InkCanvas.addEventListener("pointerup", finishPage2InkStroke);
 page2InkCanvas.addEventListener("pointercancel", finishPage2InkStroke);
 
-function insertSelectedWhisperIntoNotes() {
-  if (recordedWhispers.length === 0) return;
-  const idx = Math.max(0, Math.min(recordedWhispers.length - 1, parseInt(page2WhisperSelect.value, 10) || 0));
-  const snippet = recordedWhispers[idx];
-  setPage2Mode("notes");
-  const current = page2Scratchpad.value;
-  page2Scratchpad.value = current ? `${current}\n${snippet}` : snippet;
-  savePage2Notes();
-  page2Scratchpad.focus();
-}
-
 page2Scratchpad.addEventListener("input", savePage2Notes);
 page2Scratchpad.addEventListener("keydown", (e) => {
   e.stopPropagation();
@@ -1036,42 +979,11 @@ function toggleCodexPage() {
   setCodexPage(codexActivePage === 1 ? 2 : 1);
 }
 
-function onPage2WhisperChange() {
-  if (recordedWhispers.length === 0) {
-    page2RawWhisper.innerText = "[ No whisper recorded yet. ]";
-    return;
-  }
-  const idx = Math.max(0, Math.min(recordedWhispers.length - 1, parseInt(page2WhisperSelect.value, 10) || 0));
-  page2WhisperSelect.value = String(idx);
-  page2RawWhisper.innerText = recordedWhispers[idx];
-}
-
-function stepPage2Whisper(delta) {
-  if (recordedWhispers.length === 0) return;
-  const current = parseInt(page2WhisperSelect.value, 10) || 0;
-  const next = (current + delta + recordedWhispers.length) % recordedWhispers.length;
-  page2WhisperSelect.value = String(next);
-  onPage2WhisperChange();
-}
-
 function refreshPage2() {
-  const prevIdx = parseInt(page2WhisperSelect.value, 10) || 0;
-  page2WhisperSelect.innerHTML = "";
-  recordedWhispers.forEach((line, i) => {
-    const opt = document.createElement("option");
-    opt.value = String(i);
-    opt.textContent = `Line ${i + 1}`;
-    page2WhisperSelect.appendChild(opt);
-  });
-
-  if (recordedWhispers.length > 0) {
-    page2WhisperSelect.value = String(Math.max(0, Math.min(recordedWhispers.length - 1, prevIdx)));
-  }
   page2Scratchpad.value = getSavedPage2Notes();
   loadPage2Ink();
   setPage2Mode(page2Mode);
   setPage2InkTool(page2InkTool);
-  onPage2WhisperChange();
 }
 
 const DEMON_KING_LORE = "Oh, Faker maybe in trouble here! Death Mark... tries to clean it up for Ryu. Oh, look at the cleanse! Look at the moves! FAKER, WHAT WAS THAT?!";
@@ -2275,7 +2187,6 @@ function recordWatcherWhisper(line) {
   }
   if (codexOpen) {
     buildCodexManuscript();
-    if (codexActivePage === 2) refreshPage2();
   }
 }
 
@@ -2285,7 +2196,6 @@ function clearRecordedWhispers() {
   lastProximityWhisperTime = 0;
   if (codexOpen) {
     buildCodexManuscript();
-    if (codexActivePage === 2) refreshPage2();
   }
 }
 
@@ -2601,7 +2511,6 @@ function processCommand(cmd) {
     }
     if (codexOpen) {
       buildCodexManuscript();
-      if (codexActivePage === 2) refreshPage2();
     }
     logToConsole(`[SYS]: Added all ${recordedWhispers.length} ciphered acrostic whispers to the Codex [C].`);
   } else if (baseCmd === "unlockseals" || baseCmd === "allseals") {
