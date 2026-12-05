@@ -2468,12 +2468,12 @@ function buildCodexManuscript() {
   }
   codexContentAbaddon.innerText = abaddonText;
 
-  let whispersText = "========================================\n";
+let whispersText = "========================================\n";
   whispersText += "      FOLIO IV // RECORDED WHISPERS     \n";
   whispersText += "========================================\n\n";
   if (recordedWhispers.length > 0) {
-    recordedWhispers.forEach((line, idx) => {
-      whispersText += `  [${String(idx + 1).padStart(2, "0")}] ${line}\n\n`;
+    recordedWhispers.forEach((line) => {
+      whispersText += `  ${line}\n\n`;
     });
   } else {
     whispersText += "  [ NO WHISPERS CAPTURED YET ]\n\n";
@@ -2481,7 +2481,7 @@ function buildCodexManuscript() {
   }
   codexContentWhispers.innerText = whispersText;
 }
-
+  
 function toggleCodex() {
   codexOpen = !codexOpen;
   if (codexOpen) {
