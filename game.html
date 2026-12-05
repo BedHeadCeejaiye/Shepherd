@@ -731,7 +731,7 @@ const consoleInput = document.getElementById("console-input");
 
 let consoleOpen = false;
 let codexOpen = false;
-// Pages: 1 = Eden's Grove, 2 = Sheol (The Abyss), 3 = Abaddon (The Bottomless Pit), 4 = Ink Pad & Notes
+// Pages: 1 = Eden's Grove, 2 = Sheol (The Abyss), 3 = Abaddon (The Bottomless Pit), 4 = Recorded Whispers, 5 = Ink Pad & Notes
 let codexActivePage = 1;
 let riddleModalOpen = false;
 let godMode = false;
@@ -740,7 +740,8 @@ const CODEX_PAGES = [
   { page: 1, roman: "I", shortTitle: "EDEN'S GROVE" },
   { page: 2, roman: "II", shortTitle: "SHEOL" },
   { page: 3, roman: "III", shortTitle: "ABADDON" },
-  { page: 4, roman: "IV", shortTitle: "INK & NOTES" }
+  { page: 4, roman: "IV", shortTitle: "RECORDED WHISPERS" },
+  { page: 5, roman: "V", shortTitle: "INK & NOTES" }
 ];
 
 function hideCodexPickupPopup() {
@@ -2403,8 +2404,8 @@ function recordWatcherWhisper(line) {
   if (!recordedWhispers.includes(line)) {
     recordedWhispers.push(line);
   }
-  if (codexOpen && codexActivePage === 1) {
-    renderCodexRealmPage(1);
+  if (codexOpen && codexActivePage === 4) {
+    renderCodexRealmPage(4);
   }
 }
 
@@ -2412,8 +2413,8 @@ function clearRecordedWhispers() {
   recordedWhispers.length = 0;
   acrosticWhisperCursor = 0;
   lastProximityWhisperTime = 0;
-  if (codexOpen && codexActivePage === 1) {
-    renderCodexRealmPage(1);
+  if (codexOpen && codexActivePage === 4) {
+    renderCodexRealmPage(4);
   }
 }
 
@@ -2482,22 +2483,12 @@ function logToConsole(text) {
   consoleLog.scrollTop = consoleLog.scrollHeight;
 }
 
-function isCodexPageUnlocked(pageNum) {
-  if (pageNum === 1) return Boolean(discoveredRealms.eden);
-  if (pageNum === 2) return Boolean(discoveredRealms.sheol);
-  if (pageNum === 3) return Boolean(discoveredRealms.abaddon);
-  if (pageNum === 4) return true;
-  return false;
-}
-
 function buildRealmPageText(pageNum) {
   if (pageNum === 1) {
     if (!discoveredRealms.eden) {
       return "[ LOCKED REALM ]\n\nYou have not entered Eden's Grove yet.";
     }
-    let text = "========================================\n";
-    text += "      PAGE I // EDEN'S GROVE              \n";
-    text += "========================================\n\n";
+    let text = "";
     if (unlocked.eden || badges.crownedHarvest) {
       text += "  'We walked upon carpets of seamless green, gathering sweet fruit under an unchanging sky. We thought this was creation itself—an endless loop of quiet grace. But the grass felt too soft, the horizon too abrupt. It was a cage woven from psalm and silence, keeping us blind to the machinery beneath.'\n\n";
     } else {
@@ -2506,28 +2497,16 @@ function buildRealmPageText(pageNum) {
     }
 
     if (cipherUnwound || badges.cipherDecoded) {
-      text += "  [ WISE TREE CIPHER UNWOUND ]: 'THE SHEEP CAME ALIVE'\n\n";
-    }
-
-    if (recordedWhispers.length > 0) {
-      text += "[ RECORDED WHISPERS ]\n";
-      recordedWhispers.forEach((line) => {
-        text += `  ${line}\n`;
-      });
+      text += "  [ WISE TREE CIPHER UNWOUND ]: 'THE SHEEP CAME ALIVE'\n";
     }
     return text;
   }
 
   if (pageNum === 2) {
     if (!discoveredRealms.sheol) {
-      return "========================================\n" +
-             "      PAGE II // SHEOL [LOCKED]         \n" +
-             "========================================\n\n" +
-             "  * [ This page remains sealed until you enter Sheol through the bleeding anomaly. ] *\n";
+      return "  * [ This page remains sealed until you enter Sheol through the bleeding anomaly. ] *\n";
     }
-    let text = "========================================\n";
-    text += "      PAGE II // SHEOL: THE ABYSS         \n";
-    text += "========================================\n\n";
+    let text = "";
     text += "  'To fall through the bleeding anomaly is to enter the basement of the simulation. Here, the green illusion drops away, revealing raw hex code and weeping darkness. The Watcher hunts all who trespass here.'\n\n";
     text += "  --- EXCAVATED SEALS (" + Math.min(savedSealsCount, 6) + "/6) ---\n";
     const unlockedSealsInAbyss = Math.min(savedSealsCount, 6);
@@ -2543,14 +2522,9 @@ function buildRealmPageText(pageNum) {
 
   if (pageNum === 3) {
     if (!discoveredRealms.abaddon) {
-      return "========================================\n" +
-             "      PAGE III // ABADDON [LOCKED]      \n" +
-             "========================================\n\n" +
-             "  * [ This page remains sealed until you descend into Abaddon (The Bottomless Pit). ] *\n";
+      return "  * [ This page remains sealed until you descend into Abaddon (The Bottomless Pit). ] *\n";
     }
-    let text = "========================================\n";
-    text += "      PAGE III // ABADDON: THE PIT        \n";
-    text += "========================================\n\n";
+    let text = "";
     text += "  'The deepest layer of all. Where rules break down entirely and the final crimson fruit ripens for those who conquered the lower dark.'\n\n";
     text += "  --- EXCAVATED SEALS (" + Math.min(savedPitSealsCount, 9) + "/9) ---\n";
     const unlockedPitSeals = Math.min(savedPitSealsCount, 9);
@@ -2575,6 +2549,18 @@ function buildRealmPageText(pageNum) {
     return text;
   }
 
+  if (pageNum === 4) {
+    let text = "  --- RECORDED WHISPERS ---\n";
+    if (recordedWhispers.length > 0) {
+      recordedWhispers.forEach((line) => {
+        text += `  ${line}\n`;
+      });
+    } else {
+      text += "  * [ No whispers recorded yet. Linger near the Watcher in Sheol or Abaddon to record them. ] *\n";
+    }
+    return text;
+  }
+
   return "";
 }
 
@@ -2583,15 +2569,15 @@ function renderCodexRealmPage(pageNum) {
 }
 
 function setCodexPage(pageNum) {
-  const clamped = Math.max(1, Math.min(4, pageNum));
+  const clamped = Math.max(1, Math.min(5, pageNum));
   codexActivePage = clamped;
   const meta = CODEX_PAGES[clamped - 1];
 
   codexPageTitle.innerText = `~ PAGE ${meta.roman}: ${meta.shortTitle} ~`;
   codexPrevBtn.disabled = clamped <= 1;
-  codexNextBtn.disabled = clamped >= 4;
+  codexNextBtn.disabled = clamped >= 5;
 
-  if (clamped === 4) {
+  if (clamped === 5) {
     codexPageRealm.style.display = "none";
     codexPageNotes.style.display = "flex";
     refreshPage2();
@@ -2639,7 +2625,7 @@ function toggleCodex() {
     renderCodexMargin();
     if (isUpsideDown) {
       codexActivePage = isTrueAbyss ? 3 : 2;
-    } else if (codexActivePage !== 4) {
+    } else if (codexActivePage !== 4 && codexActivePage !== 5) {
       codexActivePage = 1;
     }
     setCodexPage(codexActivePage);
@@ -2820,10 +2806,10 @@ function processCommand(cmd) {
     for (const line of watcherAcrosticWhispers) {
       recordWatcherWhisper(line);
     }
-    if (codexOpen && codexActivePage === 1) {
-      renderCodexRealmPage(1);
+    if (codexOpen && codexActivePage === 4) {
+      renderCodexRealmPage(4);
     }
-    logToConsole(`[SYS]: Added all ${recordedWhispers.length} ciphered acrostic whispers to Page I of the Codex [C].`);
+    logToConsole(`[SYS]: Added all ${recordedWhispers.length} ciphered acrostic whispers to Page IV of the Codex [C].`);
   } else if (baseCmd === "unlockseals" || baseCmd === "allseals") {
     markCheatUsed();
     const target = parts[1];
