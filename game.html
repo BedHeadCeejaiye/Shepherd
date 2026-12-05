@@ -202,6 +202,52 @@
     background: #3d2e24;
     color: #ffd700;
   }
+  #codex-pickup-popup {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    width: 390px;
+    background: radial-gradient(circle, #241d17 0%, #0e0b09 100%);
+    border: 2px solid #b8862d;
+    box-shadow: 0 0 24px rgba(240, 196, 90, 0.25), 0 8px 20px rgba(0, 0, 0, 0.85);
+    padding: 12px 14px;
+    box-sizing: border-box;
+    z-index: 98;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    font-family: 'Courier New', Courier, monospace;
+  }
+  #codex-pickup-popup.visible {
+    display: flex;
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .codex-popup-badge {
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 1.2px;
+    color: #ffd700;
+  }
+  .codex-popup-title {
+    font-size: 13px;
+    font-weight: bold;
+    color: #f0c45a;
+  }
+  .codex-popup-sub {
+    font-size: 11px;
+    color: #d4a373;
+    line-height: 1.35;
+  }
+  .codex-popup-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+  }
   #codex-overlay {
     position: absolute;
     top: 20px;
@@ -264,30 +310,12 @@
     color: #ffd700;
     border-color: #b8862d;
   }
-  .codex-folio-counter {
-    font-size: 10px;
-    color: #d4a373;
-    letter-spacing: 0.8px;
-    padding: 0 2px;
-  }
   #codex-body {
-    position: relative;
     flex: 1 1 auto;
     display: flex;
     overflow: hidden;
     min-height: 0;
     width: 100%;
-  }
-  #codex-body::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    right: 64px;
-    width: 6px;
-    background: linear-gradient(to right, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.45), rgba(212, 163, 115, 0.08));
-    pointer-events: none;
-    z-index: 2;
   }
   .codex-page {
     flex: 1 1 auto;
@@ -304,31 +332,31 @@
     height: 100%;
     box-sizing: border-box;
   }
-  .codex-folio-text {
+  #codex-content {
     font-size: 12px;
     color: #bc6c25;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: #5c4033 transparent;
-    line-height: 1.65;
+    line-height: 1.6;
     white-space: pre-wrap;
-    padding-right: 10px;
+    padding-right: 5px;
   }
-  #codex-overlay.amber-tinted .codex-folio-text {
+  #codex-overlay.amber-tinted #codex-content {
     color: #d99b38;
     scrollbar-color: #8c6623 transparent;
   }
-  .codex-folio-text::-webkit-scrollbar {
+  #codex-content::-webkit-scrollbar {
     width: 6px;
   }
-  .codex-folio-text::-webkit-scrollbar-track {
+  #codex-content::-webkit-scrollbar-track {
     background: transparent;
   }
-  .codex-folio-text::-webkit-scrollbar-thumb {
+  #codex-content::-webkit-scrollbar-thumb {
     background: #5c4033;
     border-radius: 3px;
   }
-  #codex-overlay.amber-tinted .codex-folio-text::-webkit-scrollbar-thumb {
+  #codex-overlay.amber-tinted #codex-content::-webkit-scrollbar-thumb {
     background: #8c6623;
   }
   .codex-side-col {
@@ -377,7 +405,7 @@
     transition: none;
   }
 
-  /* Folio V: Freehand Ink Pad + Typed Notes */
+  /* Page II: Freehand Ink Pad + Typed Notes */
   #codex-page-2-main {
     display: flex;
     flex-direction: column;
@@ -567,7 +595,7 @@
       <span id="score-text-bottom" style="color: #888;">/ 20</span>
     </div>
     <div id="sigils-container">
-      <span id="sigils">[---] [---] [---]</span>
+      <span id="sigils">[----] [----] [---]</span>
       <span id="crown-sigil"></span>
     </div>
   </div>
@@ -584,6 +612,16 @@
   <div id="game-wrapper">
     <canvas id="gameCanvas" width="600" height="400" tabindex="0"></canvas>
 
+    <div id="codex-pickup-popup">
+      <div class="codex-popup-badge">CODEX ACQUIRED</div>
+      <div class="codex-popup-title">Torn Manuscript of the Archives</div>
+      <div class="codex-popup-sub">Press [C] anytime to read or write in your notes.</div>
+      <div class="codex-popup-actions">
+        <button class="riddle-btn" type="button" onclick="openCodexFromPopup()">OPEN [C]</button>
+        <button class="riddle-btn" type="button" onclick="hideCodexPickupPopup()">DISMISS</button>
+      </div>
+    </div>
+
     <div id="riddle-modal">
       <div id="riddle-modal-title">~ THE GROVE'S RIDDLE ~</div>
       <div id="riddle-modal-question"></div>
@@ -597,45 +635,19 @@
     
     <div id="codex-overlay">
       <div id="codex-header">
-        <span id="codex-page-title">~ FOLIO I: EDEN'S GROVE ~</span>
+        <span id="codex-page-title">~ PAGE I: TORN MANUSCRIPT OF THE ARCHIVES ~</span>
         <div class="codex-header-actions">
-          <button id="codex-prev-btn" class="codex-page-btn" type="button" onclick="stepCodexPage(-1)">[&lt;- PREV]</button>
-          <span id="codex-page-indicator" class="codex-folio-counter">I / V</span>
-          <button id="codex-next-btn" class="codex-page-btn" type="button" onclick="stepCodexPage(1)">[NEXT -&gt;]</button>
+          <button id="codex-page-toggle-btn" class="codex-page-btn" type="button" onclick="toggleCodexPage()">[TURN PAGE -&gt; PAGE II]</button>
           <span style="cursor: pointer; color: #dda15e;" onclick="toggleCodex()">[CLOSE]</span>
         </div>
       </div>
       <div id="codex-body">
         <div id="codex-page-1" class="codex-page">
-          <div id="codex-content-eden" class="codex-main-col codex-folio-text">Unraveling Eden's parchment...</div>
+          <div id="codex-content" class="codex-main-col">Unraveling the parchment...</div>
           <div id="codex-margin" class="codex-side-col"></div>
         </div>
 
         <div id="codex-page-2" class="codex-page" style="display: none;">
-          <div id="codex-content-sheol" class="codex-main-col codex-folio-text"></div>
-          <div class="codex-side-col">
-            <div class="page2-side-stamp">FOLIO II</div>
-            <div class="page2-side-rule"></div>
-          </div>
-        </div>
-
-        <div id="codex-page-3" class="codex-page" style="display: none;">
-          <div id="codex-content-abaddon" class="codex-main-col codex-folio-text"></div>
-          <div class="codex-side-col">
-            <div class="page2-side-stamp">FOLIO III</div>
-            <div class="page2-side-rule"></div>
-          </div>
-        </div>
-
-        <div id="codex-page-4" class="codex-page" style="display: none;">
-          <div id="codex-content-whispers" class="codex-main-col codex-folio-text"></div>
-          <div class="codex-side-col">
-            <div class="page2-side-stamp">FOLIO IV</div>
-            <div class="page2-side-rule"></div>
-          </div>
-        </div>
-
-        <div id="codex-page-5" class="codex-page" style="display: none;">
           <div id="codex-page-2-main" class="codex-main-col">
             <div class="page2-toolbar">
               <div class="page2-tool-group">
@@ -654,12 +666,12 @@
             </div>
           </div>
           <div id="codex-page-2-side" class="codex-side-col">
-            <div class="page2-side-stamp">FOLIO V</div>
+            <div class="page2-side-stamp">FOLIO II</div>
             <div class="page2-side-rule"></div>
           </div>
         </div>
       </div>
-      <div id="codex-footer">Press [C] or click [CLOSE] to return to the path · [&lt;-] / [-&gt;] to turn pages.</div>
+      <div id="codex-footer">Press [C] or click [CLOSE] to return to the path.</div>
     </div>
 
     <div id="console-overlay">
@@ -689,6 +701,9 @@ const sigilsText = document.getElementById("sigils");
 const crownSigil = document.getElementById("crown-sigil");
 const volumeSlider = document.getElementById("volume-slider");
 
+const codexPickupPopup = document.getElementById("codex-pickup-popup");
+let codexPickupTimer = null;
+
 const riddleModal = document.getElementById("riddle-modal");
 const riddleModalQuestion = document.getElementById("riddle-modal-question");
 const riddleModalFeedback = document.getElementById("riddle-modal-feedback");
@@ -696,20 +711,10 @@ const riddleAnswerInput = document.getElementById("riddle-answer-input");
 
 const codexOverlay = document.getElementById("codex-overlay");
 const codexPageTitle = document.getElementById("codex-page-title");
-const codexPageIndicator = document.getElementById("codex-page-indicator");
-const codexPrevBtn = document.getElementById("codex-prev-btn");
-const codexNextBtn = document.getElementById("codex-next-btn");
-const codexPageEls = {
-  1: document.getElementById("codex-page-1"),
-  2: document.getElementById("codex-page-2"),
-  3: document.getElementById("codex-page-3"),
-  4: document.getElementById("codex-page-4"),
-  5: document.getElementById("codex-page-5")
-};
-const codexContentEden = document.getElementById("codex-content-eden");
-const codexContentSheol = document.getElementById("codex-content-sheol");
-const codexContentAbaddon = document.getElementById("codex-content-abaddon");
-const codexContentWhispers = document.getElementById("codex-content-whispers");
+const codexPageToggleBtn = document.getElementById("codex-page-toggle-btn");
+const codexPage1 = document.getElementById("codex-page-1");
+const codexPage2 = document.getElementById("codex-page-2");
+const codexContent = document.getElementById("codex-content");
 const codexMargin = document.getElementById("codex-margin");
 
 const page2Scratchpad = document.getElementById("page2-scratchpad");
@@ -721,11 +726,44 @@ const consoleInput = document.getElementById("console-input");
 let consoleOpen = false;
 let codexOpen = false;
 let codexActivePage = 1;
-const TOTAL_CODEX_FOLIOS = 5;
-const ROMAN_FOLIOS = ["I", "II", "III", "IV", "V"];
-const CODEX_VISITED_KEY = "eden_abyss_visited_realms";
 let riddleModalOpen = false;
 let godMode = false;
+
+function hideCodexPickupPopup() {
+  if (codexPickupTimer) {
+    clearTimeout(codexPickupTimer);
+    codexPickupTimer = null;
+  }
+  codexPickupPopup.classList.remove("visible");
+  setTimeout(() => {
+    if (!codexPickupPopup.classList.contains("visible")) {
+      codexPickupPopup.style.display = "none";
+    }
+  }, 220);
+}
+
+function showCodexPickupPopup(autoHideMs = 6500) {
+  if (codexPickupTimer) {
+    clearTimeout(codexPickupTimer);
+    codexPickupTimer = null;
+  }
+  codexPickupPopup.style.display = "flex";
+  requestAnimationFrame(() => {
+    codexPickupPopup.classList.add("visible");
+  });
+  if (autoHideMs > 0) {
+    codexPickupTimer = setTimeout(() => {
+      hideCodexPickupPopup();
+    }, autoHideMs);
+  }
+}
+
+function openCodexFromPopup() {
+  hideCodexPickupPopup();
+  if (!codexOpen) {
+    toggleCodex();
+  }
+}
 
 let loopFate = JSON.parse(localStorage.getItem("eden_abyss_loop_fate")) || {
   brokeLoop: false,
@@ -739,49 +777,6 @@ let badges = {
   demonKing: Boolean(savedBadges.demonKing),
   cipherDecoded: Boolean(savedBadges.cipherDecoded)
 };
-
-let visitedRealms = Object.assign(
-  { eden: true, sheol: false, abaddon: false },
-  JSON.parse(localStorage.getItem(CODEX_VISITED_KEY)) || {}
-);
-visitedRealms.eden = true;
-
-function syncVisitedRealmsFromSave() {
-  visitedRealms.eden = true;
-  if (unlocked.death || unlocked.revelation || savedSealsCount > 0) {
-    visitedRealms.sheol = true;
-  }
-  if (unlocked.trueEnd || savedPitSealsCount > 0) {
-    visitedRealms.abaddon = true;
-  }
-  localStorage.setItem(CODEX_VISITED_KEY, JSON.stringify(visitedRealms));
-}
-
-function markRealmVisited(realmKey) {
-  if (!visitedRealms[realmKey]) {
-    visitedRealms[realmKey] = true;
-    localStorage.setItem(CODEX_VISITED_KEY, JSON.stringify(visitedRealms));
-  }
-}
-
-function resetVisitedRealms() {
-  visitedRealms = { eden: true, sheol: false, abaddon: false };
-  localStorage.setItem(CODEX_VISITED_KEY, JSON.stringify(visitedRealms));
-}
-
-function isCodexFolioUnlocked(folioNum) {
-  syncVisitedRealmsFromSave();
-  if (folioNum === 1 || folioNum === 5) return true;
-  if (folioNum === 2) return Boolean(visitedRealms.sheol);
-  if (folioNum === 3) return Boolean(visitedRealms.abaddon);
-  if (folioNum === 4) return recordedWhispers.length > 0;
-  return true;
-}
-
-function playPageTurnSound() {
-  AudioEngine.noise(0.11, 1350, "bandpass", 0.09, 2.2, 0);
-  AudioEngine.noise(0.08, 2100, "highpass", 0.045, 1.4, 0.04);
-}
 
 let cheatedThisRun = false;
 let diedToWatcherThisRun = false;
@@ -1059,48 +1054,24 @@ page2Scratchpad.addEventListener("keydown", (e) => {
   e.stopPropagation();
 });
 
-const CODEX_FOLIO_TITLES = {
-  1: "~ FOLIO I: EDEN'S GROVE ~",
-  2: "~ FOLIO II: SHEOL ~",
-  3: "~ FOLIO III: ABADDON ~",
-  4: "~ FOLIO IV: RECORDED WHISPERS ~",
-  5: "~ FOLIO V: MANUSCRIPT NOTES ~"
-};
-
-function setCodexPage(pageNum, withSound = false) {
-  const clamped = Math.max(1, Math.min(TOTAL_CODEX_FOLIOS, Number(pageNum) || 1));
-  const changed = codexActivePage !== clamped;
-  codexActivePage = clamped;
-
-  for (let i = 1; i <= TOTAL_CODEX_FOLIOS; i++) {
-    if (codexPageEls[i]) {
-      codexPageEls[i].style.display = i === codexActivePage ? "flex" : "none";
-    }
-  }
-
-  const locked = !isCodexFolioUnlocked(codexActivePage);
-  const baseTitle = CODEX_FOLIO_TITLES[codexActivePage] || "~ TORN MANUSCRIPT ~";
-  codexPageTitle.innerText = locked ? `${baseTitle} [SEALED]` : baseTitle;
-  codexPageIndicator.innerText = `${ROMAN_FOLIOS[codexActivePage - 1]} / V`;
-
-  codexPrevBtn.disabled = codexActivePage <= 1;
-  codexNextBtn.disabled = codexActivePage >= TOTAL_CODEX_FOLIOS;
-  codexPrevBtn.style.opacity = codexPrevBtn.disabled ? "0.4" : "1";
-  codexNextBtn.style.opacity = codexNextBtn.disabled ? "0.4" : "1";
-  codexPrevBtn.style.cursor = codexPrevBtn.disabled ? "default" : "pointer";
-  codexNextBtn.style.cursor = codexNextBtn.disabled ? "default" : "pointer";
-
-  if (codexActivePage === 5) {
+function setCodexPage(pageNum) {
+  codexActivePage = pageNum === 2 ? 2 : 1;
+  if (codexActivePage === 2) {
+    codexPage1.style.display = "none";
+    codexPage2.style.display = "flex";
+    codexPageTitle.innerText = "~ PAGE II: MANUSCRIPT NOTES ~";
+    codexPageToggleBtn.innerText = "[<- PAGE I]";
     refreshPage2();
-  }
-
-  if (withSound && changed) {
-    playPageTurnSound();
+  } else {
+    codexPage2.style.display = "none";
+    codexPage1.style.display = "flex";
+    codexPageTitle.innerText = "~ PAGE I: TORN MANUSCRIPT OF THE ARCHIVES ~";
+    codexPageToggleBtn.innerText = "[TURN PAGE -> PAGE II]";
   }
 }
 
-function stepCodexPage(delta) {
-  setCodexPage(codexActivePage + delta, true);
+function toggleCodexPage() {
+  setCodexPage(codexActivePage === 1 ? 2 : 1);
 }
 
 function refreshPage2() {
@@ -1123,6 +1094,7 @@ function clearMovementKeys() {
 }
 
 function openRiddleModal() {
+  hideCodexPickupPopup();
   clearMovementKeys();
   stopAllAudio();
   riddleModalOpen = true;
@@ -1824,6 +1796,70 @@ const AudioEngine = (() => {
     };
   }
 
+  function playReverseWhisper(duration = 0.62, peakGain = 0.16, delay = 0, pan = 0) {
+    unlock();
+    if (!ctx || !masterGain || !noiseBuffer || ctx.state !== "running") return;
+    if ((parseFloat(volumeSlider.value) || 0) <= 0) return;
+
+    const start = ctx.currentTime + Math.max(0, delay);
+    const sampleCount = Math.max(256, Math.floor(ctx.sampleRate * duration));
+    const revBuffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+    const revData = revBuffer.getChannelData(0);
+    const srcData = noiseBuffer.getChannelData(0);
+
+    const maxOffset = Math.max(1, srcData.length - sampleCount - 1);
+    const baseOffset = Math.floor(Math.random() * maxOffset);
+
+    for (let i = 0; i < sampleCount; i++) {
+      const progress = i / sampleCount;
+      const revIdx = Math.min(srcData.length - 1, baseOffset + (sampleCount - 1 - i));
+      const syllableGate = 0.55 + 0.45 * Math.sin(progress * Math.PI * 7);
+      const reverseEnvelope = Math.pow(progress, 1.35) * (1 - Math.pow(Math.max(0, progress - 0.92) / 0.08, 2));
+      revData[i] = srcData[revIdx] * syllableGate * reverseEnvelope;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = revBuffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(420, start);
+    filter.frequency.exponentialRampToValueAtTime(1650, start + duration);
+    filter.Q.setValueAtTime(4.2, start);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(peakGain, start + duration * 0.85);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+    src.connect(filter);
+    let tail = filter;
+    let panner = null;
+    if (pan !== 0 && ctx.createStereoPanner) {
+      panner = ctx.createStereoPanner();
+      panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), start);
+      tail.connect(panner);
+      tail = panner;
+    }
+    tail.connect(gain);
+    gain.connect(masterGain);
+
+    src.start(start);
+    src.stop(start + duration + 0.03);
+
+    activeNodes.push(src);
+    src.onended = () => {
+      const idx = activeNodes.indexOf(src);
+      if (idx !== -1) activeNodes.splice(idx, 1);
+      try {
+        src.disconnect();
+        filter.disconnect();
+        if (panner) panner.disconnect();
+        gain.disconnect();
+      } catch (e) {}
+    };
+  }
+
   return {
     unlock,
     setVolume,
@@ -1831,6 +1867,7 @@ const AudioEngine = (() => {
     updateBeds,
     tone,
     noise,
+    playReverseWhisper,
     computeWatcherPan
   };
 })();
@@ -1875,11 +1912,11 @@ function playWatcherRattleCue(intensity = 0.85) {
 
 function playWhisperCue(intensity = 0.9) {
   const pan = AudioEngine.computeWatcherPan();
-  AudioEngine.noise(0.14, 780, "bandpass", 0.14 * intensity, 4.8, 0, pan);
-  AudioEngine.noise(0.16, 1080, "bandpass", 0.13 * intensity, 5.2, 0.13, pan);
-  AudioEngine.noise(0.14, 860, "bandpass", 0.12 * intensity, 4.6, 0.29, pan);
-  AudioEngine.noise(0.20, 1340, "bandpass", 0.11 * intensity, 5.5, 0.43, pan);
-  AudioEngine.tone(130, 82, 0.55, 0.035 * intensity, "triangle", 0.04, false, pan);
+  AudioEngine.playReverseWhisper(0.64, 0.17 * intensity, 0, pan);
+  AudioEngine.noise(0.14, 780, "bandpass", 0.12 * intensity, 4.8, 0.04, pan);
+  AudioEngine.noise(0.16, 1080, "bandpass", 0.11 * intensity, 5.2, 0.18, pan);
+  AudioEngine.noise(0.14, 860, "bandpass", 0.10 * intensity, 4.6, 0.34, pan);
+  AudioEngine.tone(130, 82, 0.55, 0.03 * intensity, "triangle", 0.06, false, pan);
 }
 
 function playFlickerSound() {
@@ -1963,6 +2000,43 @@ let unlocked = {
   cipherDecoded: Boolean(savedEndings.cipherDecoded)
 };
 
+let codexUnlockedByLeaf = Boolean(unlocked.eden) || localStorage.getItem("eden_abyss_codex_unlocked") === "true";
+let codexObtained = localStorage.getItem("eden_abyss_codex_obtained") === "true";
+
+const codexChest = {
+  x: 255,
+  y: 115,
+  width: 24,
+  height: 18
+};
+
+function syncCodexChestState() {
+  if (unlocked.eden) {
+    codexUnlockedByLeaf = true;
+    localStorage.setItem("eden_abyss_codex_unlocked", "true");
+  }
+}
+
+function claimCodexFromChest() {
+  syncCodexChestState();
+  if (!codexUnlockedByLeaf) {
+    shakeTime = Math.max(shakeTime, 6);
+    AudioEngine.tone(140, 88, 0.16, 0.11, "triangle", 0);
+    AudioEngine.noise(0.08, 1200, "bandpass", 0.08, 3.0, 0);
+    setLore("An iron chest sits sealed by a green leaf-sigil. The garden has not yet yielded its full harvest.");
+    return;
+  }
+
+  if (!codexObtained) {
+    codexObtained = true;
+    localStorage.setItem("eden_abyss_codex_obtained", "true");
+    AudioEngine.tone(392.0, 587.33, 0.35, 0.08, "triangle", 0);
+    AudioEngine.tone(587.33, 783.99, 0.45, 0.06, "sine", 0.08);
+    setLore("The leaf-sigil parts. Inside the chest lies the Torn Manuscript—press [C] whenever you wish to read it.");
+    showCodexPickupPopup(6500);
+  }
+}
+
 let savedSealsCount = parseInt(localStorage.getItem("eden_abyss_seals_count")) || 0;
 let savedPitSealsCount = parseInt(localStorage.getItem("eden_abyss_pit_seals_count")) || 0;
 let watcherDefeated = localStorage.getItem("eden_abyss_watcher_consumed") === "true";
@@ -1970,6 +2044,9 @@ let watcherDefeated = localStorage.getItem("eden_abyss_watcher_consumed") === "t
 function saveEnding(key) {
   unlocked[key] = true;
   localStorage.setItem("eden_abyss_endings", JSON.stringify(unlocked));
+  if (key === "eden") {
+    syncCodexChestState();
+  }
   checkAllBadges();
   updateSigilHUD();
   applyCodexHarvestTint();
@@ -2192,6 +2269,7 @@ const forbiddenFruit = {
 function checkForbiddenFruitSpawn() {
   const freshEndings = JSON.parse(localStorage.getItem("eden_abyss_endings")) || {};
   unlocked = Object.assign(unlocked, freshEndings);
+  syncCodexChestState();
   forbiddenFruit.active = allBaseEndingsUnlocked() && !hasCrownEquipped();
   if (!isUpsideDown && !gameOver) {
     evaluateCorruptedEdenDemonKing();
@@ -2311,7 +2389,6 @@ function recordWatcherWhisper(line) {
   }
   if (codexOpen) {
     buildCodexManuscript();
-    setCodexPage(codexActivePage, false);
   }
 }
 
@@ -2321,7 +2398,6 @@ function clearRecordedWhispers() {
   lastProximityWhisperTime = 0;
   if (codexOpen) {
     buildCodexManuscript();
-    setCodexPage(codexActivePage, false);
   }
 }
 
@@ -2391,99 +2467,87 @@ function logToConsole(text) {
 }
 
 function buildCodexManuscript() {
-  syncVisitedRealmsFromSave();
-
-  let edenText = "========================================\n";
-  edenText += "        FOLIO I // EDEN'S GROVE         \n";
-  edenText += "========================================\n\n";
-  edenText += "[ THE PASTORAL SANDBOX ]\n";
+  let manuscript = "========================================\n";
+  manuscript += "      TORN MANUSCRIPT OF THE ARCHIVES    \n";
+  manuscript += "========================================\n\n";
+  
+  manuscript += "[ REALM I: EDEN'S GROVE // THE PASTORAL SANDBOX ]\n";
   if (unlocked.eden) {
-    edenText += "  'We walked upon carpets of seamless green, gathering sweet fruit under an unchanging sky. We thought this was creation itself—an endless loop of quiet grace. But the grass felt too soft, the horizon too abrupt. It was a cage woven from psalm and silence, keeping us blind to the machinery beneath.'\n\n";
+    manuscript += "  'We walked upon carpets of seamless green, gathering sweet fruit under an unchanging sky. We thought this was creation itself—an endless loop of quiet grace. But the grass felt too soft, the horizon too abrupt. It was a cage woven from psalm and silence, keeping us blind to the machinery beneath.'\n\n";
   } else {
-    edenText += "  * [ The parchment is blank here. Complete the 20-fruit harvest in Eden to unlock this realm's truth... ] *\n\n";
+    manuscript += "  * [ The parchment is blank here. Complete the 20-fruit harvest in Eden to unlock this realm's truth... ] *\n\n";
   }
-  edenText += "  — Margin notches on the right record the trials & secrets witnessed across the run.\n";
-  codexContentEden.innerText = edenText;
 
-  let sheolText = "========================================\n";
-  sheolText += "          FOLIO II // SHEOL             \n";
-  sheolText += "========================================\n\n";
-  if (!visitedRealms.sheol) {
-    sheolText += "  [ SEALED FOLIO — UNVISITED REALM ]\n\n";
-    sheolText += "  'No ink has bled onto this page yet. Step beyond the familiar pasture and cross into Sheol to unseal its record.'\n";
-  } else {
-    sheolText += "[ THE ABYSS ]\n";
-    if (unlocked.death || unlocked.revelation || savedSealsCount > 0) {
-      sheolText += "  'To fall through the bleeding anomaly is to enter the basement of the simulation. Here, the green illusion drops away, revealing raw hex code and weeping darkness. The Watcher hunts all who trespass here.'\n\n";
-    } else {
-      sheolText += "  'You have set foot in Sheol. Shatter seals in the dark to uncover what lies beneath the grass.'\n\n";
-    }
-    sheolText += "  --- EXCAVATED SEALS (" + Math.min(savedSealsCount, 6) + "/6) ---\n";
+  manuscript += "[ REALM II: SHEOL // THE ABYSS ]\n";
+  if (unlocked.death || unlocked.revelation || savedSealsCount > 0) {
+    manuscript += "  'To fall through the bleeding anomaly is to enter the basement of the simulation. Here, the green illusion drops away, revealing raw hex code and weeping darkness. The Watcher hunts all who trespass here.'\n";
+    manuscript += "  --- EXCAVATED SEALS (" + Math.min(savedSealsCount, 6) + "/6) ---\n";
     const unlockedSealsInAbyss = Math.min(savedSealsCount, 6);
     for (let i = 0; i < 6; i++) {
       if (i < unlockedSealsInAbyss) {
-        sheolText += abyssSealCodexEntries[i] + "\n";
+        manuscript += abyssSealCodexEntries[i] + "\n";
       } else {
-        sheolText += "  - Seal " + (i + 1) + ": [Buried deeper in the abyss. Shatter more seals to decode.]\n";
+        manuscript += "  - Seal " + (i+1) + ": [Buried deeper in the abyss. Shatter more seals to decode.]\n";
       }
     }
-  }
-  codexContentSheol.innerText = sheolText;
-
-  let abaddonText = "========================================\n";
-  abaddonText += "         FOLIO III // ABADDON           \n";
-  abaddonText += "========================================\n\n";
-  if (!visitedRealms.abaddon) {
-    abaddonText += "  [ SEALED FOLIO — UNVISITED REALM ]\n\n";
-    abaddonText += "  'These pages remain bound shut. Descend into Abaddon—the bottomless pit—before its chronicle can be read.'\n";
+    manuscript += "\n";
   } else {
-    abaddonText += "[ THE BOTTOMLESS PIT ]\n";
-    if (unlocked.trueEnd || savedPitSealsCount > 0) {
-      abaddonText += "  'The deepest layer of all. Where rules break down entirely and the final crimson fruit ripens for those who conquered the lower dark.'\n\n";
-    } else {
-      abaddonText += "  'The pit has opened beneath your feet. Break its seals to read what was buried in the deep.'\n\n";
-    }
-    abaddonText += "  --- EXCAVATED SEALS (" + Math.min(savedPitSealsCount, 9) + "/9) ---\n";
+    manuscript += "  * [ The text is charred and unreadable. Perish or explore the abyss to reveal the realm's secrets... ] *\n\n";
+  }
+
+  manuscript += "[ REALM III: ABADDON // THE BOTTOMLESS PIT ]\n";
+  if (unlocked.trueEnd || savedPitSealsCount > 0) {
+    manuscript += "  'The deepest layer of all. Where rules break down entirely and the final crimson fruit ripens for those who conquered the lower dark.'\n";
+    manuscript += "  --- EXCAVATED SEALS (" + Math.min(savedPitSealsCount, 9) + "/9) ---\n";
     const unlockedPitSeals = Math.min(savedPitSealsCount, 9);
     for (let i = 0; i < 9; i++) {
       if (i < unlockedPitSeals) {
-        abaddonText += abyssSealCodexEntries[6 + i] + "\n";
+        manuscript += abyssSealCodexEntries[6 + i] + "\n";
       } else {
-        abaddonText += "  - Pit Seal " + (i + 1) + ": [Locked inside Abaddon. Shatter more seals to decode.]\n";
+        manuscript += "  - Pit Seal " + (i+1) + ": [Locked inside Abaddon. Shatter more seals to decode.]\n";
       }
     }
-    if (unlocked.trueEnd || savedPitSealsCount > 0) {
-      abaddonText += "\n  --- FIELD NOTES ---\n";
-      abaddonText += "  'The green never faded all at once—it thinned, like paint washed thin in rain, until the floorboards beneath the pasture began to hum.\n";
-      abaddonText += "   Every time the dark pressed close, the Watcher spoke in an unbroken chain—twin hollow knots dividing each breath while shifted letters hid the true name.\n";
-      abaddonText += "   Down where the pit forgets its own floor, the hunter ran and the crown grew heavy—a halo of iron and ash that answers to no gentle hand.'\n";
-      if (unlocked.trueEnd) {
-        if (loopFate.brokeLoop) {
-          abaddonText += "  'Before the threshold, a small white shape stepped into the old hunger. Remembering the Watcher's warning, I let the crown slip from my fingers and walked through where no script could follow.'\n";
-        } else if (loopFate.keptLoop) {
-          abaddonText += "  'Before the threshold, a small white shape stepped into the old hunger. Despite every warning whispered in the dark, I closed my hand around the turning wheel and took the vigil back.'\n";
-        }
-      }
-    }
-  }
-  codexContentAbaddon.innerText = abaddonText;
+    manuscript += "\n";
 
-let whispersText = "========================================\n";
-  whispersText += "      FOLIO IV // RECORDED WHISPERS     \n";
-  whispersText += "========================================\n\n";
-  if (recordedWhispers.length > 0) {
-    recordedWhispers.forEach((line) => {
-      whispersText += `  ${line}\n\n`;
-    });
+    manuscript += "  --- FIELD NOTES ---\n";
+    manuscript += "  'The green never faded all at once—it thinned, like paint washed thin in rain, until the floorboards beneath the pasture began to hum.\n";
+    manuscript += "   Every time the dark pressed close, the Watcher spoke in an unbroken chain—twin hollow knots dividing each breath while shifted letters hid the true name.\n";
+    manuscript += "   Down where the pit forgets its own floor, the hunter ran and the crown grew heavy—a halo of iron and ash that answers to no gentle hand.'\n";
+    if (unlocked.trueEnd) {
+      if (loopFate.brokeLoop) {
+        manuscript += "  'Before the threshold, a small white shape stepped into the old hunger. Remembering the Watcher's warning, I let the crown slip from my fingers and walked through where no script could follow.'\n";
+      } else if (loopFate.keptLoop) {
+        manuscript += "  'Before the threshold, a small white shape stepped into the old hunger. Despite every warning whispered in the dark, I closed my hand around the turning wheel and took the vigil back.'\n";
+      }
+    }
+    manuscript += "\n";
   } else {
-    whispersText += "  [ NO WHISPERS CAPTURED YET ]\n\n";
+    manuscript += "  * [ Sealed with a heavy wax stamp. Descend into Abaddon and shatter its seals to decode this realm... ] *\n\n";
   }
-  codexContentWhispers.innerText = whispersText;
+
+  if (recordedWhispers.length > 0) {
+    manuscript += "[ RECORDED WHISPERS ]\n";
+    recordedWhispers.forEach((line) => {
+      manuscript += `  ${line}\n`;
+    });
+  }
+
+  codexContent.innerText = manuscript;
 }
-  
+
 function toggleCodex() {
+  syncCodexChestState();
+  if (!codexOpen && !codexObtained) {
+    AudioEngine.tone(130, 82, 0.14, 0.09, "triangle", 0);
+    setLore(codexUnlockedByLeaf
+      ? "The leaf-mark has answered, but the chest in the grove has not yet been opened."
+      : "You carry no manuscript yet. A sealed chest waits in the grove for one who completes the harvest.");
+    return;
+  }
+
   codexOpen = !codexOpen;
   if (codexOpen) {
+    hideCodexPickupPopup();
     if (consoleOpen) toggleConsole();
     if (riddleModalOpen) closeRiddleModal();
     clearMovementKeys();
@@ -2492,7 +2556,8 @@ function toggleCodex() {
     buildCodexManuscript();
     applyCodexHarvestTint();
     renderCodexMargin();
-    setCodexPage(codexActivePage, false);
+    setCodexPage(codexActivePage);
+    if (codexActivePage === 2) refreshPage2();
     codexOverlay.style.display = "flex";
   } else {
     codexOverlay.style.display = "none";
@@ -2534,7 +2599,7 @@ function processCommand(cmd) {
     logToConsole(
       "AVAILABLE COMMANDS:\n" +
       " - crown: Toggles holding the Watcher's power & rings (required for Empty Sheol)\n" +
-      " - reset: Wipes all unlocked endings, badges, fate, whispers, and revives The Watcher\n" +
+      " - reset: Wipes all unlocked endings, badges, fate, whispers, chest lock, and revives The Watcher\n" +
       " - revive: Restores The Watcher so you can fight/consume it again\n" +
       " - abyss: Enters Sheol (Empty Sheol if Crown is worn, active hunt otherwise)\n" +
       " - trueabyss: Triggers the Bottomless Pit (or Empty Sheol if Crown is worn)\n" +
@@ -2571,7 +2636,8 @@ function processCommand(cmd) {
     localStorage.removeItem("eden_abyss_watcher_consumed");
     localStorage.removeItem("eden_abyss_loop_fate");
     localStorage.removeItem("eden_abyss_badges");
-    localStorage.removeItem(CODEX_VISITED_KEY);
+    localStorage.removeItem("eden_abyss_codex_unlocked");
+    localStorage.removeItem("eden_abyss_codex_obtained");
     unlocked = {
       eden: false,
       death: false,
@@ -2588,6 +2654,9 @@ function processCommand(cmd) {
       demonKing: false,
       cipherDecoded: false
     };
+    codexUnlockedByLeaf = false;
+    codexObtained = false;
+    hideCodexPickupPopup();
     wiseTreeTouches = 0;
     wiseTreeRiddleHeard = false;
     cipherUnwound = false;
@@ -2597,14 +2666,12 @@ function processCommand(cmd) {
     savedSealsCount = 0;
     savedPitSealsCount = 0;
     setWatcherDefeated(false);
-    resetVisitedRealms();
-    setCodexPage(1, false);
     applyCodexHarvestTint();
     renderCodexMargin();
     updateSigilHUD();
     clearRecordedWhispers();
     resetGame();
-    logToConsole("[SYS]: All endings, badges, fate, whispers, and The Watcher restored.");
+    logToConsole("[SYS]: All endings, badges, fate, whispers, chest lock, and The Watcher restored.");
   } else if (baseCmd === "abyss") {
     markCheatUsed();
     triggerUpsideDown(false);
@@ -2645,6 +2712,7 @@ function processCommand(cmd) {
     unlocked.eden = true;
     unlocked.death = true;
     unlocked.revelation = true;
+    syncCodexChestState();
     setWatcherDefeated(false);
     clearLoopFate();
     localStorage.setItem("eden_abyss_endings", JSON.stringify(unlocked));
@@ -2653,7 +2721,7 @@ function processCommand(cmd) {
     updateSigilHUD();
     checkForbiddenFruitSpawn();
     syncEdenRealmDisplay();
-    logToConsole("[SYS]: Base 3 seals unlocked, Watcher restored, and Crimson Fruit spawned in Eden.");
+    logToConsole("[SYS]: Base 3 seals unlocked, chest leaf-sigil unsealed, Watcher restored, and Crimson Fruit spawned in Eden.");
   } else if (baseCmd === "unlockwhispers" || baseCmd === "allwhispers") {
     markCheatUsed();
     for (const line of watcherAcrosticWhispers) {
@@ -2661,7 +2729,6 @@ function processCommand(cmd) {
     }
     if (codexOpen) {
       buildCodexManuscript();
-      setCodexPage(codexActivePage, false);
     }
     logToConsole(`[SYS]: Added all ${recordedWhispers.length} ciphered acrostic whispers to the Codex [C].`);
   } else if (baseCmd === "unlockseals" || baseCmd === "allseals") {
@@ -2684,7 +2751,6 @@ function processCommand(cmd) {
     }
     if (codexOpen) {
       buildCodexManuscript();
-      setCodexPage(codexActivePage, false);
     }
   } else if (baseCmd === "godmode") {
     markCheatUsed();
@@ -2720,6 +2786,9 @@ function processCommand(cmd) {
         if (checkCollision(player.x, player.y, player.size, player.size, anomaly.x, anomaly.y, anomaly.width, anomaly.height)) {
           valid = false;
         }
+        if (checkCollision(player.x, player.y, player.size, player.size, codexChest.x, codexChest.y, codexChest.width, codexChest.height)) {
+          valid = false;
+        }
       } else if (!isEmptySheolActive() && Math.hypot(player.x - watcher.x, player.y - watcher.y) < 180) {
         valid = false;
       }
@@ -2738,6 +2807,7 @@ function processCommand(cmd) {
 function toggleConsole() {
   consoleOpen = !consoleOpen;
   if (consoleOpen) {
+    hideCodexPickupPopup();
     if (codexOpen) toggleCodex();
     if (riddleModalOpen) closeRiddleModal();
     clearMovementKeys();
@@ -2776,21 +2846,7 @@ window.addEventListener("keydown", (e) => {
     return;
   }
 
-  if (codexOpen) {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      toggleCodex();
-    } else if (e.key === "ArrowLeft" || e.key === "[") {
-      e.preventDefault();
-      stepCodexPage(-1);
-    } else if (e.key === "ArrowRight" || e.key === "]") {
-      e.preventDefault();
-      stepCodexPage(1);
-    }
-    return;
-  }
-
-  if (consoleOpen || riddleModalOpen) return;
+  if (consoleOpen || codexOpen || riddleModalOpen) return;
 
   keys[e.key.toLowerCase()] = true;
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(e.key.toLowerCase())) {
@@ -2832,6 +2888,9 @@ function spawnItem() {
       if (checkCollision(item.x, item.y, item.size, item.size, anomaly.x, anomaly.y, anomaly.width, anomaly.height)) {
         valid = false;
       }
+      if (checkCollision(item.x, item.y, item.size, item.size, codexChest.x, codexChest.y, codexChest.width, codexChest.height)) {
+        valid = false;
+      }
     } else if (!isEmptySheolActive()) {
       if (Math.hypot(item.x - watcher.x, item.y - watcher.y) < 90) {
         valid = false;
@@ -2853,11 +2912,11 @@ function spawnPhantomItem() {
 
 function triggerUpsideDown(trueMode = false) {
   stopAllAudio();
+  hideCodexPickupPopup();
 
   const enterEmptySheol = hasCrownEquipped();
   watcherConsumed = enterEmptySheol;
   const allowPit = trueMode && !enterEmptySheol;
-  markRealmVisited(allowPit ? "abaddon" : "sheol");
 
   if (!enterEmptySheol) {
     hauntedBySheolThisRun = true;
@@ -3104,6 +3163,41 @@ function resetGame() {
 
 function checkCollision(ax, ay, aw, ah, bx, by, bw, bh) {
   return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+}
+
+function drawCodexChest(rot = 0) {
+  const x = codexChest.x;
+  const y = codexChest.y;
+  const w = codexChest.width;
+  const h = codexChest.height;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+  ctx.fillRect(x - 1, y + h - 2, w + 2, 4);
+
+  ctx.fillStyle = codexObtained ? "#3e2723" : lerpColor("#5d4037", "#3b2820", rot);
+  ctx.fillRect(x, y, w, h);
+
+  ctx.strokeStyle = codexUnlockedByLeaf ? "#a8e6cf" : "#8d6e63";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x, y, w, h);
+  ctx.beginPath();
+  ctx.moveTo(x + 1, y + 6);
+  ctx.lineTo(x + w - 1, y + 6);
+  ctx.stroke();
+
+  const cx = x + w / 2;
+  const cy = y + 7;
+  if (!codexObtained) {
+    ctx.fillStyle = codexUnlockedByLeaf ? "#ffd700" : "#66bb6a";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.strokeStyle = "#d4a373";
+    ctx.strokeRect(cx - 2, cy - 2, 4, 4);
+  }
+  ctx.restore();
 }
 
 function drawTree(x, y, style = "round", rot = 0, isWise = false) {
@@ -3603,6 +3697,7 @@ function update(dt) {
 
   let touchedWiseTreeThisFrame = false;
   let touchedAnomalyThisFrame = false;
+  let touchedChestThisFrame = false;
   let moveDistance = player.speed * dt;
 
   if (!doorCinematicActive) {
@@ -3626,6 +3721,10 @@ function update(dt) {
       if (checkCollision(nextX, player.y, player.size, player.size, anomaly.x, anomaly.y, anomaly.width, anomaly.height)) {
         collidedX = true;
         touchedAnomalyThisFrame = true;
+      }
+      if (checkCollision(nextX, player.y, player.size, player.size, codexChest.x, codexChest.y, codexChest.width, codexChest.height)) {
+        collidedX = true;
+        touchedChestThisFrame = true;
       }
     }
     if (!collidedX) {
@@ -3652,6 +3751,10 @@ function update(dt) {
       if (checkCollision(player.x, nextY, player.size, player.size, anomaly.x, anomaly.y, anomaly.width, anomaly.height)) {
         collidedY = true;
         touchedAnomalyThisFrame = true;
+      }
+      if (checkCollision(player.x, nextY, player.size, player.size, codexChest.x, codexChest.y, codexChest.width, codexChest.height)) {
+        collidedY = true;
+        touchedChestThisFrame = true;
       }
     }
     if (!collidedY) {
@@ -3692,6 +3795,10 @@ function update(dt) {
 
   if (!isUpsideDown && touchedAnomalyThisFrame) {
     handleAnomalyTouch();
+  }
+
+  if (!isUpsideDown && touchedChestThisFrame) {
+    claimCodexFromChest();
   }
 
   if (!isUpsideDown && forbiddenFruit.active) {
@@ -4030,6 +4137,8 @@ function draw() {
     if (isFlickering && !hasCrownEquipped()) {
       drawWatcher(anomaly.x - 15, anomaly.y - 10, 28);
     }
+
+    drawCodexChest(rot);
 
     drawPlayerWatcherRings(player.x, player.y, player.size);
 
