@@ -272,7 +272,7 @@
     background-image: radial-gradient(circle, #292014 0%, #0e0b07 100%);
   }
   #codex-header {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: bold;
     color: #d4a373;
     border-bottom: 1px dashed #5c4033;
@@ -281,8 +281,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
-    letter-spacing: 0.6px;
+    gap: 6px;
+    letter-spacing: 0.4px;
     flex-shrink: 0;
   }
   #codex-overlay.amber-tinted #codex-header {
@@ -292,7 +292,7 @@
   .codex-header-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 5px;
     flex-shrink: 0;
   }
   .codex-page-btn {
@@ -300,15 +300,19 @@
     border: 1px solid #6e4f3a;
     color: #e6c396;
     font-family: 'Courier New', Courier, monospace;
-    font-size: 10px;
-    padding: 3px 7px;
+    font-size: 9px;
+    padding: 3px 6px;
     cursor: pointer;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.3px;
   }
-  .codex-page-btn:hover {
+  .codex-page-btn:hover:not(:disabled) {
     background: #3a291f;
     color: #ffd700;
     border-color: #b8862d;
+  }
+  .codex-page-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
   #codex-body {
     flex: 1 1 auto;
@@ -405,8 +409,8 @@
     transition: none;
   }
 
-  /* Page II: Freehand Ink Pad + Typed Notes */
-  #codex-page-2-main {
+  /* Ink Pad + Typed Notes Page */
+  #codex-page-notes-main {
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -415,7 +419,7 @@
     font-size: 12px;
     color: #bc6c25;
   }
-  #codex-overlay.amber-tinted #codex-page-2-main {
+  #codex-overlay.amber-tinted #codex-page-notes-main {
     color: #d99b38;
   }
   .page2-step-btn {
@@ -615,7 +619,7 @@
     <div id="codex-pickup-popup">
       <div class="codex-popup-badge">CODEX ACQUIRED</div>
       <div class="codex-popup-title">Torn Manuscript of the Archives</div>
-      <div class="codex-popup-sub">Press [C] anytime to read or write in your notes.</div>
+      <div class="codex-popup-sub">Press [C] anytime to read realm pages or write in your notes.</div>
       <div class="codex-popup-actions">
         <button class="riddle-btn" type="button" onclick="openCodexFromPopup()">OPEN [C]</button>
         <button class="riddle-btn" type="button" onclick="hideCodexPickupPopup()">DISMISS</button>
@@ -635,20 +639,21 @@
     
     <div id="codex-overlay">
       <div id="codex-header">
-        <span id="codex-page-title">~ PAGE I: TORN MANUSCRIPT OF THE ARCHIVES ~</span>
+        <span id="codex-page-title">~ PAGE I: EDEN'S GROVE ~</span>
         <div class="codex-header-actions">
-          <button id="codex-page-toggle-btn" class="codex-page-btn" type="button" onclick="toggleCodexPage()">[TURN PAGE -&gt; PAGE II]</button>
+          <button id="codex-prev-btn" class="codex-page-btn" type="button" onclick="stepCodexPage(-1)">[&lt;- PREV]</button>
+          <button id="codex-next-btn" class="codex-page-btn" type="button" onclick="stepCodexPage(1)">[NEXT -&gt;]</button>
           <span style="cursor: pointer; color: #dda15e;" onclick="toggleCodex()">[CLOSE]</span>
         </div>
       </div>
       <div id="codex-body">
-        <div id="codex-page-1" class="codex-page">
+        <div id="codex-page-realm" class="codex-page">
           <div id="codex-content" class="codex-main-col">Unraveling the parchment...</div>
           <div id="codex-margin" class="codex-side-col"></div>
         </div>
 
-        <div id="codex-page-2" class="codex-page" style="display: none;">
-          <div id="codex-page-2-main" class="codex-main-col">
+        <div id="codex-page-notes" class="codex-page" style="display: none;">
+          <div id="codex-page-notes-main" class="codex-main-col">
             <div class="page2-toolbar">
               <div class="page2-tool-group">
                 <button id="page2-mode-ink-btn" class="page2-step-btn active" type="button" onclick="setPage2Mode('ink')">INK PAD</button>
@@ -665,8 +670,8 @@
               <textarea id="page2-scratchpad" placeholder="Write your notes..."></textarea>
             </div>
           </div>
-          <div id="codex-page-2-side" class="codex-side-col">
-            <div class="page2-side-stamp">FOLIO II</div>
+          <div id="codex-page-notes-side" class="codex-side-col">
+            <div class="page2-side-stamp">SCRATCHPAD</div>
             <div class="page2-side-rule"></div>
           </div>
         </div>
@@ -711,9 +716,10 @@ const riddleAnswerInput = document.getElementById("riddle-answer-input");
 
 const codexOverlay = document.getElementById("codex-overlay");
 const codexPageTitle = document.getElementById("codex-page-title");
-const codexPageToggleBtn = document.getElementById("codex-page-toggle-btn");
-const codexPage1 = document.getElementById("codex-page-1");
-const codexPage2 = document.getElementById("codex-page-2");
+const codexPrevBtn = document.getElementById("codex-prev-btn");
+const codexNextBtn = document.getElementById("codex-next-btn");
+const codexPageRealm = document.getElementById("codex-page-realm");
+const codexPageNotes = document.getElementById("codex-page-notes");
 const codexContent = document.getElementById("codex-content");
 const codexMargin = document.getElementById("codex-margin");
 
@@ -725,9 +731,17 @@ const consoleInput = document.getElementById("console-input");
 
 let consoleOpen = false;
 let codexOpen = false;
+// Pages: 1 = Eden's Grove, 2 = Sheol (The Abyss), 3 = Abaddon (The Bottomless Pit), 4 = Ink Pad & Notes
 let codexActivePage = 1;
 let riddleModalOpen = false;
 let godMode = false;
+
+const CODEX_PAGES = [
+  { page: 1, roman: "I", shortTitle: "EDEN'S GROVE" },
+  { page: 2, roman: "II", shortTitle: "SHEOL" },
+  { page: 3, roman: "III", shortTitle: "ABADDON" },
+  { page: 4, roman: "IV", shortTitle: "INK & NOTES" }
+];
 
 function hideCodexPickupPopup() {
   if (codexPickupTimer) {
@@ -917,7 +931,7 @@ function getNextCipheredAcrosticWhisper() {
   return watcherAcrosticWhispers[idx];
 }
 
-// Page II: Freehand Ink Pad + Typed Notes
+// Ink Pad + Typed Notes
 const page2InkCanvas = document.getElementById("page2-ink-canvas");
 const page2InkCtx = page2InkCanvas.getContext("2d");
 const page2ModeInkBtn = document.getElementById("page2-mode-ink-btn");
@@ -1054,33 +1068,6 @@ page2Scratchpad.addEventListener("keydown", (e) => {
   e.stopPropagation();
 });
 
-function setCodexPage(pageNum) {
-  codexActivePage = pageNum === 2 ? 2 : 1;
-  if (codexActivePage === 2) {
-    codexPage1.style.display = "none";
-    codexPage2.style.display = "flex";
-    codexPageTitle.innerText = "~ PAGE II: MANUSCRIPT NOTES ~";
-    codexPageToggleBtn.innerText = "[<- PAGE I]";
-    refreshPage2();
-  } else {
-    codexPage2.style.display = "none";
-    codexPage1.style.display = "flex";
-    codexPageTitle.innerText = "~ PAGE I: TORN MANUSCRIPT OF THE ARCHIVES ~";
-    codexPageToggleBtn.innerText = "[TURN PAGE -> PAGE II]";
-  }
-}
-
-function toggleCodexPage() {
-  setCodexPage(codexActivePage === 1 ? 2 : 1);
-}
-
-function refreshPage2() {
-  page2Scratchpad.value = getSavedPage2Notes();
-  loadPage2Ink();
-  setPage2Mode(page2Mode);
-  setPage2InkTool(page2InkTool);
-}
-
 const DEMON_KING_LORE = "Oh, Faker maybe in trouble here! Death Mark... tries to clean it up for Ryu. Oh, look at the cleanse! Look at the moves! FAKER, WHAT WAS THAT?!";
 
 function setWhisperShake(active) {
@@ -1165,7 +1152,7 @@ function saveBadges() {
   localStorage.setItem("eden_abyss_badges", JSON.stringify(badges));
   applyCodexHarvestTint();
   if (codexOpen) {
-    buildCodexManuscript();
+    renderCodexCurrentPage();
     renderCodexMargin();
   }
 }
@@ -2000,6 +1987,34 @@ let unlocked = {
   cipherDecoded: Boolean(savedEndings.cipherDecoded)
 };
 
+// Track which realm pages have been entered/discovered
+const savedRealmPages = JSON.parse(localStorage.getItem("eden_abyss_realm_pages")) || {};
+let discoveredRealms = {
+  eden: Boolean(savedRealmPages.eden) || true,
+  sheol: Boolean(savedRealmPages.sheol) || Boolean(savedEndings.death || savedEndings.revelation),
+  abaddon: Boolean(savedRealmPages.abaddon) || Boolean(savedEndings.trueEnd)
+};
+
+function saveDiscoveredRealms() {
+  localStorage.setItem("eden_abyss_realm_pages", JSON.stringify(discoveredRealms));
+}
+
+function discoverRealmPage(realmKey, autoSwitch = false) {
+  const wasNew = !discoveredRealms[realmKey];
+  discoveredRealms[realmKey] = true;
+  if (wasNew) {
+    saveDiscoveredRealms();
+  }
+  if (autoSwitch) {
+    if (realmKey === "eden") codexActivePage = 1;
+    else if (realmKey === "sheol") codexActivePage = 2;
+    else if (realmKey === "abaddon") codexActivePage = 3;
+  }
+  if (codexOpen) {
+    renderCodexCurrentPage();
+  }
+}
+
 let codexUnlockedByLeaf = Boolean(unlocked.eden) || localStorage.getItem("eden_abyss_codex_unlocked") === "true";
 let codexObtained = localStorage.getItem("eden_abyss_codex_obtained") === "true";
 
@@ -2068,6 +2083,7 @@ function recordSealCollected(pitMode = false) {
     localStorage.setItem("eden_abyss_seals_count", savedSealsCount);
   }
   checkAllBadges();
+  if (codexOpen) renderCodexCurrentPage();
 }
 
 function allBaseEndingsUnlocked() {
@@ -2387,8 +2403,8 @@ function recordWatcherWhisper(line) {
   if (!recordedWhispers.includes(line)) {
     recordedWhispers.push(line);
   }
-  if (codexOpen) {
-    buildCodexManuscript();
+  if (codexOpen && codexActivePage === 1) {
+    renderCodexRealmPage(1);
   }
 }
 
@@ -2396,8 +2412,8 @@ function clearRecordedWhispers() {
   recordedWhispers.length = 0;
   acrosticWhisperCursor = 0;
   lastProximityWhisperTime = 0;
-  if (codexOpen) {
-    buildCodexManuscript();
+  if (codexOpen && codexActivePage === 1) {
+    renderCodexRealmPage(1);
   }
 }
 
@@ -2466,73 +2482,139 @@ function logToConsole(text) {
   consoleLog.scrollTop = consoleLog.scrollHeight;
 }
 
-function buildCodexManuscript() {
-  let manuscript = "========================================\n";
-  manuscript += "      TORN MANUSCRIPT OF THE ARCHIVES    \n";
-  manuscript += "========================================\n\n";
-  
-  manuscript += "[ REALM I: EDEN'S GROVE // THE PASTORAL SANDBOX ]\n";
-  if (unlocked.eden) {
-    manuscript += "  'We walked upon carpets of seamless green, gathering sweet fruit under an unchanging sky. We thought this was creation itself—an endless loop of quiet grace. But the grass felt too soft, the horizon too abrupt. It was a cage woven from psalm and silence, keeping us blind to the machinery beneath.'\n\n";
-  } else {
-    manuscript += "  * [ The parchment is blank here. Complete the 20-fruit harvest in Eden to unlock this realm's truth... ] *\n\n";
+function isCodexPageUnlocked(pageNum) {
+  if (pageNum === 1) return Boolean(discoveredRealms.eden);
+  if (pageNum === 2) return Boolean(discoveredRealms.sheol);
+  if (pageNum === 3) return Boolean(discoveredRealms.abaddon);
+  if (pageNum === 4) return true;
+  return false;
+}
+
+function buildRealmPageText(pageNum) {
+  if (pageNum === 1) {
+    if (!discoveredRealms.eden) {
+      return "[ LOCKED REALM ]\n\nYou have not entered Eden's Grove yet.";
+    }
+    let text = "========================================\n";
+    text += "      PAGE I // EDEN'S GROVE              \n";
+    text += "========================================\n\n";
+    if (unlocked.eden || badges.crownedHarvest) {
+      text += "  'We walked upon carpets of seamless green, gathering sweet fruit under an unchanging sky. We thought this was creation itself—an endless loop of quiet grace. But the grass felt too soft, the horizon too abrupt. It was a cage woven from psalm and silence, keeping us blind to the machinery beneath.'\n\n";
+    } else {
+      text += "  'Green pastures stretch beneath a steady light, where twenty fruits measure a quiet obedience.'\n\n";
+      text += "  * [ Complete the 20-fruit harvest in Eden to unseal the grove's deeper confession... ] *\n\n";
+    }
+
+    if (cipherUnwound || badges.cipherDecoded) {
+      text += "  [ WISE TREE CIPHER UNWOUND ]: 'THE SHEEP CAME ALIVE'\n\n";
+    }
+
+    if (recordedWhispers.length > 0) {
+      text += "[ RECORDED WHISPERS ]\n";
+      recordedWhispers.forEach((line) => {
+        text += `  ${line}\n`;
+      });
+    }
+    return text;
   }
 
-  manuscript += "[ REALM II: SHEOL // THE ABYSS ]\n";
-  if (unlocked.death || unlocked.revelation || savedSealsCount > 0) {
-    manuscript += "  'To fall through the bleeding anomaly is to enter the basement of the simulation. Here, the green illusion drops away, revealing raw hex code and weeping darkness. The Watcher hunts all who trespass here.'\n";
-    manuscript += "  --- EXCAVATED SEALS (" + Math.min(savedSealsCount, 6) + "/6) ---\n";
+  if (pageNum === 2) {
+    if (!discoveredRealms.sheol) {
+      return "========================================\n" +
+             "      PAGE II // SHEOL [LOCKED]         \n" +
+             "========================================\n\n" +
+             "  * [ This page remains sealed until you enter Sheol through the bleeding anomaly. ] *\n";
+    }
+    let text = "========================================\n";
+    text += "      PAGE II // SHEOL: THE ABYSS         \n";
+    text += "========================================\n\n";
+    text += "  'To fall through the bleeding anomaly is to enter the basement of the simulation. Here, the green illusion drops away, revealing raw hex code and weeping darkness. The Watcher hunts all who trespass here.'\n\n";
+    text += "  --- EXCAVATED SEALS (" + Math.min(savedSealsCount, 6) + "/6) ---\n";
     const unlockedSealsInAbyss = Math.min(savedSealsCount, 6);
     for (let i = 0; i < 6; i++) {
       if (i < unlockedSealsInAbyss) {
-        manuscript += abyssSealCodexEntries[i] + "\n";
+        text += abyssSealCodexEntries[i] + "\n";
       } else {
-        manuscript += "  - Seal " + (i+1) + ": [Buried deeper in the abyss. Shatter more seals to decode.]\n";
+        text += "  - Seal " + (i + 1) + ": [Buried deeper in Sheol. Shatter more seals to decode.]\n";
       }
     }
-    manuscript += "\n";
-  } else {
-    manuscript += "  * [ The text is charred and unreadable. Perish or explore the abyss to reveal the realm's secrets... ] *\n\n";
+    return text;
   }
 
-  manuscript += "[ REALM III: ABADDON // THE BOTTOMLESS PIT ]\n";
-  if (unlocked.trueEnd || savedPitSealsCount > 0) {
-    manuscript += "  'The deepest layer of all. Where rules break down entirely and the final crimson fruit ripens for those who conquered the lower dark.'\n";
-    manuscript += "  --- EXCAVATED SEALS (" + Math.min(savedPitSealsCount, 9) + "/9) ---\n";
+  if (pageNum === 3) {
+    if (!discoveredRealms.abaddon) {
+      return "========================================\n" +
+             "      PAGE III // ABADDON [LOCKED]      \n" +
+             "========================================\n\n" +
+             "  * [ This page remains sealed until you descend into Abaddon (The Bottomless Pit). ] *\n";
+    }
+    let text = "========================================\n";
+    text += "      PAGE III // ABADDON: THE PIT        \n";
+    text += "========================================\n\n";
+    text += "  'The deepest layer of all. Where rules break down entirely and the final crimson fruit ripens for those who conquered the lower dark.'\n\n";
+    text += "  --- EXCAVATED SEALS (" + Math.min(savedPitSealsCount, 9) + "/9) ---\n";
     const unlockedPitSeals = Math.min(savedPitSealsCount, 9);
     for (let i = 0; i < 9; i++) {
       if (i < unlockedPitSeals) {
-        manuscript += abyssSealCodexEntries[6 + i] + "\n";
+        text += abyssSealCodexEntries[6 + i] + "\n";
       } else {
-        manuscript += "  - Pit Seal " + (i+1) + ": [Locked inside Abaddon. Shatter more seals to decode.]\n";
+        text += "  - Pit Seal " + (i + 1) + ": [Locked inside Abaddon. Shatter more seals to decode.]\n";
       }
     }
-    manuscript += "\n";
-
-    manuscript += "  --- FIELD NOTES ---\n";
-    manuscript += "  'The green never faded all at once—it thinned, like paint washed thin in rain, until the floorboards beneath the pasture began to hum.\n";
-    manuscript += "   Every time the dark pressed close, the Watcher spoke in an unbroken chain—twin hollow knots dividing each breath while shifted letters hid the true name.\n";
-    manuscript += "   Down where the pit forgets its own floor, the hunter ran and the crown grew heavy—a halo of iron and ash that answers to no gentle hand.'\n";
+    text += "\n  --- FIELD NOTES ---\n";
+    text += "  'The green never faded all at once—it thinned, like paint washed thin in rain, until the floorboards beneath the pasture began to hum.\n";
+    text += "   Every time the dark pressed close, the Watcher spoke in an unbroken chain—twin hollow knots dividing each breath while shifted letters hid the true name.\n";
+    text += "   Down where the pit forgets its own floor, the hunter ran and the crown grew heavy—a halo of iron and ash that answers to no gentle hand.'\n";
     if (unlocked.trueEnd) {
       if (loopFate.brokeLoop) {
-        manuscript += "  'Before the threshold, a small white shape stepped into the old hunger. Remembering the Watcher's warning, I let the crown slip from my fingers and walked through where no script could follow.'\n";
+        text += "  'Before the threshold, a small white shape stepped into the old hunger. Remembering the Watcher's warning, I let the crown slip from my fingers and walked through where no script could follow.'\n";
       } else if (loopFate.keptLoop) {
-        manuscript += "  'Before the threshold, a small white shape stepped into the old hunger. Despite every warning whispered in the dark, I closed my hand around the turning wheel and took the vigil back.'\n";
+        text += "  'Before the threshold, a small white shape stepped into the old hunger. Despite every warning whispered in the dark, I closed my hand around the turning wheel and took the vigil back.'\n";
       }
     }
-    manuscript += "\n";
+    return text;
+  }
+
+  return "";
+}
+
+function renderCodexRealmPage(pageNum) {
+  codexContent.innerText = buildRealmPageText(pageNum);
+}
+
+function setCodexPage(pageNum) {
+  const clamped = Math.max(1, Math.min(4, pageNum));
+  codexActivePage = clamped;
+  const meta = CODEX_PAGES[clamped - 1];
+
+  codexPageTitle.innerText = `~ PAGE ${meta.roman}: ${meta.shortTitle} ~`;
+  codexPrevBtn.disabled = clamped <= 1;
+  codexNextBtn.disabled = clamped >= 4;
+
+  if (clamped === 4) {
+    codexPageRealm.style.display = "none";
+    codexPageNotes.style.display = "flex";
+    refreshPage2();
   } else {
-    manuscript += "  * [ Sealed with a heavy wax stamp. Descend into Abaddon and shatter its seals to decode this realm... ] *\n\n";
+    codexPageNotes.style.display = "none";
+    codexPageRealm.style.display = "flex";
+    renderCodexRealmPage(clamped);
   }
+}
 
-  if (recordedWhispers.length > 0) {
-    manuscript += "[ RECORDED WHISPERS ]\n";
-    recordedWhispers.forEach((line) => {
-      manuscript += `  ${line}\n`;
-    });
-  }
+function stepCodexPage(delta) {
+  setCodexPage(codexActivePage + delta);
+}
 
-  codexContent.innerText = manuscript;
+function renderCodexCurrentPage() {
+  setCodexPage(codexActivePage);
+}
+
+function refreshPage2() {
+  page2Scratchpad.value = getSavedPage2Notes();
+  loadPage2Ink();
+  setPage2Mode(page2Mode);
+  setPage2InkTool(page2InkTool);
 }
 
 function toggleCodex() {
@@ -2553,11 +2635,14 @@ function toggleCodex() {
     clearMovementKeys();
     stopAllAudio();
     checkAllBadges();
-    buildCodexManuscript();
     applyCodexHarvestTint();
     renderCodexMargin();
+    if (isUpsideDown) {
+      codexActivePage = isTrueAbyss ? 3 : 2;
+    } else if (codexActivePage !== 4) {
+      codexActivePage = 1;
+    }
     setCodexPage(codexActivePage);
-    if (codexActivePage === 2) refreshPage2();
     codexOverlay.style.display = "flex";
   } else {
     codexOverlay.style.display = "none";
@@ -2567,6 +2652,7 @@ function toggleCodex() {
 
 function syncEdenRealmDisplay() {
   if (isUpsideDown || gameOver) return;
+  discoverRealmPage("eden", false);
   setWhisperShake(false);
   const rot = getEdenRotLevel();
   realmText.innerText = rot > 0 ? "REALM: CORRUPTED GROVE" : (hauntedBySheolThisRun ? "REALM: PALE EDEN" : "REALM: EDEN'S GROVE");
@@ -2599,7 +2685,7 @@ function processCommand(cmd) {
     logToConsole(
       "AVAILABLE COMMANDS:\n" +
       " - crown: Toggles holding the Watcher's power & rings (required for Empty Sheol)\n" +
-      " - reset: Wipes all unlocked endings, badges, fate, whispers, chest lock, and revives The Watcher\n" +
+      " - reset: Wipes all unlocked endings, badges, fate, whispers, realm pages, chest lock, and revives The Watcher\n" +
       " - revive: Restores The Watcher so you can fight/consume it again\n" +
       " - abyss: Enters Sheol (Empty Sheol if Crown is worn, active hunt otherwise)\n" +
       " - trueabyss: Triggers the Bottomless Pit (or Empty Sheol if Crown is worn)\n" +
@@ -2638,6 +2724,7 @@ function processCommand(cmd) {
     localStorage.removeItem("eden_abyss_badges");
     localStorage.removeItem("eden_abyss_codex_unlocked");
     localStorage.removeItem("eden_abyss_codex_obtained");
+    localStorage.removeItem("eden_abyss_realm_pages");
     unlocked = {
       eden: false,
       death: false,
@@ -2654,6 +2741,12 @@ function processCommand(cmd) {
       demonKing: false,
       cipherDecoded: false
     };
+    discoveredRealms = {
+      eden: true,
+      sheol: false,
+      abaddon: false
+    };
+    codexActivePage = 1;
     codexUnlockedByLeaf = false;
     codexObtained = false;
     hideCodexPickupPopup();
@@ -2671,7 +2764,7 @@ function processCommand(cmd) {
     updateSigilHUD();
     clearRecordedWhispers();
     resetGame();
-    logToConsole("[SYS]: All endings, badges, fate, whispers, chest lock, and The Watcher restored.");
+    logToConsole("[SYS]: All endings, badges, fate, whispers, realm pages, chest lock, and The Watcher restored.");
   } else if (baseCmd === "abyss") {
     markCheatUsed();
     triggerUpsideDown(false);
@@ -2727,30 +2820,34 @@ function processCommand(cmd) {
     for (const line of watcherAcrosticWhispers) {
       recordWatcherWhisper(line);
     }
-    if (codexOpen) {
-      buildCodexManuscript();
+    if (codexOpen && codexActivePage === 1) {
+      renderCodexRealmPage(1);
     }
-    logToConsole(`[SYS]: Added all ${recordedWhispers.length} ciphered acrostic whispers to the Codex [C].`);
+    logToConsole(`[SYS]: Added all ${recordedWhispers.length} ciphered acrostic whispers to Page I of the Codex [C].`);
   } else if (baseCmd === "unlockseals" || baseCmd === "allseals") {
     markCheatUsed();
     const target = parts[1];
     if (target === "sheol" || target === "abyss") {
       savedSealsCount = 6;
       localStorage.setItem("eden_abyss_seals_count", "6");
-      logToConsole("[SYS]: Unlocked all 6 Sheol seals in the Codex [C].");
+      discoverRealmPage("sheol", false);
+      logToConsole("[SYS]: Unlocked Page II (Sheol) and all 6 Sheol seals in the Codex [C].");
     } else if (target === "pit" || target === "abaddon") {
       savedPitSealsCount = 9;
       localStorage.setItem("eden_abyss_pit_seals_count", "9");
-      logToConsole("[SYS]: Unlocked all 9 Abaddon pit seals in the Codex [C].");
+      discoverRealmPage("abaddon", false);
+      logToConsole("[SYS]: Unlocked Page III (Abaddon) and all 9 Abaddon pit seals in the Codex [C].");
     } else {
       savedSealsCount = 6;
       savedPitSealsCount = 9;
       localStorage.setItem("eden_abyss_seals_count", "6");
       localStorage.setItem("eden_abyss_pit_seals_count", "9");
-      logToConsole("[SYS]: Unlocked all 15 excavated seals (6 Sheol + 9 Abaddon) in the Codex [C].");
+      discoverRealmPage("sheol", false);
+      discoverRealmPage("abaddon", false);
+      logToConsole("[SYS]: Unlocked Pages II & III and all 15 excavated seals in the Codex [C].");
     }
     if (codexOpen) {
-      buildCodexManuscript();
+      renderCodexCurrentPage();
     }
   } else if (baseCmd === "godmode") {
     markCheatUsed();
@@ -2922,6 +3019,13 @@ function triggerUpsideDown(trueMode = false) {
     hauntedBySheolThisRun = true;
   }
 
+  // Unlock the corresponding realm Codex page on entry
+  if (allowPit) {
+    discoverRealmPage("abaddon", false);
+  } else {
+    discoverRealmPage("sheol", false);
+  }
+
   isUpsideDown = true;
   isTrueAbyss = allowPit;
   gameOver = false;
@@ -2992,8 +3096,8 @@ function triggerUpsideDown(trueMode = false) {
   setLore(enterEmptySheol
     ? "THE DARKNESS ANSWERS TO YOUR CROWN NOW. A THRESHOLD PULSES IN THE EAST."
     : (allowPit
-      ? "YOU CONSUMED THE CORE OF KNOWLEDGE. THE ABYSS KNOWS YOUR NAME."
-      : "YOU TOUCHED THE FORBIDDEN ROOT. THE SKY HAS ROLLED UP LIKE A SCROLL."));
+      ? "YOU CONSUMED THE CORE OF KNOWLEDGE. THE ABADDON PAGE IS NOW IN YOUR CODEX."
+      : "YOU TOUCHED THE FORBIDDEN ROOT. THE SHEOL PAGE IS NOW IN YOUR CODEX."));
 
   if (!enterEmptySheol) {
     playRealmEntrySound(allowPit);
@@ -3060,6 +3164,8 @@ function respawnAfterRunEnd() {
   stopAllAudio();
   clearMovementKeys();
   if (riddleModalOpen) closeRiddleModal();
+
+  discoverRealmPage("eden", false);
 
   isUpsideDown = false;
   isTrueAbyss = false;
