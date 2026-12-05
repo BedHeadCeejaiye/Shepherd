@@ -134,6 +134,75 @@
   #lore-box.whisper-shaking {
     animation: whisperTremor 0.28s infinite;
   }
+
+  /* Left-Side RTU Pasig Bleed Room inside #game-wrapper */
+  #rtu-bleed-room {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 50% 45%, rgba(25, 118, 210, 0.24), rgba(9, 14, 24, 0.96) 72%),
+      repeating-linear-gradient(0deg, rgba(100, 181, 246, 0.06) 0px, rgba(100, 181, 246, 0.06) 1px, transparent 1px, transparent 28px),
+      repeating-linear-gradient(90deg, rgba(100, 181, 246, 0.06) 0px, rgba(100, 181, 246, 0.06) 1px, transparent 1px, transparent 28px);
+    border: 2px solid #42a5f5;
+    border-radius: 4px;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px 20px;
+    box-sizing: border-box;
+    z-index: 88;
+    color: #e3f2fd;
+  }
+  .rtu-room-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px dashed rgba(144, 202, 249, 0.35);
+    padding-bottom: 8px;
+    font-size: 11px;
+    letter-spacing: 0.7px;
+  }
+  .rtu-room-tag {
+    color: #ffd54f;
+    font-weight: bold;
+  }
+  .rtu-room-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+    padding: 12px 14px;
+    background: rgba(10, 18, 32, 0.78);
+    border: 1px solid rgba(100, 181, 246, 0.32);
+  }
+  .rtu-room-heading {
+    font-size: 13px;
+    font-weight: bold;
+    color: #90caf9;
+    letter-spacing: 1px;
+  }
+  .rtu-room-copy {
+    font-size: 12px;
+    line-height: 1.5;
+    color: #e3f2fd;
+    max-width: 490px;
+  }
+  .rtu-room-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .rtu-room-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px dashed rgba(144, 202, 249, 0.25);
+    padding-top: 8px;
+    font-size: 10px;
+    color: #90caf9;
+  }
+
   #riddle-modal {
     position: absolute;
     top: 86px;
@@ -616,6 +685,28 @@
   <div id="game-wrapper">
     <canvas id="gameCanvas" width="600" height="400" tabindex="0"></canvas>
 
+    <!-- Left-Side Bleed Room for RIZAL TECHNOLOGICAL UNIVERSITY PASIG -->
+    <div id="rtu-bleed-room">
+      <div class="rtu-room-top">
+        <span>LEFT BORDER SEAM // BLEED ROOM</span>
+        <span class="rtu-room-tag">PASIG ARCHIVE</span>
+      </div>
+      <div class="rtu-room-body">
+        <div class="rtu-room-heading">RIZAL TECHNOLOGICAL UNIVERSITY PASIG</div>
+        <div class="rtu-room-copy" id="rtu-room-description">
+          Beyond the western edge of the pasture, a blue-gold fracture opens into a quiet room where blueprints and old pastoral code overlap.
+        </div>
+        <div class="rtu-room-actions">
+          <button class="riddle-btn" type="button" onclick="inspectRtuRoom()">INSPECT ARCHIVE</button>
+          <button class="riddle-btn" type="button" onclick="closeRtuRoom()">RETURN TO GROVE [ESC]</button>
+        </div>
+      </div>
+      <div class="rtu-room-foot">
+        <span id="rtu-room-entry-note">SEAM ACTIVE ON LEFT EDGE</span>
+        <span>PRESS [ESC] OR MOVE RIGHT TO RETURN</span>
+      </div>
+    </div>
+
     <div id="codex-pickup-popup">
       <div class="codex-popup-badge">CODEX ACQUIRED</div>
       <div class="codex-popup-title">Torn Manuscript of the Archives</div>
@@ -706,6 +797,10 @@ const sigilsText = document.getElementById("sigils");
 const crownSigil = document.getElementById("crown-sigil");
 const volumeSlider = document.getElementById("volume-slider");
 
+const rtuBleedRoom = document.getElementById("rtu-bleed-room");
+const rtuRoomDescription = document.getElementById("rtu-room-description");
+const rtuRoomEntryNote = document.getElementById("rtu-room-entry-note");
+
 const codexPickupPopup = document.getElementById("codex-pickup-popup");
 let codexPickupTimer = null;
 
@@ -734,6 +829,8 @@ let codexOpen = false;
 // Pages: 1 = Eden's Grove, 2 = Sheol, 3 = Abaddon, 4 = Recorded Whispers (2nd to last), 5 = Ink & Notes (last)
 let codexActivePage = 1;
 let riddleModalOpen = false;
+let rtuRoomOpen = false;
+let rtuBleedRoomUnlocked = localStorage.getItem("eden_abyss_rtu_bleed_unlocked") === "true";
 let godMode = false;
 
 const CODEX_PAGES = [
@@ -823,6 +920,7 @@ const WISE_TREE_RIDDLE =
   "A figure written into a pasture's script stops walking the marked ring, opens its eyes against the author's ink, and moves on its own—name what happens when the written part wakes up and breaks the cycle.";
 
 const WISE_TREE_ANSWER_PLAIN = "THE SHEEP CAME ALIVE";
+const RTU_PASIG_TRIGGER = "RIZAL TECHNOLOGICAL UNIVERSITY PASIG";
 
 const ACROSTIC_ECHO_LINES = [
   "THE SHEPHERD KEPT WATCH",
@@ -1081,6 +1179,51 @@ function clearMovementKeys() {
   }
 }
 
+function openRtuRoom(fromLeftEdge = false) {
+  rtuBleedRoomUnlocked = true;
+  localStorage.setItem("eden_abyss_rtu_bleed_unlocked", "true");
+  hideCodexPickupPopup();
+  clearMovementKeys();
+  stopAllAudio();
+  rtuRoomOpen = true;
+  rtuRoomEntryNote.innerText = fromLeftEdge
+    ? "ENTERED VIA WESTERN BORDER SEAM"
+    : "BLEED OPENED AT LEFT EDGE OF PASTURE";
+  rtuRoomDescription.innerText =
+    "Beyond the western edge of the pasture, a blue-gold fracture opens into a quiet room where RIZAL TECHNOLOGICAL UNIVERSITY PASIG echoes through the code.";
+  rtuBleedRoom.style.display = "flex";
+  realmText.innerText = "REALM: RTU PASIG BLEED";
+  realmText.style.color = "#90caf9";
+  loreBox.style.background = "#0d1726";
+  loreBox.style.borderLeft = "4px solid #42a5f5";
+  loreBox.style.color = "#e3f2fd";
+  setLore("LEFT-SIDE BLEED ROOM — Rizal Technological University Pasig hums along the western border.");
+  AudioEngine.updateBeds(false, false, 0);
+}
+
+function inspectRtuRoom() {
+  rtuRoomDescription.innerText =
+    "ARCHIVE NOTE: RIZAL TECHNOLOGICAL UNIVERSITY PASIG — An out-of-realm seam stitched into the left edge of the shepherd's pasture.";
+  AudioEngine.tone(440, 659.25, 0.25, 0.07, "sine", 0);
+  setLore("You trace the Pasig archive inscription along the left-side bleed room.");
+}
+
+function closeRtuRoom() {
+  if (!rtuRoomOpen) return;
+  rtuRoomOpen = false;
+  rtuBleedRoom.style.display = "none";
+  clearMovementKeys();
+  player.x = 18;
+  player.y = Math.max(16, Math.min(canvas.height - player.size - 16, player.y));
+  playerStillTimer = performance.now();
+  lastPlayerX = player.x;
+  lastPlayerY = player.y;
+  syncEdenRealmDisplay();
+  if (!consoleOpen && !codexOpen && !riddleModalOpen) {
+    canvas.focus();
+  }
+}
+
 function openRiddleModal() {
   hideCodexPickupPopup();
   clearMovementKeys();
@@ -1100,7 +1243,7 @@ function closeRiddleModal() {
   riddleModal.style.display = "none";
   clearMovementKeys();
   playerStillTimer = performance.now();
-  if (!consoleOpen && !codexOpen) {
+  if (!consoleOpen && !codexOpen && !rtuRoomOpen) {
     canvas.focus();
   }
 }
@@ -1128,6 +1271,12 @@ function submitRiddleAnswer() {
     riddleAnswerInput.value = "";
     closeRiddleModal();
     triggerCipherSolvedPayoff();
+  } else if (normalized === normalizeAnswerCode(RTU_PASIG_TRIGGER)) {
+    riddleAnswerInput.value = "";
+    closeRiddleModal();
+    wiseTreeShockwave = { radius: 22, alpha: 0.95 };
+    AudioEngine.tone(392.0, 587.33, 0.3, 0.08, "triangle", 0);
+    openRtuRoom(false);
   } else {
     riddleAnswerInput.style.borderColor = "#ff1744";
     riddleModalFeedback.innerText = "The bark stays silent. That is not what woke up inside the pasture.";
@@ -1602,7 +1751,7 @@ const AudioEngine = (() => {
 
   function updateBeds(isAbyss, isPit, proximity = 0) {
     const vol = parseFloat(volumeSlider.value) || 0;
-    const overlayBlocked = Boolean(gameOver || consoleOpen || codexOpen || riddleModalOpen);
+    const overlayBlocked = Boolean(gameOver || consoleOpen || codexOpen || riddleModalOpen || rtuRoomOpen);
 
     if (!ctx || !initialized || vol <= 0 || overlayBlocked) {
       stopAll();
@@ -1973,7 +2122,7 @@ function playDoorStepSound() {
 canvas.focus();
 canvas.addEventListener("click", () => {
   unlockAudio();
-  if (!consoleOpen && !codexOpen && !riddleModalOpen) canvas.focus();
+  if (!consoleOpen && !codexOpen && !riddleModalOpen && !rtuRoomOpen) canvas.focus();
 });
 
 const savedEndings = JSON.parse(localStorage.getItem("eden_abyss_endings")) || {};
@@ -2501,6 +2650,9 @@ function buildRealmPageText(pageNum) {
     text += " Whenever I stood still too long, the pasture seemed to hold its breath, as if the grass itself had eyes waiting for me to step back into motion.\n";
     text += " Over in the corner, the Wise Tree felt older than the rest of the grove—like a riddle rooted in bark, waiting for me to notice what was written between the lines.'\n";
 
+    if (rtuBleedRoomUnlocked) {
+      text += "\n[ LEFT-SIDE BLEED ROOM ]: RIZAL TECHNOLOGICAL UNIVERSITY PASIG (Western Border Seam)\n";
+    }
     if (cipherUnwound || badges.cipherDecoded) {
       text += "\n[ WISE TREE CIPHER UNWOUND ]: 'THE SHEEP CAME ALIVE'\n";
     }
@@ -2622,6 +2774,7 @@ function toggleCodex() {
     hideCodexPickupPopup();
     if (consoleOpen) toggleConsole();
     if (riddleModalOpen) closeRiddleModal();
+    if (rtuRoomOpen) closeRtuRoom();
     clearMovementKeys();
     stopAllAudio();
     checkAllBadges();
@@ -2641,7 +2794,7 @@ function toggleCodex() {
 }
 
 function syncEdenRealmDisplay() {
-  if (isUpsideDown || gameOver) return;
+  if (isUpsideDown || gameOver || rtuRoomOpen) return;
   discoverRealmPage("eden", false);
   setWhisperShake(false);
   const rot = getEdenRotLevel();
@@ -2715,6 +2868,7 @@ function processCommand(cmd) {
     localStorage.removeItem("eden_abyss_codex_unlocked");
     localStorage.removeItem("eden_abyss_codex_obtained");
     localStorage.removeItem("eden_abyss_realm_pages");
+    localStorage.removeItem("eden_abyss_rtu_bleed_unlocked");
     unlocked = {
       eden: false,
       death: false,
@@ -2739,6 +2893,9 @@ function processCommand(cmd) {
     codexActivePage = 1;
     codexUnlockedByLeaf = false;
     codexObtained = false;
+    rtuBleedRoomUnlocked = false;
+    rtuRoomOpen = false;
+    rtuBleedRoom.style.display = "none";
     hideCodexPickupPopup();
     wiseTreeTouches = 0;
     wiseTreeRiddleHeard = false;
@@ -2897,6 +3054,7 @@ function toggleConsole() {
     hideCodexPickupPopup();
     if (codexOpen) toggleCodex();
     if (riddleModalOpen) closeRiddleModal();
+    if (rtuRoomOpen) closeRtuRoom();
     clearMovementKeys();
     stopAllAudio();
     consoleOverlay.style.display = "flex";
@@ -2927,9 +3085,17 @@ window.addEventListener("keydown", (e) => {
     return;
   }
 
-  if (e.key.toLowerCase() === "c" && !consoleOpen && !riddleModalOpen) {
+  if (e.key.toLowerCase() === "c" && !consoleOpen && !riddleModalOpen && !rtuRoomOpen) {
     e.preventDefault();
     toggleCodex();
+    return;
+  }
+
+  if (rtuRoomOpen) {
+    if (e.key === "Escape" || e.key.toLowerCase() === "d" || e.key === "ArrowRight") {
+      e.preventDefault();
+      closeRtuRoom();
+    }
     return;
   }
 
@@ -2950,7 +3116,7 @@ window.addEventListener("keydown", (e) => {
 });
 
 window.addEventListener("keyup", (e) => {
-  if (consoleOpen || codexOpen || riddleModalOpen) return;
+  if (consoleOpen || codexOpen || riddleModalOpen || rtuRoomOpen) return;
   keys[e.key.toLowerCase()] = false;
 });
 
@@ -3153,6 +3319,7 @@ function respawnAfterRunEnd() {
   stopAllAudio();
   clearMovementKeys();
   if (riddleModalOpen) closeRiddleModal();
+  if (rtuRoomOpen) closeRtuRoom();
 
   discoverRealmPage("eden", false);
 
@@ -3355,6 +3522,20 @@ function drawWiseTreeShockwave() {
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.arc(cx, cy, Math.max(8, wiseTreeShockwave.radius * 0.72), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawLeftBleedSeam() {
+  if (isUpsideDown || !rtuBleedRoomUnlocked) return;
+  const pulse = (Math.sin(glitchTimer * 0.1) + 1) * 0.5;
+  ctx.save();
+  ctx.strokeStyle = `rgba(100, 181, 246, ${(0.55 + pulse * 0.4).toFixed(2)})`;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.moveTo(2, 12);
+  ctx.lineTo(2, canvas.height - 12);
   ctx.stroke();
   ctx.restore();
 }
@@ -3719,7 +3900,7 @@ function updateEmptySheolCinematic(dt) {
 }
 
 function update(dt) {
-  if (consoleOpen || codexOpen || riddleModalOpen) {
+  if (consoleOpen || codexOpen || riddleModalOpen || rtuRoomOpen) {
     stopAllAudio();
     return;
   }
@@ -3799,6 +3980,13 @@ function update(dt) {
     let nextX = player.x;
     if (keys["a"] || keys["arrowleft"]) nextX -= moveDistance;
     if (keys["d"] || keys["arrowright"]) nextX += moveDistance;
+
+    if (!isUpsideDown && rtuBleedRoomUnlocked && nextX < 0) {
+      player.x = 0;
+      openRtuRoom(true);
+      return;
+    }
+
     nextX = Math.max(0, Math.min(canvas.width - player.size, nextX));
     
     let collidedX = false;
@@ -3885,7 +4073,7 @@ function update(dt) {
 
   if (!isUpsideDown && touchedWiseTreeThisFrame) {
     handleWiseTreeTouch();
-    if (riddleModalOpen) return;
+    if (riddleModalOpen || rtuRoomOpen) return;
   }
 
   if (!isUpsideDown && touchedAnomalyThisFrame) {
@@ -4197,6 +4385,8 @@ function draw() {
     for (let i = 0; i < 10; i++) {
       ctx.fillRect((i * 59) % 580, (i * 83) % 380, 4, 4);
     }
+
+    drawLeftBleedSeam();
 
     if (isFlickering) {
       ctx.fillStyle = "#ffffff";
