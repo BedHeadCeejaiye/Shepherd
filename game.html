@@ -731,7 +731,7 @@ const consoleInput = document.getElementById("console-input");
 
 let consoleOpen = false;
 let codexOpen = false;
-// Pages: 1 = Eden's Grove, 2 = Sheol (The Abyss), 3 = Abaddon (The Bottomless Pit), 4 = Recorded Whispers, 5 = Ink Pad & Notes
+// Pages: 1 = Eden's Grove, 2 = Sheol, 3 = Abaddon, 4 = Recorded Whispers (2nd to last), 5 = Ink & Notes (last)
 let codexActivePage = 1;
 let riddleModalOpen = false;
 let godMode = false;
@@ -2486,29 +2486,34 @@ function logToConsole(text) {
 function buildRealmPageText(pageNum) {
   if (pageNum === 1) {
     if (!discoveredRealms.eden) {
-      return "[ LOCKED REALM ]\n\nYou have not entered Eden's Grove yet.";
+      return "You have not entered Eden's Grove yet.";
     }
     let text = "";
     if (unlocked.eden || badges.crownedHarvest) {
-      text += "  'We walked upon carpets of seamless green, gathering sweet fruit under an unchanging sky. We thought this was creation itself—an endless loop of quiet grace. But the grass felt too soft, the horizon too abrupt. It was a cage woven from psalm and silence, keeping us blind to the machinery beneath.'\n\n";
+      text += "'We walked upon carpets of seamless green, gathering sweet fruit under an unchanging sky. We thought this was creation itself—an endless loop of quiet grace. But the grass felt too soft, the horizon too abrupt. It was a cage woven from psalm and silence, keeping us blind to the machinery beneath.'\n\n";
     } else {
-      text += "  'Green pastures stretch beneath a steady light, where twenty fruits measure a quiet obedience.'\n\n";
-      text += "  * [ Complete the 20-fruit harvest in Eden to unseal the grove's deeper confession... ] *\n\n";
+      text += "'Green pastures stretch beneath a steady light, where twenty fruits measure a quiet obedience.'\n\n";
+      text += "* [ Complete the 20-fruit harvest in Eden to unseal the grove's deeper confession... ] *\n\n";
     }
 
+    text += "--- FIELD NOTES ---\n";
+    text += "'At first, everything felt gentle and safe—like a warm song playing on repeat until I stopped questioning why the breeze never changed direction.\n";
+    text += " Whenever I stood still too long, the pasture seemed to hold its breath, as if the grass itself had eyes waiting for me to step back into motion.\n";
+    text += " Over in the corner, the Wise Tree felt older than the rest of the grove—like a riddle rooted in bark, waiting for me to notice what was written between the lines.'\n";
+
     if (cipherUnwound || badges.cipherDecoded) {
-      text += "  [ WISE TREE CIPHER UNWOUND ]: 'THE SHEEP CAME ALIVE'\n";
+      text += "\n[ WISE TREE CIPHER UNWOUND ]: 'THE SHEEP CAME ALIVE'\n";
     }
     return text;
   }
 
   if (pageNum === 2) {
     if (!discoveredRealms.sheol) {
-      return "  * [ This page remains sealed until you enter Sheol through the bleeding anomaly. ] *\n";
+      return "* [ This page remains sealed until you enter Sheol through the bleeding anomaly. ] *\n";
     }
     let text = "";
-    text += "  'To fall through the bleeding anomaly is to enter the basement of the simulation. Here, the green illusion drops away, revealing raw hex code and weeping darkness. The Watcher hunts all who trespass here.'\n\n";
-    text += "  --- EXCAVATED SEALS (" + Math.min(savedSealsCount, 6) + "/6) ---\n";
+    text += "'To fall through the bleeding anomaly is to enter the basement of the simulation. Here, the green illusion drops away, revealing raw hex code and weeping darkness. The Watcher hunts all who trespass here.'\n\n";
+    text += "--- EXCAVATED SEALS (" + Math.min(savedSealsCount, 6) + "/6) ---\n";
     const unlockedSealsInAbyss = Math.min(savedSealsCount, 6);
     for (let i = 0; i < 6; i++) {
       if (i < unlockedSealsInAbyss) {
@@ -2517,16 +2522,20 @@ function buildRealmPageText(pageNum) {
         text += "  - Seal " + (i + 1) + ": [Buried deeper in Sheol. Shatter more seals to decode.]\n";
       }
     }
+    text += "\n--- FIELD NOTES ---\n";
+    text += "'The moment the bark gave way, the warmth vanished and the air turned sharp with static—I wasn't walking on grass anymore, I was standing over something hollow and exposed.\n";
+    text += " Every seal I broke felt like pulling a nail out of a coffin: the dark closed in tighter, my heartbeat drowned out the wind, and I could feel something relentless locking onto my footsteps.\n";
+    text += " Even when I survived or came back up to the trees, that cold pressure stayed with me—proof that some doors don't truly shut behind you.'\n";
     return text;
   }
 
   if (pageNum === 3) {
     if (!discoveredRealms.abaddon) {
-      return "  * [ This page remains sealed until you descend into Abaddon (The Bottomless Pit). ] *\n";
+      return "* [ This page remains sealed until you descend into Abaddon (The Bottomless Pit). ] *\n";
     }
     let text = "";
-    text += "  'The deepest layer of all. Where rules break down entirely and the final crimson fruit ripens for those who conquered the lower dark.'\n\n";
-    text += "  --- EXCAVATED SEALS (" + Math.min(savedPitSealsCount, 9) + "/9) ---\n";
+    text += "'The deepest layer of all. Where rules break down entirely and the final crimson fruit ripens for those who conquered the lower dark.'\n\n";
+    text += "--- EXCAVATED SEALS (" + Math.min(savedPitSealsCount, 9) + "/9) ---\n";
     const unlockedPitSeals = Math.min(savedPitSealsCount, 9);
     for (let i = 0; i < 9; i++) {
       if (i < unlockedPitSeals) {
@@ -2535,30 +2544,25 @@ function buildRealmPageText(pageNum) {
         text += "  - Pit Seal " + (i + 1) + ": [Locked inside Abaddon. Shatter more seals to decode.]\n";
       }
     }
-    text += "\n  --- FIELD NOTES ---\n";
-    text += "  'The green never faded all at once—it thinned, like paint washed thin in rain, until the floorboards beneath the pasture began to hum.\n";
-    text += "   Every time the dark pressed close, the Watcher spoke in an unbroken chain—twin hollow knots dividing each breath while shifted letters hid the true name.\n";
-    text += "   Down where the pit forgets its own floor, the hunter ran and the crown grew heavy—a halo of iron and ash that answers to no gentle hand.'\n";
+    text += "\n--- FIELD NOTES ---\n";
+    text += "'The green never faded all at once—it thinned, like paint washed thin in rain, until the floorboards beneath the pasture began to hum.\n";
+    text += " Every time the dark pressed close, the Watcher spoke in an unbroken chain—twin hollow knots dividing each breath while shifted letters hid the true name.\n";
+    text += " Down where the pit forgets its own floor, the hunter ran and the crown grew heavy—a halo of iron and ash that answers to no gentle hand.'\n";
     if (unlocked.trueEnd) {
       if (loopFate.brokeLoop) {
-        text += "  'Before the threshold, a small white shape stepped into the old hunger. Remembering the Watcher's warning, I let the crown slip from my fingers and walked through where no script could follow.'\n";
+        text += "'Before the threshold, a small white shape stepped into the old hunger. Remembering the Watcher's warning, I let the crown slip from my fingers and walked through where no script could follow.'\n";
       } else if (loopFate.keptLoop) {
-        text += "  'Before the threshold, a small white shape stepped into the old hunger. Despite every warning whispered in the dark, I closed my hand around the turning wheel and took the vigil back.'\n";
+        text += "'Before the threshold, a small white shape stepped into the old hunger. Despite every warning whispered in the dark, I closed my hand around the turning wheel and took the vigil back.'\n";
       }
     }
     return text;
   }
 
   if (pageNum === 4) {
-    let text = "  --- RECORDED WHISPERS ---\n";
     if (recordedWhispers.length > 0) {
-      recordedWhispers.forEach((line) => {
-        text += `  ${line}\n`;
-      });
-    } else {
-      text += "  * [ No whispers recorded yet. Linger near the Watcher in Sheol or Abaddon to record them. ] *\n";
+      return recordedWhispers.map((line) => `  ${line}`).join("\n");
     }
-    return text;
+    return "* [ No whispers recorded yet. Linger near the Watcher in Sheol or Abaddon to record them. ] *";
   }
 
   return "";
@@ -2677,7 +2681,7 @@ function processCommand(cmd) {
       " - trueabyss: Triggers the Bottomless Pit (or Empty Sheol if Crown is worn)\n" +
       " - flee: Triggers the Watcher Chase Phase (if Crown is not yet worn)\n" +
       " - unlockall: Unlocks the 3 base seals, restores The Watcher & spawns Crimson Fruit\n" +
-      " - unlockwhispers: Adds all 17 ciphered acrostic whispers to the Codex [C]\n" +
+      " - unlockwhispers: Adds all 17 ciphered acrostic whispers to Page IV of the Codex [C]\n" +
       " - unlockseals [sheol|pit]: Unlocks all excavated seals in the Codex [C]\n" +
       " - godmode: Toggles invulnerability against The Watcher\n" +
       " - speed <val>: Sets player speed (default: 360)\n" +
@@ -3005,7 +3009,6 @@ function triggerUpsideDown(trueMode = false) {
     hauntedBySheolThisRun = true;
   }
 
-  // Unlock the corresponding realm Codex page on entry
   if (allowPit) {
     discoverRealmPage("abaddon", false);
   } else {
