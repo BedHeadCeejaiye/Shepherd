@@ -2762,10 +2762,6 @@ function refreshPage2() {
 function toggleCodex() {
   syncCodexChestState();
   if (!codexOpen && !codexObtained) {
-    AudioEngine.tone(130, 82, 0.14, 0.09, "triangle", 0);
-    setLore(codexUnlockedByLeaf
-      ? "The leaf-mark has answered, but the chest in the grove has not yet been opened."
-      : "You carry no manuscript yet. A sealed chest waits in the grove for one who completes the harvest.");
     return;
   }
 
@@ -4644,3 +4640,4 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+Analyzing
