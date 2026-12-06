@@ -109,7 +109,7 @@
   }
   #realm-text {
     font-size: 12px;
-    max-width: 140px;
+    max-width: 155px;
     line-height: 1.2;
   }
   @keyframes whisperTremor {
@@ -133,74 +133,6 @@
   }
   #lore-box.whisper-shaking {
     animation: whisperTremor 0.28s infinite;
-  }
-
-  /* Left-Side RTU Pasig Bleed Room inside #game-wrapper */
-  #rtu-bleed-room {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(circle at 50% 45%, rgba(25, 118, 210, 0.24), rgba(9, 14, 24, 0.96) 72%),
-      repeating-linear-gradient(0deg, rgba(100, 181, 246, 0.06) 0px, rgba(100, 181, 246, 0.06) 1px, transparent 1px, transparent 28px),
-      repeating-linear-gradient(90deg, rgba(100, 181, 246, 0.06) 0px, rgba(100, 181, 246, 0.06) 1px, transparent 1px, transparent 28px);
-    border: 2px solid #42a5f5;
-    border-radius: 4px;
-    display: none;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 16px 20px;
-    box-sizing: border-box;
-    z-index: 88;
-    color: #e3f2fd;
-  }
-  .rtu-room-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px dashed rgba(144, 202, 249, 0.35);
-    padding-bottom: 8px;
-    font-size: 11px;
-    letter-spacing: 0.7px;
-  }
-  .rtu-room-tag {
-    color: #ffd54f;
-    font-weight: bold;
-  }
-  .rtu-room-body {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 8px;
-    padding: 12px 14px;
-    background: rgba(10, 18, 32, 0.78);
-    border: 1px solid rgba(100, 181, 246, 0.32);
-  }
-  .rtu-room-heading {
-    font-size: 13px;
-    font-weight: bold;
-    color: #90caf9;
-    letter-spacing: 1px;
-  }
-  .rtu-room-copy {
-    font-size: 12px;
-    line-height: 1.5;
-    color: #e3f2fd;
-    max-width: 490px;
-  }
-  .rtu-room-actions {
-    display: flex;
-    gap: 8px;
-    margin-top: 4px;
-  }
-  .rtu-room-foot {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-top: 1px dashed rgba(144, 202, 249, 0.25);
-    padding-top: 8px;
-    font-size: 10px;
-    color: #90caf9;
   }
 
   #riddle-modal {
@@ -685,28 +617,6 @@
   <div id="game-wrapper">
     <canvas id="gameCanvas" width="600" height="400" tabindex="0"></canvas>
 
-    <!-- Left-Side Bleed Room for RIZAL TECHNOLOGICAL UNIVERSITY PASIG -->
-    <div id="rtu-bleed-room">
-      <div class="rtu-room-top">
-        <span>LEFT BORDER SEAM // BLEED ROOM</span>
-        <span class="rtu-room-tag">PASIG ARCHIVE</span>
-      </div>
-      <div class="rtu-room-body">
-        <div class="rtu-room-heading">RIZAL TECHNOLOGICAL UNIVERSITY PASIG</div>
-        <div class="rtu-room-copy" id="rtu-room-description">
-          Beyond the western edge of the pasture, a blue-gold fracture opens into a quiet room where blueprints and old pastoral code overlap.
-        </div>
-        <div class="rtu-room-actions">
-          <button class="riddle-btn" type="button" onclick="inspectRtuRoom()">INSPECT ARCHIVE</button>
-          <button class="riddle-btn" type="button" onclick="closeRtuRoom()">RETURN TO GROVE [ESC]</button>
-        </div>
-      </div>
-      <div class="rtu-room-foot">
-        <span id="rtu-room-entry-note">SEAM ACTIVE ON LEFT EDGE</span>
-        <span>PRESS [ESC] OR MOVE RIGHT TO RETURN</span>
-      </div>
-    </div>
-
     <div id="codex-pickup-popup">
       <div class="codex-popup-badge">CODEX ACQUIRED</div>
       <div class="codex-popup-title">Torn Manuscript of the Archives</div>
@@ -797,10 +707,6 @@ const sigilsText = document.getElementById("sigils");
 const crownSigil = document.getElementById("crown-sigil");
 const volumeSlider = document.getElementById("volume-slider");
 
-const rtuBleedRoom = document.getElementById("rtu-bleed-room");
-const rtuRoomDescription = document.getElementById("rtu-room-description");
-const rtuRoomEntryNote = document.getElementById("rtu-room-entry-note");
-
 const codexPickupPopup = document.getElementById("codex-pickup-popup");
 let codexPickupTimer = null;
 
@@ -826,10 +732,9 @@ const consoleInput = document.getElementById("console-input");
 
 let consoleOpen = false;
 let codexOpen = false;
-// Pages: 1 = Eden's Grove, 2 = Sheol, 3 = Abaddon, 4 = Recorded Whispers (2nd to last), 5 = Ink & Notes (last)
 let codexActivePage = 1;
 let riddleModalOpen = false;
-let rtuRoomOpen = false;
+let inRtuClassroom = false;
 let rtuBleedRoomUnlocked = localStorage.getItem("eden_abyss_rtu_bleed_unlocked") === "true";
 let godMode = false;
 
@@ -839,6 +744,25 @@ const CODEX_PAGES = [
   { page: 3, roman: "III", shortTitle: "ABADDON" },
   { page: 4, roman: "IV", shortTitle: "RECORDED WHISPERS" },
   { page: 5, roman: "V", shortTitle: "INK & NOTES" }
+];
+
+// RTU Pasig Classroom Furniture & Interactive Objects
+const rtuWhiteboard = { x: 185, y: 12, width: 230, height: 14 };
+const rtuTeacherDesk = { x: 245, y: 48, width: 110, height: 28 };
+const rtuClassroomDoor = { x: 584, y: 165, width: 16, height: 70 };
+const rtuStudentDesks = [
+  // Row 1
+  { x: 115, y: 118, width: 54, height: 28 },
+  { x: 273, y: 118, width: 54, height: 28 },
+  { x: 431, y: 118, width: 54, height: 28 },
+  // Row 2
+  { x: 115, y: 196, width: 54, height: 28 },
+  { x: 273, y: 196, width: 54, height: 28 },
+  { x: 431, y: 196, width: 54, height: 28 },
+  // Row 3
+  { x: 115, y: 274, width: 54, height: 28 },
+  { x: 273, y: 274, width: 54, height: 28 },
+  { x: 431, y: 274, width: 54, height: 28 }
 ];
 
 function hideCodexPickupPopup() {
@@ -1179,49 +1103,46 @@ function clearMovementKeys() {
   }
 }
 
-function openRtuRoom(fromLeftEdge = false) {
+function enterRtuClassroom() {
+  inRtuClassroom = true;
   rtuBleedRoomUnlocked = true;
   localStorage.setItem("eden_abyss_rtu_bleed_unlocked", "true");
   hideCodexPickupPopup();
-  clearMovementKeys();
-  stopAllAudio();
-  rtuRoomOpen = true;
-  rtuRoomEntryNote.innerText = fromLeftEdge
-    ? "ENTERED VIA WESTERN BORDER SEAM"
-    : "BLEED OPENED AT LEFT EDGE OF PASTURE";
-  rtuRoomDescription.innerText =
-    "Beyond the western edge of the pasture, a blue-gold fracture opens into a quiet room where RIZAL TECHNOLOGICAL UNIVERSITY PASIG echoes through the code.";
-  rtuBleedRoom.style.display = "flex";
-  realmText.innerText = "REALM: RTU PASIG BLEED";
+  player.x = canvas.width - player.size - 22;
+  player.y = Math.max(96, Math.min(canvas.height - player.size - 24, player.y));
+  playerStillTimer = performance.now();
+  lastPlayerX = player.x;
+  lastPlayerY = player.y;
+  isWhispering = false;
+  setWhisperShake(false);
+
+  realmText.innerText = "REALM: RTU PASIG";
   realmText.style.color = "#90caf9";
+  scoreTextTop.innerText = "ROOM 304 // PASIG";
+  scoreTextBottom.innerText = "ARCHIVE";
+  scoreTextTop.style.color = "#90caf9";
+
   loreBox.style.background = "#0d1726";
   loreBox.style.borderLeft = "4px solid #42a5f5";
   loreBox.style.color = "#e3f2fd";
-  setLore("LEFT-SIDE BLEED ROOM — Rizal Technological University Pasig hums along the western border.");
+  loreBox.style.fontStyle = "normal";
+  setLore("RIZAL TECHNOLOGICAL UNIVERSITY PASIG — Quiet fluorescent light hums over empty rows of desks.");
   AudioEngine.updateBeds(false, false, 0);
 }
 
-function inspectRtuRoom() {
-  rtuRoomDescription.innerText =
-    "ARCHIVE NOTE: RIZAL TECHNOLOGICAL UNIVERSITY PASIG — An out-of-realm seam stitched into the left edge of the shepherd's pasture.";
-  AudioEngine.tone(440, 659.25, 0.25, 0.07, "sine", 0);
-  setLore("You trace the Pasig archive inscription along the left-side bleed room.");
-}
-
-function closeRtuRoom() {
-  if (!rtuRoomOpen) return;
-  rtuRoomOpen = false;
-  rtuBleedRoom.style.display = "none";
-  clearMovementKeys();
-  player.x = 18;
+function exitRtuClassroom() {
+  if (!inRtuClassroom) return;
+  inRtuClassroom = false;
+  player.x = 6;
   player.y = Math.max(16, Math.min(canvas.height - player.size - 16, player.y));
   playerStillTimer = performance.now();
   lastPlayerX = player.x;
   lastPlayerY = player.y;
+  scoreTextTop.innerText = `FRUITS GATHERED: ${score}`;
+  scoreTextBottom.innerText = `/ 20`;
+  scoreTextTop.style.color = "#ffffff";
   syncEdenRealmDisplay();
-  if (!consoleOpen && !codexOpen && !riddleModalOpen) {
-    canvas.focus();
-  }
+  AudioEngine.updateBeds(false, false, 0);
 }
 
 function openRiddleModal() {
@@ -1243,7 +1164,7 @@ function closeRiddleModal() {
   riddleModal.style.display = "none";
   clearMovementKeys();
   playerStillTimer = performance.now();
-  if (!consoleOpen && !codexOpen && !rtuRoomOpen) {
+  if (!consoleOpen && !codexOpen) {
     canvas.focus();
   }
 }
@@ -1273,10 +1194,14 @@ function submitRiddleAnswer() {
     triggerCipherSolvedPayoff();
   } else if (normalized === normalizeAnswerCode(RTU_PASIG_TRIGGER)) {
     riddleAnswerInput.value = "";
+    rtuBleedRoomUnlocked = true;
+    localStorage.setItem("eden_abyss_rtu_bleed_unlocked", "true");
     closeRiddleModal();
-    wiseTreeShockwave = { radius: 22, alpha: 0.95 };
-    AudioEngine.tone(392.0, 587.33, 0.3, 0.08, "triangle", 0);
-    openRtuRoom(false);
+    // Keep the grove visually unchanged; restore normal pasture lore so it looks like nothing happened
+    setWhisperShake(false);
+    loreBox.style.color = "#e0e0e0";
+    loreBox.style.fontStyle = "normal";
+    setLore(savedLoreText);
   } else {
     riddleAnswerInput.style.borderColor = "#ff1744";
     riddleModalFeedback.innerText = "The bark stays silent. That is not what woke up inside the pasture.";
@@ -1333,7 +1258,7 @@ function clearLoopFate() {
 }
 
 function evaluateCorruptedEdenDemonKing() {
-  if (isUpsideDown || gameOver) return;
+  if (isUpsideDown || inRtuClassroom || gameOver) return;
   if (!hasCrownEquipped()) return;
   if (cheatedThisRun || diedToWatcherThisRun) return;
 
@@ -1751,7 +1676,7 @@ const AudioEngine = (() => {
 
   function updateBeds(isAbyss, isPit, proximity = 0) {
     const vol = parseFloat(volumeSlider.value) || 0;
-    const overlayBlocked = Boolean(gameOver || consoleOpen || codexOpen || riddleModalOpen || rtuRoomOpen);
+    const overlayBlocked = Boolean(gameOver || consoleOpen || codexOpen || riddleModalOpen);
 
     if (!ctx || !initialized || vol <= 0 || overlayBlocked) {
       stopAll();
@@ -1764,6 +1689,16 @@ const AudioEngine = (() => {
 
     const now = ctx.currentTime;
     const pan = computeWatcherPan();
+
+    if (inRtuClassroom) {
+      edenBreezeFilter.frequency.setTargetAtTime(220, now, 0.15);
+      edenBreezeGain.gain.setTargetAtTime(0.007, now, 0.15);
+      edenRotGain.gain.setTargetAtTime(0.008, now, 0.15);
+      droneGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      abyssWindGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      proximityStaticGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      return;
+    }
 
     if (!isAbyss) {
       const corruption = hasCrownEquipped() ? 1.0 : (hauntedBySheolThisRun ? 0.65 : (score >= 8 ? (score - 7) / 13 : 0));
@@ -2122,7 +2057,7 @@ function playDoorStepSound() {
 canvas.focus();
 canvas.addEventListener("click", () => {
   unlockAudio();
-  if (!consoleOpen && !codexOpen && !riddleModalOpen && !rtuRoomOpen) canvas.focus();
+  if (!consoleOpen && !codexOpen && !riddleModalOpen) canvas.focus();
 });
 
 const savedEndings = JSON.parse(localStorage.getItem("eden_abyss_endings")) || {};
@@ -2437,7 +2372,7 @@ function checkForbiddenFruitSpawn() {
   unlocked = Object.assign(unlocked, freshEndings);
   syncCodexChestState();
   forbiddenFruit.active = allBaseEndingsUnlocked() && !hasCrownEquipped();
-  if (!isUpsideDown && !gameOver) {
+  if (!isUpsideDown && !inRtuClassroom && !gameOver) {
     evaluateCorruptedEdenDemonKing();
     if (demonKingTriggerTimer > 0) return;
 
@@ -2651,7 +2586,7 @@ function buildRealmPageText(pageNum) {
     text += " Over in the corner, the Wise Tree felt older than the rest of the grove—like a riddle rooted in bark, waiting for me to notice what was written between the lines.'\n";
 
     if (rtuBleedRoomUnlocked) {
-      text += "\n[ LEFT-SIDE BLEED ROOM ]: RIZAL TECHNOLOGICAL UNIVERSITY PASIG (Western Border Seam)\n";
+      text += "\n[ WESTERN BORDER ]: RIZAL TECHNOLOGICAL UNIVERSITY PASIG (Room 304)\n";
     }
     if (cipherUnwound || badges.cipherDecoded) {
       text += "\n[ WISE TREE CIPHER UNWOUND ]: 'THE SHEEP CAME ALIVE'\n";
@@ -2770,7 +2705,6 @@ function toggleCodex() {
     hideCodexPickupPopup();
     if (consoleOpen) toggleConsole();
     if (riddleModalOpen) closeRiddleModal();
-    if (rtuRoomOpen) closeRtuRoom();
     clearMovementKeys();
     stopAllAudio();
     checkAllBadges();
@@ -2790,7 +2724,7 @@ function toggleCodex() {
 }
 
 function syncEdenRealmDisplay() {
-  if (isUpsideDown || gameOver || rtuRoomOpen) return;
+  if (isUpsideDown || inRtuClassroom || gameOver) return;
   discoverRealmPage("eden", false);
   setWhisperShake(false);
   const rot = getEdenRotLevel();
@@ -2890,8 +2824,7 @@ function processCommand(cmd) {
     codexUnlockedByLeaf = false;
     codexObtained = false;
     rtuBleedRoomUnlocked = false;
-    rtuRoomOpen = false;
-    rtuBleedRoom.style.display = "none";
+    inRtuClassroom = false;
     hideCodexPickupPopup();
     wiseTreeTouches = 0;
     wiseTreeRiddleHeard = false;
@@ -3013,7 +2946,17 @@ function processCommand(cmd) {
       player.x = 40 + Math.random() * (canvas.width - 100);
       player.y = 40 + Math.random() * (canvas.height - 80);
       let valid = true;
-      if (!isUpsideDown) {
+      if (inRtuClassroom) {
+        if (checkCollision(player.x, player.y, player.size, player.size, rtuTeacherDesk.x, rtuTeacherDesk.y, rtuTeacherDesk.width, rtuTeacherDesk.height)) {
+          valid = false;
+        }
+        for (const desk of rtuStudentDesks) {
+          if (checkCollision(player.x, player.y, player.size, player.size, desk.x, desk.y, desk.width, desk.height + 8)) {
+            valid = false;
+            break;
+          }
+        }
+      } else if (!isUpsideDown) {
         for (const tree of forestTrees) {
           if (checkCollision(player.x, player.y, player.size, player.size, tree.x, tree.y, tree.width, tree.height)) {
             valid = false;
@@ -3050,7 +2993,6 @@ function toggleConsole() {
     hideCodexPickupPopup();
     if (codexOpen) toggleCodex();
     if (riddleModalOpen) closeRiddleModal();
-    if (rtuRoomOpen) closeRtuRoom();
     clearMovementKeys();
     stopAllAudio();
     consoleOverlay.style.display = "flex";
@@ -3081,17 +3023,9 @@ window.addEventListener("keydown", (e) => {
     return;
   }
 
-  if (e.key.toLowerCase() === "c" && !consoleOpen && !riddleModalOpen && !rtuRoomOpen) {
+  if (e.key.toLowerCase() === "c" && !consoleOpen && !riddleModalOpen) {
     e.preventDefault();
     toggleCodex();
-    return;
-  }
-
-  if (rtuRoomOpen) {
-    if (e.key === "Escape" || e.key.toLowerCase() === "d" || e.key === "ArrowRight") {
-      e.preventDefault();
-      closeRtuRoom();
-    }
     return;
   }
 
@@ -3112,7 +3046,7 @@ window.addEventListener("keydown", (e) => {
 });
 
 window.addEventListener("keyup", (e) => {
-  if (consoleOpen || codexOpen || riddleModalOpen || rtuRoomOpen) return;
+  if (consoleOpen || codexOpen || riddleModalOpen) return;
   keys[e.key.toLowerCase()] = false;
 });
 
@@ -3162,6 +3096,7 @@ function spawnPhantomItem() {
 function triggerUpsideDown(trueMode = false) {
   stopAllAudio();
   hideCodexPickupPopup();
+  inRtuClassroom = false;
 
   const enterEmptySheol = hasCrownEquipped();
   watcherConsumed = enterEmptySheol;
@@ -3315,10 +3250,10 @@ function respawnAfterRunEnd() {
   stopAllAudio();
   clearMovementKeys();
   if (riddleModalOpen) closeRiddleModal();
-  if (rtuRoomOpen) closeRtuRoom();
 
   discoverRealmPage("eden", false);
 
+  inRtuClassroom = false;
   isUpsideDown = false;
   isTrueAbyss = false;
   gameOver = false;
@@ -3522,18 +3457,94 @@ function drawWiseTreeShockwave() {
   ctx.restore();
 }
 
-function drawLeftBleedSeam() {
-  if (isUpsideDown || !rtuBleedRoomUnlocked) return;
-  const pulse = (Math.sin(glitchTimer * 0.1) + 1) * 0.5;
-  ctx.save();
-  ctx.strokeStyle = `rgba(100, 181, 246, ${(0.55 + pulse * 0.4).toFixed(2)})`;
-  ctx.lineWidth = 3;
-  ctx.setLineDash([6, 4]);
-  ctx.beginPath();
-  ctx.moveTo(2, 12);
-  ctx.lineTo(2, canvas.height - 12);
-  ctx.stroke();
-  ctx.restore();
+function drawRtuClassroom() {
+  // Classroom Tiled Floor
+  ctx.fillStyle = "#cfd8dc";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle floor tile grid
+  ctx.strokeStyle = "rgba(120, 144, 156, 0.28)";
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx < canvas.width; gx += 40) {
+    ctx.beginPath();
+    ctx.moveTo(gx, 0);
+    ctx.lineTo(gx, canvas.height);
+    ctx.stroke();
+  }
+  for (let gy = 0; gy < canvas.height; gy += 40) {
+    ctx.beginPath();
+    ctx.moveTo(0, gy);
+    ctx.lineTo(canvas.width, gy);
+    ctx.stroke();
+  }
+
+  // Classroom Walls (Top, Bottom, Left, and Right except exit doorway)
+  ctx.fillStyle = "#263238";
+  ctx.fillRect(0, 0, canvas.width, 12);
+  ctx.fillRect(0, canvas.height - 12, canvas.width, 12);
+  ctx.fillRect(0, 0, 12, canvas.height);
+  ctx.fillRect(canvas.width - 12, 0, 12, rtuClassroomDoor.y);
+  ctx.fillRect(canvas.width - 12, rtuClassroomDoor.y + rtuClassroomDoor.height, 12, canvas.height - (rtuClassroomDoor.y + rtuClassroomDoor.height));
+
+  // East Doorway back to Eden's Grove
+  ctx.fillStyle = "#4caf50";
+  ctx.fillRect(canvas.width - 8, rtuClassroomDoor.y, 8, rtuClassroomDoor.height);
+  ctx.strokeStyle = "#1b5e20";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(canvas.width - 12, rtuClassroomDoor.y, 12, rtuClassroomDoor.height);
+
+  // Front Whiteboard
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height);
+  ctx.strokeStyle = "#546e7a";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height);
+
+  // Faint marker writing on whiteboard
+  ctx.fillStyle = "#1565c0";
+  ctx.font = "bold 8px Courier New";
+  ctx.textAlign = "center";
+  ctx.fillText("RIZAL TECHNOLOGICAL UNIVERSITY - PASIG", rtuWhiteboard.x + rtuWhiteboard.width / 2, rtuWhiteboard.y + 10);
+
+  // Teacher's Desk & Chair
+  ctx.fillStyle = "#5d4037";
+  ctx.fillRect(rtuTeacherDesk.x, rtuTeacherDesk.y, rtuTeacherDesk.width, rtuTeacherDesk.height);
+  ctx.strokeStyle = "#3e2723";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(rtuTeacherDesk.x, rtuTeacherDesk.y, rtuTeacherDesk.width, rtuTeacherDesk.height);
+  // Laptop / Stack of papers on teacher's desk
+  ctx.fillStyle = "#90a4ae";
+  ctx.fillRect(rtuTeacherDesk.x + 18, rtuTeacherDesk.y + 7, 18, 12);
+  ctx.fillStyle = "#fafafa";
+  ctx.fillRect(rtuTeacherDesk.x + 72, rtuTeacherDesk.y + 8, 16, 11);
+
+  // Student Desks & Chairs
+  for (const desk of rtuStudentDesks) {
+    // Chair behind desk
+    ctx.fillStyle = "#37474f";
+    ctx.fillRect(desk.x + 15, desk.y + desk.height + 1, 24, 7);
+
+    // Desk shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
+    ctx.fillRect(desk.x + 2, desk.y + 3, desk.width, desk.height);
+
+    // Wooden desk surface
+    ctx.fillStyle = "#8d6e63";
+    ctx.fillRect(desk.x, desk.y, desk.width, desk.height);
+    ctx.strokeStyle = "#4e342e";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(desk.x, desk.y, desk.width, desk.height);
+  }
+
+  // Player in classroom
+  drawPlayerWatcherRings(player.x, player.y, player.size);
+  ctx.fillStyle = godMode ? "#ffd700" : "#ffffff";
+  ctx.fillRect(player.x, player.y, player.size, player.size);
+  ctx.strokeStyle = "#263238";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(player.x, player.y, player.size, player.size);
+  ctx.fillStyle = hasCrownEquipped() ? "#ff1744" : "#000000";
+  ctx.fillRect(player.x + 12, player.y + 5, 3, 3);
 }
 
 function drawGlitchTearOverlay() {
@@ -3566,7 +3577,7 @@ function drawPlayerWatcherRings(px, py, psize) {
 }
 
 function drawDemonKingSideCallout() {
-  if (demonKingTriggerTimer <= 0 || isUpsideDown || gameOver) return;
+  if (demonKingTriggerTimer <= 0 || isUpsideDown || inRtuClassroom || gameOver) return;
 
   const alpha = Math.min(1, demonKingTriggerTimer / 0.75);
   const px = player.x + player.size / 2;
@@ -3669,6 +3680,13 @@ function drawSheolSheep() {
 }
 
 function updateSanityBorder() {
+  if (inRtuClassroom) {
+    updateAmbientSoundscape(0, false, false);
+    canvas.style.borderColor = "#42a5f5";
+    canvas.style.boxShadow = "0 0 18px rgba(66, 165, 245, 0.35)";
+    return;
+  }
+
   if (!isUpsideDown || gameOver) {
     updateAmbientSoundscape(0, false, false);
     if (!gameOver) {
@@ -3895,9 +3913,81 @@ function updateEmptySheolCinematic(dt) {
   }
 }
 
+function updateClassroom(dt) {
+  let moveDistance = player.speed * dt;
+  let touchedWhiteboard = false;
+
+  // Horizontal movement
+  let nextX = player.x;
+  if (keys["a"] || keys["arrowleft"]) nextX -= moveDistance;
+  if (keys["d"] || keys["arrowright"]) nextX += moveDistance;
+
+  // Exit right side back into Eden's Grove
+  if (nextX > canvas.width - player.size) {
+    exitRtuClassroom();
+    return;
+  }
+
+  nextX = Math.max(12, nextX);
+  let collidedX = false;
+
+  if (checkCollision(nextX, player.y, player.size, player.size, rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height + 4)) {
+    collidedX = true;
+    touchedWhiteboard = true;
+  }
+  if (checkCollision(nextX, player.y, player.size, player.size, rtuTeacherDesk.x, rtuTeacherDesk.y, rtuTeacherDesk.width, rtuTeacherDesk.height)) {
+    collidedX = true;
+  }
+  for (const desk of rtuStudentDesks) {
+    if (checkCollision(nextX, player.y, player.size, player.size, desk.x, desk.y, desk.width, desk.height + 8)) {
+      collidedX = true;
+      break;
+    }
+  }
+  if (!collidedX) {
+    player.x = nextX;
+  }
+
+  // Vertical movement
+  let nextY = player.y;
+  if (keys["w"] || keys["arrowup"]) nextY -= moveDistance;
+  if (keys["s"] || keys["arrowdown"]) nextY += moveDistance;
+  nextY = Math.max(12, Math.min(canvas.height - player.size - 12, nextY));
+
+  let collidedY = false;
+  if (checkCollision(player.x, nextY, player.size, player.size, rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height + 4)) {
+    collidedY = true;
+    touchedWhiteboard = true;
+  }
+  if (checkCollision(player.x, nextY, player.size, player.size, rtuTeacherDesk.x, rtuTeacherDesk.y, rtuTeacherDesk.width, rtuTeacherDesk.height)) {
+    collidedY = true;
+  }
+  for (const desk of rtuStudentDesks) {
+    if (checkCollision(player.x, nextY, player.size, player.size, desk.x, desk.y, desk.width, desk.height + 8)) {
+      collidedY = true;
+      break;
+    }
+  }
+  if (!collidedY) {
+    player.y = nextY;
+  }
+
+  if (touchedWhiteboard) {
+    setLore("WHITEBOARD NOTE: 'RIZAL TECHNOLOGICAL UNIVERSITY PASIG — Systems Integration & Architecture // Room 304'");
+  }
+
+  updateSanityBorder();
+  glitchTimer += dt * 60;
+}
+
 function update(dt) {
-  if (consoleOpen || codexOpen || riddleModalOpen || rtuRoomOpen) {
+  if (consoleOpen || codexOpen || riddleModalOpen) {
     stopAllAudio();
+    return;
+  }
+
+  if (inRtuClassroom) {
+    updateClassroom(dt);
     return;
   }
 
@@ -3977,9 +4067,9 @@ function update(dt) {
     if (keys["a"] || keys["arrowleft"]) nextX -= moveDistance;
     if (keys["d"] || keys["arrowright"]) nextX += moveDistance;
 
+    // Smoothly pass through the left border into the RTU Pasig Classroom once unlocked
     if (!isUpsideDown && rtuBleedRoomUnlocked && nextX < 0) {
-      player.x = 0;
-      openRtuRoom(true);
+      enterRtuClassroom();
       return;
     }
 
@@ -4069,7 +4159,7 @@ function update(dt) {
 
   if (!isUpsideDown && touchedWiseTreeThisFrame) {
     handleWiseTreeTouch();
-    if (riddleModalOpen || rtuRoomOpen) return;
+    if (riddleModalOpen) return;
   }
 
   if (!isUpsideDown && touchedAnomalyThisFrame) {
@@ -4352,6 +4442,12 @@ function drawWatcher(wx, wy, wsize, fleeing = false) {
 function draw() {
   ctx.save();
 
+  if (inRtuClassroom) {
+    drawRtuClassroom();
+    ctx.restore();
+    return;
+  }
+
   if (shakeTime > 0) {
     const dx = (Math.random() - 0.5) * 14;
     const dy = (Math.random() - 0.5) * 14;
@@ -4381,8 +4477,6 @@ function draw() {
     for (let i = 0; i < 10; i++) {
       ctx.fillRect((i * 59) % 580, (i * 83) % 380, 4, 4);
     }
-
-    drawLeftBleedSeam();
 
     if (isFlickering) {
       ctx.fillStyle = "#ffffff";
@@ -4640,4 +4734,3 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
-Analyzing
