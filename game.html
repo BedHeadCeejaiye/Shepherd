@@ -135,6 +135,33 @@
     animation: whisperTremor 0.28s infinite;
   }
 
+  #logo-note-modal {
+    position: absolute;
+    top: 52px;
+    left: 160px;
+    width: 280px;
+    height: 280px;
+    background: #141210;
+    border: 2px solid #8c6623;
+    box-shadow: 0 0 28px rgba(0, 0, 0, 0.88);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    box-sizing: border-box;
+    z-index: 97;
+    cursor: pointer;
+    background-image: radial-gradient(circle, #211c18 0%, #0d0b09 100%);
+  }
+  #logo-note-canvas {
+    width: 220px;
+    height: 220px;
+    display: block;
+    background: #181512;
+    border: 1px solid #5c4033;
+    box-sizing: border-box;
+  }
+
   #riddle-modal {
     position: absolute;
     top: 86px;
@@ -627,6 +654,10 @@
       </div>
     </div>
 
+    <div id="logo-note-modal" onclick="closeLogoNoteModal()" title="Click to close">
+      <canvas id="logo-note-canvas" width="220" height="220"></canvas>
+    </div>
+
     <div id="riddle-modal">
       <div id="riddle-modal-title">~ THE GROVE'S RIDDLE ~</div>
       <div id="riddle-modal-question"></div>
@@ -715,6 +746,75 @@ const riddleModalQuestion = document.getElementById("riddle-modal-question");
 const riddleModalFeedback = document.getElementById("riddle-modal-feedback");
 const riddleAnswerInput = document.getElementById("riddle-answer-input");
 
+const logoNoteModal = document.getElementById("logo-note-modal");
+const logoNoteCanvas = document.getElementById("logo-note-canvas");
+const logoNoteCtx = logoNoteCanvas.getContext("2d");
+
+const RTU_LOGO_SRC =
+  (window.CLOVER_ASSETS && (window.CLOVER_ASSETS["rtu.jpg"] || window.CLOVER_ASSETS["rtu.png"] || window.CLOVER_ASSETS["logo.png"])) ||
+  "https://raw.githubusercontent.com/BedHeadCeejaiye/Shepherd/main/LOGO./rtu.jpg";
+
+let rtuLogoImg = null;
+let rtuLogoLoaded = false;
+
+function initRtuLogoImage() {
+  if (rtuLogoImg) return;
+  rtuLogoImg = new Image();
+  rtuLogoImg.crossOrigin = "anonymous";
+  rtuLogoImg.onload = () => {
+    rtuLogoLoaded = true;
+    if (logoNoteOpen) {
+      drawLogoNotePicture();
+    }
+  };
+  rtuLogoImg.onerror = () => {
+    rtuLogoLoaded = false;
+  };
+  rtuLogoImg.src = RTU_LOGO_SRC;
+}
+
+function drawLogoNotePicture() {
+  initRtuLogoImage();
+  const w = logoNoteCanvas.width;
+  const h = logoNoteCanvas.height;
+  logoNoteCtx.clearRect(0, 0, w, h);
+  logoNoteCtx.fillStyle = "#181512";
+  logoNoteCtx.fillRect(0, 0, w, h);
+
+  if (rtuLogoLoaded && rtuLogoImg && rtuLogoImg.naturalWidth > 0) {
+    const pad = 16;
+    const availW = w - pad * 2;
+    const availH = h - pad * 2;
+    const scale = Math.min(availW / rtuLogoImg.naturalWidth, availH / rtuLogoImg.naturalHeight);
+    const drawW = rtuLogoImg.naturalWidth * scale;
+    const drawH = rtuLogoImg.naturalHeight * scale;
+    const drawX = (w - drawW) / 2;
+    const drawY = (h - drawH) / 2;
+    logoNoteCtx.drawImage(rtuLogoImg, drawX, drawY, drawW, drawH);
+  }
+}
+
+function openLogoNoteModal() {
+  if (logoNoteOpen) return;
+  hideCodexPickupPopup();
+  clearMovementKeys();
+  stopAllAudio();
+  logoNoteOpen = true;
+  drawLogoNotePicture();
+  logoNoteModal.style.display = "flex";
+}
+
+function closeLogoNoteModal() {
+  if (!logoNoteOpen) return;
+  logoNoteOpen = false;
+  logoNoteModal.style.display = "none";
+  clearMovementKeys();
+  playerStillTimer = performance.now();
+  if (!consoleOpen && !codexOpen && !riddleModalOpen) {
+    canvas.focus();
+  }
+}
+
 const codexOverlay = document.getElementById("codex-overlay");
 const codexPageTitle = document.getElementById("codex-page-title");
 const codexPrevBtn = document.getElementById("codex-prev-btn");
@@ -734,6 +834,7 @@ let consoleOpen = false;
 let codexOpen = false;
 let codexActivePage = 1;
 let riddleModalOpen = false;
+let logoNoteOpen = false;
 let inRtuClassroom = false;
 let rtuBleedRoomUnlocked = localStorage.getItem("eden_abyss_rtu_bleed_unlocked") === "true";
 let godMode = false;
@@ -748,6 +849,7 @@ const CODEX_PAGES = [
 
 // RTU Pasig Classroom Furniture & Interactive Objects
 const rtuWhiteboard = { x: 185, y: 12, width: 230, height: 14 };
+const rtuWhiteboardNote = { x: 424, y: 12, width: 14, height: 14 };
 const rtuTeacherDesk = { x: 245, y: 48, width: 110, height: 28 };
 const rtuClassroomDoor = { x: 584, y: 165, width: 16, height: 70 };
 const rtuStudentDesks = [
@@ -1146,6 +1248,7 @@ function exitRtuClassroom() {
 }
 
 function openRiddleModal() {
+  if (logoNoteOpen) closeLogoNoteModal();
   hideCodexPickupPopup();
   clearMovementKeys();
   stopAllAudio();
@@ -2057,7 +2160,7 @@ function playDoorStepSound() {
 canvas.focus();
 canvas.addEventListener("click", () => {
   unlockAudio();
-  if (!consoleOpen && !codexOpen && !riddleModalOpen) canvas.focus();
+  if (!consoleOpen && !codexOpen && !riddleModalOpen && !logoNoteOpen) canvas.focus();
 });
 
 const savedEndings = JSON.parse(localStorage.getItem("eden_abyss_endings")) || {};
@@ -2705,6 +2808,7 @@ function toggleCodex() {
     hideCodexPickupPopup();
     if (consoleOpen) toggleConsole();
     if (riddleModalOpen) closeRiddleModal();
+    if (logoNoteOpen) closeLogoNoteModal();
     clearMovementKeys();
     stopAllAudio();
     checkAllBadges();
@@ -2993,6 +3097,7 @@ function toggleConsole() {
     hideCodexPickupPopup();
     if (codexOpen) toggleCodex();
     if (riddleModalOpen) closeRiddleModal();
+    if (logoNoteOpen) closeLogoNoteModal();
     clearMovementKeys();
     stopAllAudio();
     consoleOverlay.style.display = "flex";
@@ -3023,13 +3128,19 @@ window.addEventListener("keydown", (e) => {
     return;
   }
 
-  if (e.key.toLowerCase() === "c" && !consoleOpen && !riddleModalOpen) {
+  if (logoNoteOpen && (e.key === "Escape" || e.key === "Enter" || e.key === " ")) {
+    e.preventDefault();
+    closeLogoNoteModal();
+    return;
+  }
+
+  if (e.key.toLowerCase() === "c" && !consoleOpen && !riddleModalOpen && !logoNoteOpen) {
     e.preventDefault();
     toggleCodex();
     return;
   }
 
-  if (consoleOpen || codexOpen || riddleModalOpen) return;
+  if (consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen) return;
 
   keys[e.key.toLowerCase()] = true;
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(e.key.toLowerCase())) {
@@ -3506,6 +3617,15 @@ function drawRtuClassroom() {
   ctx.textAlign = "center";
   ctx.fillText("RIZAL TECHNOLOGICAL UNIVERSITY - PASIG", rtuWhiteboard.x + rtuWhiteboard.width / 2, rtuWhiteboard.y + 10);
 
+  // Note next to the whiteboard
+  ctx.fillStyle = "#fff9c4";
+  ctx.fillRect(rtuWhiteboardNote.x, rtuWhiteboardNote.y, rtuWhiteboardNote.width, rtuWhiteboardNote.height);
+  ctx.strokeStyle = "#8d6e63";
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(rtuWhiteboardNote.x, rtuWhiteboardNote.y, rtuWhiteboardNote.width, rtuWhiteboardNote.height);
+  ctx.fillStyle = "#4e342e";
+  ctx.fillRect(rtuWhiteboardNote.x + 5, rtuWhiteboardNote.y + 5, 4, 4);
+
   // Teacher's Desk & Chair
   ctx.fillStyle = "#5d4037";
   ctx.fillRect(rtuTeacherDesk.x, rtuTeacherDesk.y, rtuTeacherDesk.width, rtuTeacherDesk.height);
@@ -3916,6 +4036,7 @@ function updateEmptySheolCinematic(dt) {
 function updateClassroom(dt) {
   let moveDistance = player.speed * dt;
   let touchedWhiteboard = false;
+  let touchedWhiteboardNote = false;
 
   // Horizontal movement
   let nextX = player.x;
@@ -3934,6 +4055,10 @@ function updateClassroom(dt) {
   if (checkCollision(nextX, player.y, player.size, player.size, rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height + 4)) {
     collidedX = true;
     touchedWhiteboard = true;
+  }
+  if (checkCollision(nextX, player.y, player.size, player.size, rtuWhiteboardNote.x, rtuWhiteboardNote.y, rtuWhiteboardNote.width, rtuWhiteboardNote.height + 6)) {
+    collidedX = true;
+    touchedWhiteboardNote = true;
   }
   if (checkCollision(nextX, player.y, player.size, player.size, rtuTeacherDesk.x, rtuTeacherDesk.y, rtuTeacherDesk.width, rtuTeacherDesk.height)) {
     collidedX = true;
@@ -3959,6 +4084,10 @@ function updateClassroom(dt) {
     collidedY = true;
     touchedWhiteboard = true;
   }
+  if (checkCollision(player.x, nextY, player.size, player.size, rtuWhiteboardNote.x, rtuWhiteboardNote.y, rtuWhiteboardNote.width, rtuWhiteboardNote.height + 6)) {
+    collidedY = true;
+    touchedWhiteboardNote = true;
+  }
   if (checkCollision(player.x, nextY, player.size, player.size, rtuTeacherDesk.x, rtuTeacherDesk.y, rtuTeacherDesk.width, rtuTeacherDesk.height)) {
     collidedY = true;
   }
@@ -3972,6 +4101,11 @@ function updateClassroom(dt) {
     player.y = nextY;
   }
 
+  if (touchedWhiteboardNote) {
+    openLogoNoteModal();
+    return;
+  }
+
   if (touchedWhiteboard) {
     setLore("WHITEBOARD NOTE: 'RIZAL TECHNOLOGICAL UNIVERSITY PASIG — Systems Integration & Architecture // Room 304'");
   }
@@ -3981,7 +4115,7 @@ function updateClassroom(dt) {
 }
 
 function update(dt) {
-  if (consoleOpen || codexOpen || riddleModalOpen) {
+  if (consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen) {
     stopAllAudio();
     return;
   }
@@ -4729,6 +4863,7 @@ function loop(currentTime) {
   requestAnimationFrame(loop);
 }
 
+initRtuLogoImage();
 respawnAfterRunEnd();
 requestAnimationFrame(loop);
 </script>
