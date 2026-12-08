@@ -616,6 +616,42 @@
     font-size: 13px;
     outline: none;
   }
+
+  /* ===== Main / pause menu ===== */
+  #game-menu {
+    position: absolute; inset: 0; z-index: 50;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(8, 10, 16, 0.93); border-radius: 4px; text-align: center;
+  }
+  #game-menu.pause { background: rgba(8, 10, 16, 0.82); }
+  #game-menu.pause .menu-title { margin-bottom: 24px; }
+  #game-menu > *:not(canvas) { position: relative; z-index: 1; }
+  #menu-fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0 !important; pointer-events: none; border: none !important; border-radius: 4px; }
+  #game-menu::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 42%, rgba(0,0,0,0.7) 100%); pointer-events: none; z-index: 2; border-radius: 4px; }
+  #game-menu .menu-title { animation: menuFlicker 5s infinite, menuGlitch 9s infinite; }
+  @keyframes menuGlitch {
+    0%, 95%, 100% { transform: none; text-shadow: 0 0 14px rgba(255,215,0,0.35); }
+    95.5% { transform: translateX(-3px); text-shadow: 3px 0 #ff1744, -3px 0 #00e5ff; }
+    96.5% { transform: translateX(4px) skewX(-6deg); text-shadow: -3px 0 #ff1744, 3px 0 #00e5ff; }
+    97.5% { transform: translateX(-2px); text-shadow: 2px 0 #ff1744, -2px 0 #00e5ff; }
+  }
+  .menu-credit-line { margin: 5px 0; }
+  .menu-credit-line span { color: #8fa89b; }
+  #game-menu .menu-title { font-size: 30px; letter-spacing: 3px; color: #ffd700; text-shadow: 0 0 14px rgba(255,215,0,0.35); animation: menuFlicker 5s infinite; }
+  #game-menu .menu-sub { margin: 6px 0 22px; font-size: 12px; color: #8fa89b; letter-spacing: 1px; font-style: italic; }
+  .menu-screen { display: none; flex-direction: column; align-items: center; gap: 9px; width: 100%; }
+  .menu-screen.active { display: flex; }
+  .menu-btn {
+    width: 210px; padding: 9px 0; background: #121a14; color: #a8e6cf; border: 1px solid #3b5a47;
+    font-family: 'Courier New', monospace; font-size: 14px; letter-spacing: 2px; cursor: pointer; border-radius: 3px;
+  }
+  .menu-btn:hover, .menu-btn:focus { background: #1d2c22; color: #ffd700; border-color: #ffd700; outline: none; }
+  .menu-panel { width: 400px; text-align: left; font-size: 12px; line-height: 1.6; color: #cfd8d2; }
+  .menu-panel b { color: #ffd700; }
+  .menu-row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; font-size: 13px; color: #cfd8d2; }
+  .menu-row input[type=range] { width: 160px; }
+  .menu-hint { margin-top: 18px; font-size: 10px; color: #55665c; }
+  @keyframes menuFlicker { 0%, 92%, 100% { opacity: 1; } 94% { opacity: 0.55; } 96% { opacity: 0.9; } 97% { opacity: 0.4; } }
 </style>
 </head>
 <body>
@@ -643,6 +679,61 @@
 <div id="game-layout">
   <div id="game-wrapper">
     <canvas id="gameCanvas" width="600" height="400" tabindex="0"></canvas>
+
+    <div id="game-menu">
+      <canvas id="menu-fx" width="600" height="400"></canvas>
+      <div class="menu-title" id="menu-title-text">🐑 THE SHEPHERD'S PASTURE</div>
+      <div class="menu-sub" id="menu-sub-text">a peaceful farming game... or is it?</div>
+
+      <div class="menu-screen active" id="menu-main">
+        <button class="menu-btn" id="menu-play-btn" type="button">PLAY</button>
+        <button class="menu-btn" id="menu-newrun-btn" type="button" style="display:none;">NEW RUN</button>
+        <button class="menu-btn" id="menu-howto-btn" type="button">HOW TO PLAY</button>
+        <button class="menu-btn" id="menu-settings-btn" type="button">SETTINGS</button>
+        <button class="menu-btn" id="menu-credits-btn" type="button">CREDITS</button>
+        <button class="menu-btn" id="menu-quit-btn" type="button" style="display:none;">MAIN MENU</button>
+      </div>
+
+      <div class="menu-screen" id="menu-howto">
+        <div class="menu-panel">
+          <b>MOVE</b> &nbsp; WASD or Arrow Keys<br>
+          <b>GOAL</b> &nbsp; Gather 20 fruits from the grove.<br>
+          <b>EXPLORE</b> &nbsp; Walk into trees, notes and strange things to read or trigger them.<br>
+          <b>[C]</b> &nbsp; Open the Codex once you have found it.<br>
+          <b>[R]</b> &nbsp; Begin a new run when a run ends.<br>
+          <b>[ESC]</b> &nbsp; Pause.<br>
+          <i style="color:#8fa89b;">Not everything in the grove is as it seems.</i>
+        </div>
+        <button class="menu-btn" type="button" data-menu-back>BACK</button>
+      </div>
+
+      <div class="menu-screen" id="menu-settings">
+        <div class="menu-panel">
+          <div class="menu-row"><span>VOLUME</span><input type="range" id="menu-volume" min="0" max="1" step="0.05" value="0.40"></div>
+          <div class="menu-row"><span>MUTE</span><button class="menu-btn" id="menu-mute-btn" type="button" style="width:90px;padding:5px 0;">OFF</button></div>
+          <div class="menu-row"><span>SCREEN SHAKE</span><button class="menu-btn" id="menu-shake-btn" type="button" style="width:90px;padding:5px 0;">ON</button></div>
+          <div class="menu-row"><span>FLICKER EFFECTS</span><button class="menu-btn" id="menu-flicker-btn" type="button" style="width:90px;padding:5px 0;">ON</button></div>
+        </div>
+        <button class="menu-btn" type="button" data-menu-back>BACK</button>
+      </div>
+
+      <div class="menu-screen" id="menu-credits">
+        <div class="menu-panel" style="text-align:center;">
+          <div class="menu-credit-line"><span>CREATED BY</span><br><b>BedHeadCeejaiye</b></div>
+          <div class="menu-credit-line"><span>SETTING</span><br>Rizal Technological University — Pasig</div>
+          <div class="menu-credit-line"><span>BUILT WITH</span><br>HTML5 Canvas · Web Audio · Streamlit</div>
+        </div>
+        <button class="menu-btn" type="button" data-menu-back>BACK</button>
+      </div>
+
+      <div class="menu-screen" id="menu-confirm">
+        <div class="menu-panel" style="text-align:center;">Begin a new run?<br><span style="color:#8fa89b;">This run's progress will be lost.</span></div>
+        <button class="menu-btn" id="menu-confirm-yes" type="button">YES, BEGIN ANEW</button>
+        <button class="menu-btn" type="button" data-menu-back>NO, GO BACK</button>
+      </div>
+
+      <div class="menu-hint">W A S D / ARROWS to move &nbsp;·&nbsp; ESC to pause</div>
+    </div>
 
     <div id="codex-pickup-popup">
       <div class="codex-popup-badge">CODEX ACQUIRED</div>
@@ -1232,7 +1323,7 @@ page2Scratchpad.addEventListener("keydown", (e) => {
 const DEMON_KING_LORE = "Oh, Faker maybe in trouble here! Death Mark... tries to clean it up for Ryu. Oh, look at the cleanse! Look at the moves! FAKER, WHAT WAS THAT?!";
 
 function setWhisperShake(active) {
-  loreBox.classList.toggle("whisper-shaking", Boolean(active));
+  loreBox.classList.toggle("whisper-shaking", Boolean(active) && settingShake !== false);
 }
 
 function clearMovementKeys() {
@@ -1247,7 +1338,7 @@ function enterRtuClassroom() {
   localStorage.setItem("eden_abyss_rtu_bleed_unlocked", "true");
   hideCodexPickupPopup();
   player.x = canvas.width - player.size - 22;
-  player.y = Math.max(96, Math.min(canvas.height - player.size - 24, player.y));
+  player.y = rtuClassroomDoor.y + (rtuClassroomDoor.height - player.size) / 2; // you always arrive at the door
   playerStillTimer = performance.now();
   lastPlayerX = player.x;
   lastPlayerY = player.y;
@@ -1271,6 +1362,9 @@ function enterRtuClassroom() {
 function exitRtuClassroom() {
   if (!inRtuClassroom) return;
   inRtuClassroom = false;
+  // The way back is sealed until the password is entered again
+  rtuBleedRoomUnlocked = false;
+  try { localStorage.removeItem("eden_abyss_rtu_bleed_unlocked"); } catch (err) {}
   player.x = 6;
   player.y = Math.max(16, Math.min(canvas.height - player.size - 16, player.y));
   playerStillTimer = performance.now();
@@ -2071,8 +2165,45 @@ const AudioEngine = (() => {
     };
   }
 
+  let humOscA = null, humOscB = null, humGain = null;
+  function menuHum(on) {
+    unlock();
+    if (!ctx || !masterGain) return;
+    if (on && !humGain) {
+      humGain = ctx.createGain();
+      humGain.gain.value = 0.0001;
+      humOscA = ctx.createOscillator();
+      humOscA.type = "sine";
+      humOscA.frequency.value = 55;
+      humOscB = ctx.createOscillator();
+      humOscB.type = "triangle";
+      humOscB.frequency.value = 82.6;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.12;
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = 3;
+      lfo.connect(lfoGain);
+      lfoGain.connect(humOscB.frequency);
+      const mix = ctx.createGain();
+      mix.gain.value = 0.55;
+      humOscA.connect(humGain);
+      humOscB.connect(mix);
+      mix.connect(humGain);
+      humGain.connect(masterGain);
+      humOscA.start();
+      humOscB.start();
+      lfo.start();
+    }
+    if (!humGain) return;
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    const now = ctx.currentTime;
+    humGain.gain.cancelScheduledValues(now);
+    humGain.gain.setTargetAtTime(on ? 0.09 : 0.0001, now, on ? 1.2 : 0.25);
+  }
+
   return {
     unlock,
+    menuHum,
     setVolume,
     stopAll,
     updateBeds,
@@ -3170,13 +3301,13 @@ window.addEventListener("keydown", (e) => {
     return;
   }
 
-  if (e.key.toLowerCase() === "c" && !consoleOpen && !riddleModalOpen && !logoNoteOpen) {
+  if (e.key.toLowerCase() === "c" && !menuOpen && !consoleOpen && !riddleModalOpen && !logoNoteOpen) {
     e.preventDefault();
     toggleCodex();
     return;
   }
 
-  if (consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen) return;
+  if (menuOpen || consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen) return;
 
   keys[e.key.toLowerCase()] = true;
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(e.key.toLowerCase())) {
@@ -4122,13 +4253,17 @@ function updateClassroom(dt) {
   if (keys["a"] || keys["arrowleft"]) nextX -= moveDistance;
   if (keys["d"] || keys["arrowright"]) nextX += moveDistance;
 
-  // Exit right side back into Eden's Grove
-  if (nextX > canvas.width - player.size) {
+  // The doorway is the only way out; everywhere else the east wall blocks you
+  const rtuWallX = canvas.width - 12 - player.size;
+  const atDoor = player.y >= rtuClassroomDoor.y &&
+                 player.y + player.size <= rtuClassroomDoor.y + rtuClassroomDoor.height;
+  if (atDoor && nextX > canvas.width - player.size) {
     exitRtuClassroom();
     return;
   }
 
   nextX = Math.max(12, nextX);
+  if (!atDoor) nextX = Math.min(rtuWallX, nextX);
   let collidedX = false;
 
   if (checkCollision(nextX, player.y, player.size, player.size, rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height + 4)) {
@@ -4157,6 +4292,9 @@ function updateClassroom(dt) {
   if (keys["w"] || keys["arrowup"]) nextY -= moveDistance;
   if (keys["s"] || keys["arrowdown"]) nextY += moveDistance;
   nextY = Math.max(12, Math.min(canvas.height - player.size - 12, nextY));
+  if (player.x > rtuWallX) {
+    nextY = Math.max(rtuClassroomDoor.y, Math.min(rtuClassroomDoor.y + rtuClassroomDoor.height - player.size, nextY));
+  }
 
   let collidedY = false;
   if (checkCollision(player.x, nextY, player.size, player.size, rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height + 4)) {
@@ -4195,8 +4333,8 @@ function updateClassroom(dt) {
 }
 
 function update(dt) {
-  if (consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen) {
-    stopAllAudio();
+  if (menuOpen || consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen) {
+    if (!menuOpen) stopAllAudio();
     return;
   }
 
@@ -4662,14 +4800,14 @@ function draw() {
     return;
   }
 
-  if (shakeTime > 0) {
+  if (shakeTime > 0 && settingShake !== false) {
     const dx = (Math.random() - 0.5) * 14;
     const dy = (Math.random() - 0.5) * 14;
     ctx.translate(dx, dy);
   }
 
   if (!isUpsideDown) {
-    const isFlickering = !hasCrownEquipped() && flickerFrames > 0;
+    const isFlickering = settingFlicker !== false && !hasCrownEquipped() && flickerFrames > 0;
     const rot = getEdenRotLevel();
     const hauntBlend = !isFlickering && hauntedBySheolThisRun && rot < 0.2 ? 0.26 : 0;
 
@@ -4930,6 +5068,186 @@ function draw() {
 
   ctx.restore();
 }
+
+// ===== Main / pause menu =====
+let menuOpen = true;
+let menuStarted = false;
+const gameMenu = document.getElementById("game-menu");
+const menuScreens = { main: "menu-main", howto: "menu-howto", settings: "menu-settings", credits: "menu-credits", confirm: "menu-confirm" };
+let menuIsPause = false;
+var settingShake = true;
+var settingFlicker = true;
+const menuVolume = document.getElementById("menu-volume");
+const menuMuteBtn = document.getElementById("menu-mute-btn");
+let menuMuted = false;
+let menuVolumeBeforeMute = parseFloat(volumeSlider.value) || 0.4;
+
+function showMenuScreen(name) {
+  Object.values(menuScreens).forEach((id) => document.getElementById(id).classList.remove("active"));
+  document.getElementById(menuScreens[name]).classList.add("active");
+  const first = document.getElementById(menuScreens[name]).querySelector("button");
+  if (first) first.focus();
+}
+
+function openMenu(isPause) {
+  menuOpen = true;
+  menuIsPause = !!isPause;
+  clearMovementKeys();
+  stopAllAudio();
+  gameMenu.style.display = "flex";
+  gameMenu.classList.toggle("pause", !!isPause);
+  document.getElementById("menu-title-text").innerText = isPause ? "PAUSED" : "🐑 THE SHEPHERD'S PASTURE";
+  document.getElementById("menu-sub-text").style.display = isPause ? "none" : "block";
+  document.getElementById("menu-play-btn").innerText = menuStarted ? "RESUME" : "PLAY";
+  document.getElementById("menu-quit-btn").style.display = isPause ? "block" : "none";
+  document.getElementById("menu-newrun-btn").style.display = isPause ? "block" : "none";
+  document.getElementById("menu-credits-btn").style.display = isPause ? "none" : "block";
+  showMenuScreen("main");
+  startMenuFx();
+  AudioEngine.menuHum(!isPause);
+}
+
+function closeMenu() {
+  menuStarted = true;
+  menuOpen = false;
+  AudioEngine.menuHum(false);
+  gameMenu.style.display = "none";
+  clearMovementKeys();
+  playerStillTimer = performance.now();
+  canvas.focus();
+}
+
+function setVolumeFromMenu(v) {
+  volumeSlider.value = v;
+  volumeSlider.dispatchEvent(new Event("input"));
+  menuVolume.value = v;
+}
+
+function setMuted(m) {
+  if (m && !menuMuted) menuVolumeBeforeMute = parseFloat(volumeSlider.value) || 0.4;
+  menuMuted = m;
+  setVolumeFromMenu(m ? 0 : menuVolumeBeforeMute);
+  menuMuteBtn.innerText = m ? "ON" : "OFF";
+}
+
+document.getElementById("menu-play-btn").addEventListener("click", () => { unlockAudio(); closeMenu(); });
+document.getElementById("menu-howto-btn").addEventListener("click", () => showMenuScreen("howto"));
+document.getElementById("menu-settings-btn").addEventListener("click", () => showMenuScreen("settings"));
+document.getElementById("menu-quit-btn").addEventListener("click", () => openMenu(false));
+document.querySelectorAll("[data-menu-back]").forEach((b) => b.addEventListener("click", () => showMenuScreen("main")));
+menuVolume.value = volumeSlider.value;
+menuVolume.addEventListener("input", () => {
+  if (menuMuted && parseFloat(menuVolume.value) > 0) { menuMuted = false; menuMuteBtn.innerText = "OFF"; }
+  setVolumeFromMenu(parseFloat(menuVolume.value));
+});
+menuMuteBtn.addEventListener("click", () => setMuted(!menuMuted));
+volumeSlider.addEventListener("input", () => { menuVolume.value = volumeSlider.value; });
+
+function menuSfx(kind) {
+  if (kind === "move") AudioEngine.tone(360, 300, 0.05, 0.035, "sine", 0);
+  else if (kind === "back") AudioEngine.tone(300, 215, 0.1, 0.06, "triangle", 0);
+  else AudioEngine.tone(520, 390, 0.09, 0.07, "triangle", 0);
+}
+
+gameMenu.querySelectorAll(".menu-btn").forEach((b) => {
+  b.addEventListener("mouseenter", () => menuSfx("move"));
+  b.addEventListener("click", () => menuSfx(b.hasAttribute("data-menu-back") ? "back" : "click"));
+});
+// first interaction on the title screen: start the ambient hum
+gameMenu.addEventListener("pointerdown", () => { unlockAudio(); if (menuOpen) AudioEngine.menuHum(!menuIsPause); }, { once: false });
+window.addEventListener("keydown", () => { if (menuOpen) AudioEngine.menuHum(!menuIsPause); });
+
+function loadSetting(k, def) { try { const v = localStorage.getItem(k); return v === null ? def : v === "true"; } catch (err) { return def; } }
+function saveSetting(k, v) { try { localStorage.setItem(k, String(v)); } catch (err) {} }
+settingShake = loadSetting("eden_abyss_setting_shake", true);
+settingFlicker = loadSetting("eden_abyss_setting_flicker", true);
+const menuShakeBtn = document.getElementById("menu-shake-btn");
+const menuFlickerBtn = document.getElementById("menu-flicker-btn");
+menuShakeBtn.innerText = settingShake ? "ON" : "OFF";
+menuFlickerBtn.innerText = settingFlicker ? "ON" : "OFF";
+menuShakeBtn.addEventListener("click", () => {
+  settingShake = !settingShake;
+  saveSetting("eden_abyss_setting_shake", settingShake);
+  menuShakeBtn.innerText = settingShake ? "ON" : "OFF";
+  if (!settingShake) setWhisperShake(false);
+});
+menuFlickerBtn.addEventListener("click", () => {
+  settingFlicker = !settingFlicker;
+  saveSetting("eden_abyss_setting_flicker", settingFlicker);
+  menuFlickerBtn.innerText = settingFlicker ? "ON" : "OFF";
+});
+
+document.getElementById("menu-credits-btn").addEventListener("click", () => showMenuScreen("credits"));
+document.getElementById("menu-newrun-btn").addEventListener("click", () => showMenuScreen("confirm"));
+document.getElementById("menu-confirm-yes").addEventListener("click", () => {
+  respawnAfterRunEnd();
+  closeMenu();
+});
+
+// Menu atmosphere: drifting fog, fireflies (vignette is CSS)
+const menuFxCanvas = document.getElementById("menu-fx");
+const menuFxCtx = menuFxCanvas.getContext("2d");
+const menuFlies = Array.from({ length: 28 }, () => ({
+  x: Math.random() * 600, y: Math.random() * 400, r: 1 + Math.random() * 1.8,
+  ph: Math.random() * 6.28, sp: 0.4 + Math.random() * 0.9, dx: (Math.random() - 0.5) * 0.18
+}));
+const menuFog = [{ x: 80, y: 120, v: 0.12 }, { x: 330, y: 260, v: -0.09 }, { x: 520, y: 80, v: 0.07 }];
+let menuFxRunning = false;
+function menuFxLoop(t) {
+  if (!menuOpen) { menuFxRunning = false; return; }
+  const c = menuFxCtx;
+  c.clearRect(0, 0, 600, 400);
+  for (const f of menuFog) {
+    f.x += f.v;
+    if (f.x > 700) f.x = -100;
+    if (f.x < -100) f.x = 700;
+    const g = c.createRadialGradient(f.x, f.y, 10, f.x, f.y, 170);
+    g.addColorStop(0, "rgba(160, 205, 180, 0.09)");
+    g.addColorStop(1, "rgba(160, 205, 180, 0)");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 600, 400);
+  }
+  for (const f of menuFlies) {
+    f.x += f.dx + Math.sin(t * 0.0006 * f.sp + f.ph) * 0.22;
+    f.y += Math.cos(t * 0.0005 * f.sp + f.ph) * 0.2 - 0.03;
+    if (f.x < -10) f.x = 610;
+    if (f.x > 610) f.x = -10;
+    if (f.y < -10) f.y = 410;
+    if (f.y > 410) f.y = -10;
+    const a = 0.2 + 0.8 * (0.5 + 0.5 * Math.sin(t * 0.0022 * f.sp + f.ph));
+    const g = c.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 5);
+    g.addColorStop(0, `rgba(255, 235, 140, ${a})`);
+    g.addColorStop(1, "rgba(255, 235, 140, 0)");
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(f.x, f.y, f.r * 5, 0, Math.PI * 2);
+    c.fill();
+  }
+  requestAnimationFrame(menuFxLoop);
+}
+function startMenuFx() {
+  if (menuFxRunning) return;
+  menuFxRunning = true;
+  requestAnimationFrame(menuFxLoop);
+}
+
+gameMenu.addEventListener("keydown", (e) => {
+  const btns = Array.from(gameMenu.querySelectorAll(".menu-screen.active button"));
+  const i = btns.indexOf(document.activeElement);
+  if (e.key === "ArrowDown" && btns.length) { e.preventDefault(); btns[(i + 1) % btns.length].focus(); menuSfx("move"); }
+  if (e.key === "ArrowUp" && btns.length) { e.preventDefault(); btns[(i - 1 + btns.length) % btns.length].focus(); menuSfx("move"); }
+});
+
+window.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || e.defaultPrevented) return;
+  if (consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen) return;
+  e.preventDefault();
+  if (!menuOpen) { openMenu(true); return; }
+  if (!document.getElementById("menu-main").classList.contains("active")) { showMenuScreen("main"); return; }
+  if (menuStarted) closeMenu();
+});
+
+openMenu(false);
 
 let lastTime = performance.now();
 
