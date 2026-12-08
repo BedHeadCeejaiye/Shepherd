@@ -134,7 +134,7 @@
   #lore-box.whisper-shaking {
     animation: whisperTremor 0.28s infinite;
   }
-
+ 
   #logo-note-modal {
     position: absolute;
     top: 52px;
@@ -161,7 +161,7 @@
     border: 1px solid #5c4033;
     box-sizing: border-box;
   }
-
+ 
   #riddle-modal {
     position: absolute;
     top: 86px;
@@ -436,7 +436,7 @@
     border-radius: 0;
     transition: none;
   }
-
+ 
   /* Ink Pad + Typed Notes Page */
   #codex-page-notes-main {
     display: flex;
@@ -539,7 +539,7 @@
     transform: rotate(180deg);
     flex-shrink: 0;
   }
-
+ 
   #codex-footer {
     border-top: 1px dashed #5c4033;
     padding-top: 6px;
@@ -619,7 +619,7 @@
 </style>
 </head>
 <body>
-
+ 
 <div id="hud">
   <div class="hud-left">
     <div id="score-container">
@@ -639,11 +639,11 @@
     <span id="realm-text" style="color: #a8e6cf;">REALM: EDEN'S GROVE</span>
   </div>
 </div>
-
+ 
 <div id="game-layout">
   <div id="game-wrapper">
     <canvas id="gameCanvas" width="600" height="400" tabindex="0"></canvas>
-
+ 
     <div id="codex-pickup-popup">
       <div class="codex-popup-badge">CODEX ACQUIRED</div>
       <div class="codex-popup-title">Torn Manuscript of the Archives</div>
@@ -653,11 +653,11 @@
         <button class="riddle-btn" type="button" onclick="hideCodexPickupPopup()">DISMISS</button>
       </div>
     </div>
-
+ 
     <div id="logo-note-modal" onclick="closeLogoNoteModal()" title="Click to close">
       <canvas id="logo-note-canvas" width="220" height="220"></canvas>
     </div>
-
+ 
     <div id="riddle-modal">
       <div id="riddle-modal-title">~ THE GROVE'S RIDDLE ~</div>
       <div id="riddle-modal-question"></div>
@@ -683,7 +683,7 @@
           <div id="codex-content" class="codex-main-col">Unraveling the parchment...</div>
           <div id="codex-margin" class="codex-side-col"></div>
         </div>
-
+ 
         <div id="codex-page-notes" class="codex-page" style="display: none;">
           <div id="codex-page-notes-main" class="codex-main-col">
             <div class="page2-toolbar">
@@ -710,7 +710,7 @@
       </div>
       <div id="codex-footer">Press [C] or click [CLOSE] to return to the path.</div>
     </div>
-
+ 
     <div id="console-overlay">
       <div id="console-log">SYS_CONSOLE v2.0 [EDEN_ABYSS KERNEL]
 Type 'help' for available administrative commands. Press [F1] to close.
@@ -722,11 +722,11 @@ Type 'help' for available administrative commands. Press [F1] to close.
     </div>
   </div>
 </div>
-
+ 
 <div id="lore-box">
   "The Lord is my shepherd; I shall not want. He maketh me to lie down in green pastures..."
 </div>
-
+ 
 <script>
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -737,26 +737,33 @@ const loreBox = document.getElementById("lore-box");
 const sigilsText = document.getElementById("sigils");
 const crownSigil = document.getElementById("crown-sigil");
 const volumeSlider = document.getElementById("volume-slider");
-
+ 
 const codexPickupPopup = document.getElementById("codex-pickup-popup");
 let codexPickupTimer = null;
-
+ 
 const riddleModal = document.getElementById("riddle-modal");
 const riddleModalQuestion = document.getElementById("riddle-modal-question");
 const riddleModalFeedback = document.getElementById("riddle-modal-feedback");
 const riddleAnswerInput = document.getElementById("riddle-answer-input");
-
+ 
 const logoNoteModal = document.getElementById("logo-note-modal");
 const logoNoteCanvas = document.getElementById("logo-note-canvas");
 const logoNoteCtx = logoNoteCanvas.getContext("2d");
-
+ 
+function findRtuLogoAsset() {
+  const assets = window.CLOVER_ASSETS || {};
+  const exact = assets["rtu.jpg"] || assets["rtu.jpeg"] || assets["rtu.png"] || assets["logo.png"] || assets["logo.jpg"];
+  if (exact) return exact;
+  const key = Object.keys(assets).find((k) => /rtu|logo/i.test(k));
+  return key ? assets[key] : null;
+}
 const RTU_LOGO_SRC =
-  (window.CLOVER_ASSETS && (window.CLOVER_ASSETS["rtu.jpg"] || window.CLOVER_ASSETS["rtu.png"] || window.CLOVER_ASSETS["logo.png"])) ||
+  findRtuLogoAsset() ||
   "https://raw.githubusercontent.com/BedHeadCeejaiye/Shepherd/main/LOGO./rtu.jpg";
-
+ 
 let rtuLogoImg = null;
 let rtuLogoLoaded = false;
-
+ 
 function initRtuLogoImage() {
   if (rtuLogoImg) return;
   rtuLogoImg = new Image();
@@ -772,7 +779,7 @@ function initRtuLogoImage() {
   };
   rtuLogoImg.src = RTU_LOGO_SRC;
 }
-
+ 
 function drawLogoNotePicture() {
   initRtuLogoImage();
   const w = logoNoteCanvas.width;
@@ -780,7 +787,7 @@ function drawLogoNotePicture() {
   logoNoteCtx.clearRect(0, 0, w, h);
   logoNoteCtx.fillStyle = "#181512";
   logoNoteCtx.fillRect(0, 0, w, h);
-
+ 
   if (rtuLogoLoaded && rtuLogoImg && rtuLogoImg.naturalWidth > 0) {
     const pad = 16;
     const availW = w - pad * 2;
@@ -793,7 +800,7 @@ function drawLogoNotePicture() {
     logoNoteCtx.drawImage(rtuLogoImg, drawX, drawY, drawW, drawH);
   }
 }
-
+ 
 function openLogoNoteModal() {
   if (logoNoteOpen) return;
   hideCodexPickupPopup();
@@ -803,7 +810,7 @@ function openLogoNoteModal() {
   drawLogoNotePicture();
   logoNoteModal.style.display = "flex";
 }
-
+ 
 function closeLogoNoteModal() {
   if (!logoNoteOpen) return;
   logoNoteOpen = false;
@@ -814,7 +821,7 @@ function closeLogoNoteModal() {
     canvas.focus();
   }
 }
-
+ 
 const codexOverlay = document.getElementById("codex-overlay");
 const codexPageTitle = document.getElementById("codex-page-title");
 const codexPrevBtn = document.getElementById("codex-prev-btn");
@@ -823,13 +830,13 @@ const codexPageRealm = document.getElementById("codex-page-realm");
 const codexPageNotes = document.getElementById("codex-page-notes");
 const codexContent = document.getElementById("codex-content");
 const codexMargin = document.getElementById("codex-margin");
-
+ 
 const page2Scratchpad = document.getElementById("page2-scratchpad");
-
+ 
 const consoleOverlay = document.getElementById("console-overlay");
 const consoleLog = document.getElementById("console-log");
 const consoleInput = document.getElementById("console-input");
-
+ 
 let consoleOpen = false;
 let codexOpen = false;
 let codexActivePage = 1;
@@ -838,7 +845,7 @@ let logoNoteOpen = false;
 let inRtuClassroom = false;
 let rtuBleedRoomUnlocked = localStorage.getItem("eden_abyss_rtu_bleed_unlocked") === "true";
 let godMode = false;
-
+ 
 const CODEX_PAGES = [
   { page: 1, roman: "I", shortTitle: "EDEN'S GROVE" },
   { page: 2, roman: "II", shortTitle: "SHEOL" },
@@ -846,7 +853,7 @@ const CODEX_PAGES = [
   { page: 4, roman: "IV", shortTitle: "RECORDED WHISPERS" },
   { page: 5, roman: "V", shortTitle: "INK & NOTES" }
 ];
-
+ 
 // RTU Pasig Classroom Furniture & Interactive Objects
 const rtuWhiteboard = { x: 185, y: 12, width: 230, height: 14 };
 const rtuWhiteboardNote = { x: 424, y: 12, width: 14, height: 14 };
@@ -866,7 +873,7 @@ const rtuStudentDesks = [
   { x: 273, y: 274, width: 54, height: 28 },
   { x: 431, y: 274, width: 54, height: 28 }
 ];
-
+ 
 function hideCodexPickupPopup() {
   if (codexPickupTimer) {
     clearTimeout(codexPickupTimer);
@@ -879,7 +886,7 @@ function hideCodexPickupPopup() {
     }
   }, 220);
 }
-
+ 
 function showCodexPickupPopup(autoHideMs = 6500) {
   if (codexPickupTimer) {
     clearTimeout(codexPickupTimer);
@@ -895,19 +902,19 @@ function showCodexPickupPopup(autoHideMs = 6500) {
     }, autoHideMs);
   }
 }
-
+ 
 function openCodexFromPopup() {
   hideCodexPickupPopup();
   if (!codexOpen) {
     toggleCodex();
   }
 }
-
+ 
 let loopFate = JSON.parse(localStorage.getItem("eden_abyss_loop_fate")) || {
   brokeLoop: false,
   keptLoop: false
 };
-
+ 
 const savedBadges = JSON.parse(localStorage.getItem("eden_abyss_badges")) || {};
 let badges = {
   crownedHarvest: Boolean(savedBadges.crownedHarvest),
@@ -915,13 +922,13 @@ let badges = {
   demonKing: Boolean(savedBadges.demonKing),
   cipherDecoded: Boolean(savedBadges.cipherDecoded)
 };
-
+ 
 let cheatedThisRun = false;
 let diedToWatcherThisRun = false;
 let demonKingTriggerTimer = 0;
 let demonKingAnnouncedThisRun = false;
 let stillSheepEyesGathered = 0;
-
+ 
 let hauntedBySheolThisRun = false;
 let watcherLungeTimer = 0;
 let watcherLungeCooldown = 1.6;
@@ -930,24 +937,24 @@ let lullSilenceTimer = 0;
 let lullCooldown = 5.5;
 let glitchTearTimer = 0;
 let lastHeartbeatTime = 0;
-
+ 
 // Wise Tree & Ciphered Acrostic Puzzle State
 let wiseTreeTouches = 0;
 let wiseTreeRiddleHeard = false;
 let cipherUnwound = Boolean(savedBadges.cipherDecoded);
 let wiseTreeShockwave = null;
-
+ 
 const NUMBER_CIPHER_SHIFT = 8;
 const LETTER_CIPHER_SHIFT = 6;
 const CIPHER_B64_SEED = "U0hFT0xfQUJBRERPTl84XzZfV0FUQ0hFUg==";
 const SPACE_TOKEN = "00";
-
+ 
 const WISE_TREE_RIDDLE =
   "A figure written into a pasture's script stops walking the marked ring, opens its eyes against the author's ink, and moves on its own—name what happens when the written part wakes up and breaks the cycle.";
-
+ 
 const WISE_TREE_ANSWER_PLAIN = "THE SHEEP CAME ALIVE";
 const RTU_PASIG_TRIGGER = "RIZAL TECHNOLOGICAL UNIVERSITY PASIG";
-
+ 
 const ACROSTIC_ECHO_LINES = [
   "THE SHEPHERD KEPT WATCH",
   "HEAVY ROOTS HOLD THE SKY",
@@ -967,7 +974,7 @@ const ACROSTIC_ECHO_LINES = [
   "VEILS COVER THE EASTERN WOOD",
   "ENDINGS FOLD BACK TO START"
 ];
-
+ 
 function hashB64Seed(b64Str) {
   let h = 2166136261 >>> 0;
   for (let i = 0; i < b64Str.length; i++) {
@@ -976,7 +983,7 @@ function hashB64Seed(b64Str) {
   }
   return h || 1;
 }
-
+ 
 function createSeededRng(seedStr) {
   let state = hashB64Seed(seedStr);
   return function () {
@@ -986,7 +993,7 @@ function createSeededRng(seedStr) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
+ 
 function shuffleAlphabetWithRng(rng) {
   const arr = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
   for (let i = arr.length - 1; i > 0; i--) {
@@ -999,12 +1006,12 @@ function shuffleAlphabetWithRng(rng) {
   });
   return { arr, toCode };
 }
-
+ 
 function buildCipherTables(b64Seed) {
   const rng = createSeededRng(b64Seed);
   const evenTable = shuffleAlphabetWithRng(rng);
   const oddTable = shuffleAlphabetWithRng(rng);
-
+ 
   return {
     evenShiftedIdxToLetter: evenTable.arr,
     evenLetterToShiftedIdx: evenTable.toCode,
@@ -1012,14 +1019,14 @@ function buildCipherTables(b64Seed) {
     oddLetterToShiftedIdx: oddTable.toCode
   };
 }
-
+ 
 const CIPHER_TABLES = buildCipherTables(CIPHER_B64_SEED);
-
+ 
 function encodeMixedWatcherWhisper(plainText) {
   const upper = plainText.toUpperCase();
   let out = "";
   let slotIdx = 0;
-
+ 
   for (let i = 0; i < upper.length; i++) {
     const ch = upper[i];
     if (ch === " ") {
@@ -1027,13 +1034,13 @@ function encodeMixedWatcherWhisper(plainText) {
       slotIdx = 0;
       continue;
     }
-
+ 
     const code = ch.charCodeAt(0) - 65;
     if (code < 0 || code > 25) {
       out += ch;
       continue;
     }
-
+ 
     if (slotIdx % 2 === 0) {
       const shiftedIdx = (code + NUMBER_CIPHER_SHIFT) % 26;
       out += CIPHER_TABLES.evenShiftedIdxToLetter[shiftedIdx];
@@ -1043,19 +1050,19 @@ function encodeMixedWatcherWhisper(plainText) {
     }
     slotIdx++;
   }
-
+ 
   return out;
 }
-
+ 
 const watcherAcrosticWhispers = ACROSTIC_ECHO_LINES.map(encodeMixedWatcherWhisper);
 let acrosticWhisperCursor = 0;
-
+ 
 function getNextCipheredAcrosticWhisper() {
   const idx = acrosticWhisperCursor % watcherAcrosticWhispers.length;
   acrosticWhisperCursor++;
   return watcherAcrosticWhispers[idx];
 }
-
+ 
 // Ink Pad + Typed Notes
 const page2InkCanvas = document.getElementById("page2-ink-canvas");
 const page2InkCtx = page2InkCanvas.getContext("2d");
@@ -1064,29 +1071,29 @@ const page2ModeNotesBtn = document.getElementById("page2-mode-notes-btn");
 const page2InkControls = document.getElementById("page2-ink-controls");
 const page2ToolPenBtn = document.getElementById("page2-tool-pen-btn");
 const page2ToolEraserBtn = document.getElementById("page2-tool-eraser-btn");
-
+ 
 const PAGE2_NOTES_KEY = "eden_abyss_page2_notes";
 const PAGE2_INK_KEY = "eden_abyss_page2_ink";
-
+ 
 let page2Mode = "ink";
 let page2InkTool = "pen";
 let isDrawingPage2Ink = false;
 let lastPage2Pt = null;
-
+ 
 function getSavedPage2Notes() {
   return localStorage.getItem(PAGE2_NOTES_KEY) || "";
 }
-
+ 
 function savePage2Notes() {
   localStorage.setItem(PAGE2_NOTES_KEY, page2Scratchpad.value);
 }
-
+ 
 function savePage2Ink() {
   try {
     localStorage.setItem(PAGE2_INK_KEY, page2InkCanvas.toDataURL("image/png"));
   } catch (e) {}
 }
-
+ 
 function loadPage2Ink() {
   page2InkCtx.clearRect(0, 0, page2InkCanvas.width, page2InkCanvas.height);
   const savedData = localStorage.getItem(PAGE2_INK_KEY);
@@ -1101,19 +1108,19 @@ function loadPage2Ink() {
   };
   img.src = savedData;
 }
-
+ 
 function clearPage2Ink() {
   page2InkCtx.clearRect(0, 0, page2InkCanvas.width, page2InkCanvas.height);
   localStorage.removeItem(PAGE2_INK_KEY);
 }
-
+ 
 function setPage2InkTool(tool) {
   page2InkTool = tool === "eraser" ? "eraser" : "pen";
   page2ToolPenBtn.classList.toggle("active", page2InkTool === "pen");
   page2ToolEraserBtn.classList.toggle("active", page2InkTool === "eraser");
   page2InkCanvas.style.cursor = page2InkTool === "eraser" ? "cell" : "crosshair";
 }
-
+ 
 function setPage2Mode(mode) {
   page2Mode = mode === "notes" ? "notes" : "ink";
   const isNotes = page2Mode === "notes";
@@ -1126,7 +1133,7 @@ function setPage2Mode(mode) {
     page2Scratchpad.focus();
   }
 }
-
+ 
 function getPage2CanvasCoords(e) {
   const rect = page2InkCanvas.getBoundingClientRect();
   const scaleX = rect.width ? page2InkCanvas.width / rect.width : 1;
@@ -1136,7 +1143,7 @@ function getPage2CanvasCoords(e) {
     y: (e.clientY - rect.top) * scaleY
   };
 }
-
+ 
 function drawPage2Segment(fromPt, toPt) {
   page2InkCtx.save();
   page2InkCtx.lineCap = "round";
@@ -1156,7 +1163,7 @@ function drawPage2Segment(fromPt, toPt) {
   page2InkCtx.stroke();
   page2InkCtx.restore();
 }
-
+ 
 page2InkCanvas.addEventListener("pointerdown", (e) => {
   if (page2Mode !== "ink") return;
   e.stopPropagation();
@@ -1165,14 +1172,14 @@ page2InkCanvas.addEventListener("pointerdown", (e) => {
   lastPage2Pt = getPage2CanvasCoords(e);
   drawPage2Segment(lastPage2Pt, { x: lastPage2Pt.x + 0.1, y: lastPage2Pt.y + 0.1 });
 });
-
+ 
 page2InkCanvas.addEventListener("pointermove", (e) => {
   if (!isDrawingPage2Ink || page2Mode !== "ink" || !lastPage2Pt) return;
   const nextPt = getPage2CanvasCoords(e);
   drawPage2Segment(lastPage2Pt, nextPt);
   lastPage2Pt = nextPt;
 });
-
+ 
 function finishPage2InkStroke(e) {
   if (!isDrawingPage2Ink) return;
   isDrawingPage2Ink = false;
@@ -1184,27 +1191,27 @@ function finishPage2InkStroke(e) {
   }
   savePage2Ink();
 }
-
+ 
 page2InkCanvas.addEventListener("pointerup", finishPage2InkStroke);
 page2InkCanvas.addEventListener("pointercancel", finishPage2InkStroke);
-
+ 
 page2Scratchpad.addEventListener("input", savePage2Notes);
 page2Scratchpad.addEventListener("keydown", (e) => {
   e.stopPropagation();
 });
-
+ 
 const DEMON_KING_LORE = "Oh, Faker maybe in trouble here! Death Mark... tries to clean it up for Ryu. Oh, look at the cleanse! Look at the moves! FAKER, WHAT WAS THAT?!";
-
+ 
 function setWhisperShake(active) {
   loreBox.classList.toggle("whisper-shaking", Boolean(active));
 }
-
+ 
 function clearMovementKeys() {
   for (const k in keys) {
     keys[k] = false;
   }
 }
-
+ 
 function enterRtuClassroom() {
   inRtuClassroom = true;
   rtuBleedRoomUnlocked = true;
@@ -1217,21 +1224,21 @@ function enterRtuClassroom() {
   lastPlayerY = player.y;
   isWhispering = false;
   setWhisperShake(false);
-
+ 
   realmText.innerText = "REALM: RTU PASIG";
   realmText.style.color = "#90caf9";
   scoreTextTop.innerText = "ROOM 304 // PASIG";
   scoreTextBottom.innerText = "ARCHIVE";
-  scoreTextTop.style.color = "#90caf9";
-
+   scoreTextTop.style.color = "#90caf9";
+ 
   loreBox.style.background = "#0d1726";
   loreBox.style.borderLeft = "4px solid #42a5f5";
-  loreBox.style.color = "#e3f2fd";
+  loreBox.style.color = "#ff5252";
   loreBox.style.fontStyle = "normal";
-  setLore("RIZAL TECHNOLOGICAL UNIVERSITY PASIG — Quiet fluorescent light hums over empty rows of desks.");
+  setLore("I do not know this place. The lights hum like something holding its breath over rows of desks that remember no one. This is not our grove, and it does not want us here. Please... leave this realm. Now, before it learns our names.");
   AudioEngine.updateBeds(false, false, 0);
 }
-
+ 
 function exitRtuClassroom() {
   if (!inRtuClassroom) return;
   inRtuClassroom = false;
@@ -1246,7 +1253,7 @@ function exitRtuClassroom() {
   syncEdenRealmDisplay();
   AudioEngine.updateBeds(false, false, 0);
 }
-
+ 
 function openRiddleModal() {
   if (logoNoteOpen) closeLogoNoteModal();
   hideCodexPickupPopup();
@@ -1261,7 +1268,7 @@ function openRiddleModal() {
   riddleModal.style.display = "flex";
   riddleAnswerInput.focus();
 }
-
+ 
 function closeRiddleModal() {
   riddleModalOpen = false;
   riddleModal.style.display = "none";
@@ -1271,7 +1278,7 @@ function closeRiddleModal() {
     canvas.focus();
   }
 }
-
+ 
 function triggerCipherSolvedPayoff() {
   cipherUnwound = true;
   wiseTreeShockwave = { radius: 22, alpha: 0.95 };
@@ -1282,15 +1289,15 @@ function triggerCipherSolvedPayoff() {
   loreBox.style.fontStyle = "normal";
   setLore("\"THE SHEEP CAME ALIVE — Golden light ripples outward from the Wise Tree. You refused the written path, and the grove remembers you in golden light.\"");
 }
-
+ 
 function normalizeAnswerCode(str) {
   return str.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
-
+ 
 function submitRiddleAnswer() {
   const normalized = normalizeAnswerCode(riddleAnswerInput.value);
   if (!normalized) return;
-
+ 
   if (normalized === normalizeAnswerCode(WISE_TREE_ANSWER_PLAIN)) {
     riddleAnswerInput.value = "";
     closeRiddleModal();
@@ -1314,7 +1321,7 @@ function submitRiddleAnswer() {
     }, 450);
   }
 }
-
+ 
 riddleAnswerInput.addEventListener("keydown", (e) => {
   e.stopPropagation();
   if (e.key === "Enter") {
@@ -1325,7 +1332,7 @@ riddleAnswerInput.addEventListener("keydown", (e) => {
     closeRiddleModal();
   }
 });
-
+ 
 function saveBadges() {
   localStorage.setItem("eden_abyss_badges", JSON.stringify(badges));
   applyCodexHarvestTint();
@@ -1334,37 +1341,37 @@ function saveBadges() {
     renderCodexMargin();
   }
 }
-
+ 
 function unlockBadge(key) {
   if (!badges[key]) {
     badges[key] = true;
     saveBadges();
   }
 }
-
+ 
 function markCheatUsed() {
   cheatedThisRun = true;
 }
-
+ 
 function saveLoopFate(key) {
   loopFate.brokeLoop = (key === "brokeLoop");
   loopFate.keptLoop = (key === "keptLoop");
   localStorage.setItem("eden_abyss_loop_fate", JSON.stringify(loopFate));
-
+ 
   checkAllBadges();
   updateSigilHUD();
 }
-
+ 
 function clearLoopFate() {
   loopFate = { brokeLoop: false, keptLoop: false };
   localStorage.setItem("eden_abyss_loop_fate", JSON.stringify(loopFate));
 }
-
+ 
 function evaluateCorruptedEdenDemonKing() {
   if (isUpsideDown || inRtuClassroom || gameOver) return;
   if (!hasCrownEquipped()) return;
   if (cheatedThisRun || diedToWatcherThisRun) return;
-
+ 
   unlockBadge("demonKing");
   if (!demonKingAnnouncedThisRun) {
     demonKingAnnouncedThisRun = true;
@@ -1375,21 +1382,21 @@ function evaluateCorruptedEdenDemonKing() {
     setLore(DEMON_KING_LORE);
   }
 }
-
+ 
 function drawMarginBadgeIcon(bctx, key) {
   const w = bctx.canvas.width;
   const h = bctx.canvas.height;
   bctx.clearRect(0, 0, w, h);
-
+ 
   const strokeColor = "#ffd700";
   const fillColor = "rgba(255, 215, 0, 0.16)";
-
+ 
   bctx.save();
   bctx.strokeStyle = strokeColor;
   bctx.fillStyle = fillColor;
   bctx.lineWidth = 1.5;
   bctx.lineJoin = "miter";
-
+ 
   if (key === "crownedHarvest") {
     bctx.beginPath();
     bctx.moveTo(7, 16);
@@ -1402,7 +1409,7 @@ function drawMarginBadgeIcon(bctx, key) {
     bctx.closePath();
     bctx.fill();
     bctx.stroke();
-
+ 
     bctx.beginPath();
     bctx.moveTo(7, 18);
     bctx.lineTo(25, 18);
@@ -1419,25 +1426,25 @@ function drawMarginBadgeIcon(bctx, key) {
     const rightX = 21.5;
     const lensY = 12.5;
     const radius = 4.3;
-
+ 
     bctx.beginPath();
     bctx.arc(leftX, lensY, radius, 0, Math.PI * 2);
     bctx.fillStyle = "rgba(255, 23, 68, 0.24)";
     bctx.fill();
     bctx.stroke();
-
+ 
     bctx.beginPath();
     bctx.arc(rightX, lensY, radius, 0, Math.PI * 2);
     bctx.fillStyle = "rgba(255, 23, 68, 0.24)";
     bctx.fill();
     bctx.stroke();
-
+ 
     bctx.fillStyle = "#ff1744";
     bctx.beginPath();
     bctx.arc(leftX - 1.2, lensY - 1.2, 1.1, 0, Math.PI * 2);
     bctx.arc(rightX - 1.2, lensY - 1.2, 1.1, 0, Math.PI * 2);
     bctx.fill();
-
+ 
     bctx.beginPath();
     bctx.moveTo(leftX + radius, lensY - 0.5);
     bctx.quadraticCurveTo(16, lensY - 2.2, rightX - radius, lensY - 0.5);
@@ -1451,7 +1458,7 @@ function drawMarginBadgeIcon(bctx, key) {
     bctx.arc(16, 9, 3.2, 0, Math.PI * 2);
     bctx.fill();
     bctx.stroke();
-
+ 
     bctx.beginPath();
     bctx.moveTo(14.5, 11.8);
     bctx.lineTo(13.5, 18);
@@ -1461,31 +1468,31 @@ function drawMarginBadgeIcon(bctx, key) {
     bctx.fill();
     bctx.stroke();
   }
-
+ 
   bctx.restore();
 }
-
+ 
 const CODEX_MARGIN_NOTCHES = [
   { key: "crownedHarvest" },
   { key: "shepherdsVigil" },
   { key: "demonKing" },
   { key: "cipherDecoded" }
 ];
-
+ 
 function applyCodexHarvestTint() {
   const anyBadgeUnlocked = Boolean(
     badges.crownedHarvest || badges.shepherdsVigil || badges.demonKing || badges.cipherDecoded
   );
   codexOverlay.classList.toggle("amber-tinted", anyBadgeUnlocked);
 }
-
+ 
 function renderCodexMargin() {
   codexMargin.innerHTML = "";
   for (const notch of CODEX_MARGIN_NOTCHES) {
     const isUnlocked = Boolean(badges[notch.key]);
     const el = document.createElement("div");
     el.className = "margin-notch" + (isUnlocked ? " unlocked" : "");
-
+ 
     if (isUnlocked) {
       const iconCanvas = document.createElement("canvas");
       iconCanvas.width = 32;
@@ -1496,26 +1503,26 @@ function renderCodexMargin() {
     } else {
       el.innerText = "[?]";
     }
-
+ 
     codexMargin.appendChild(el);
   }
 }
-
+ 
 function checkAllBadges() {
   if (unlocked.crownedHarvest) {
     unlockBadge("crownedHarvest");
   }
   evaluateCorruptedEdenDemonKing();
 }
-
+ 
 function hasCrownEquipped() {
   return Boolean(watcherDefeated && !loopFate.brokeLoop);
 }
-
+ 
 function isEmptySheolActive() {
   return Boolean(isUpsideDown && watcherConsumed && hasCrownEquipped());
 }
-
+ 
 function lerpColor(hexA, hexB, t) {
   const cA = parseInt(hexA.slice(1), 16);
   const cB = parseInt(hexB.slice(1), 16);
@@ -1526,12 +1533,12 @@ function lerpColor(hexA, hexB, t) {
   const b = Math.round(bA + (bB - bA) * t);
   return `rgb(${r}, ${g}, ${b})`;
 }
-
+ 
 function getEdenRotLevel() {
   if (loopFate.brokeLoop) return 0.0;
   return hasCrownEquipped() ? 0.75 : 0.0;
 }
-
+ 
 // ==================== DARKER PSYCHOLOGICAL HORROR AUDIO ENGINE ====================
 const AudioEngine = (() => {
   let ctx = null;
@@ -1539,13 +1546,13 @@ const AudioEngine = (() => {
   let compressor = null;
   let distortionCurve = null;
   let noiseBuffer = null;
-
+ 
   let edenBreezeSrc = null;
   let edenBreezeFilter = null;
   let edenBreezeGain = null;
   let edenRotOsc = null;
   let edenRotGain = null;
-
+ 
   let droneOscA = null;
   let droneOscB = null;
   let droneSubOsc = null;
@@ -1553,19 +1560,19 @@ const AudioEngine = (() => {
   let droneLfoGain = null;
   let droneFilter = null;
   let droneGain = null;
-
+ 
   let abyssWindSrc = null;
   let abyssWindFilter = null;
   let abyssWindGain = null;
-
+ 
   let proximityStaticSrc = null;
   let proximityStaticFilter = null;
   let proximityStaticPanner = null;
   let proximityStaticGain = null;
-
+ 
   let activeNodes = [];
   let initialized = false;
-
+ 
   function makeDistortionCurve(amount = 45) {
     const samples = 44100;
     const curve = new Float32Array(samples);
@@ -1576,7 +1583,7 @@ const AudioEngine = (() => {
     }
     return curve;
   }
-
+ 
   function buildNoiseBuffer(audioContext) {
     const length = audioContext.sampleRate * 4;
     const buffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
@@ -1592,32 +1599,32 @@ const AudioEngine = (() => {
     }
     return buffer;
   }
-
+ 
   function computeWatcherPan() {
     if (!isUpsideDown || isEmptySheolActive()) return 0;
     const dx = (watcher.x + watcher.size / 2) - (player.x + player.size / 2);
     return Math.max(-0.85, Math.min(0.85, dx / 260));
   }
-
+ 
   function ensureContext() {
     if (!ctx) {
       const AudioCtor = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtor) return null;
       ctx = new AudioCtor();
-
+ 
       compressor = ctx.createDynamicsCompressor();
       compressor.threshold.setValueAtTime(-16, ctx.currentTime);
       compressor.knee.setValueAtTime(12, ctx.currentTime);
       compressor.ratio.setValueAtTime(6, ctx.currentTime);
       compressor.attack.setValueAtTime(0.005, ctx.currentTime);
       compressor.release.setValueAtTime(0.15, ctx.currentTime);
-
+ 
       masterGain = ctx.createGain();
       masterGain.gain.setValueAtTime(parseFloat(volumeSlider.value) || 0, ctx.currentTime);
-
+ 
       masterGain.connect(compressor);
       compressor.connect(ctx.destination);
-
+ 
       noiseBuffer = buildNoiseBuffer(ctx);
       distortionCurve = makeDistortionCurve(55);
     }
@@ -1627,10 +1634,10 @@ const AudioEngine = (() => {
     }
     return ctx;
   }
-
+ 
   function setupBeds() {
     const now = ctx.currentTime;
-
+ 
     edenBreezeGain = ctx.createGain();
     edenBreezeGain.gain.setValueAtTime(0.0001, now);
     edenBreezeFilter = ctx.createBiquadFilter();
@@ -1644,7 +1651,7 @@ const AudioEngine = (() => {
     edenBreezeFilter.connect(edenBreezeGain);
     edenBreezeGain.connect(masterGain);
     edenBreezeSrc.start();
-
+ 
     edenRotGain = ctx.createGain();
     edenRotGain.gain.setValueAtTime(0.0001, now);
     edenRotOsc = ctx.createOscillator();
@@ -1653,27 +1660,27 @@ const AudioEngine = (() => {
     edenRotOsc.connect(edenRotGain);
     edenRotGain.connect(masterGain);
     edenRotOsc.start();
-
+ 
     droneGain = ctx.createGain();
     droneGain.gain.setValueAtTime(0.0001, now);
-
+ 
     droneFilter = ctx.createBiquadFilter();
     droneFilter.type = "lowpass";
     droneFilter.frequency.setValueAtTime(95, now);
     droneFilter.Q.setValueAtTime(3.2, now);
-
+ 
     droneOscA = ctx.createOscillator();
     droneOscA.type = "sawtooth";
     droneOscA.frequency.setValueAtTime(36.71, now);
-
+ 
     droneOscB = ctx.createOscillator();
     droneOscB.type = "sawtooth";
     droneOscB.frequency.setValueAtTime(51.91, now);
-
+ 
     droneSubOsc = ctx.createOscillator();
     droneSubOsc.type = "sine";
     droneSubOsc.frequency.setValueAtTime(27.5, now);
-
+ 
     droneLfo = ctx.createOscillator();
     droneLfo.type = "sine";
     droneLfo.frequency.setValueAtTime(0.22, now);
@@ -1681,18 +1688,18 @@ const AudioEngine = (() => {
     droneLfoGain.gain.setValueAtTime(28, now);
     droneLfo.connect(droneLfoGain);
     droneLfoGain.connect(droneFilter.frequency);
-
+ 
     droneOscA.connect(droneFilter);
     droneOscB.connect(droneFilter);
     droneSubOsc.connect(droneFilter);
     droneFilter.connect(droneGain);
     droneGain.connect(masterGain);
-
+ 
     droneOscA.start();
     droneOscB.start();
     droneSubOsc.start();
     droneLfo.start();
-
+ 
     abyssWindGain = ctx.createGain();
     abyssWindGain.gain.setValueAtTime(0.0001, now);
     abyssWindFilter = ctx.createBiquadFilter();
@@ -1706,20 +1713,20 @@ const AudioEngine = (() => {
     abyssWindFilter.connect(abyssWindGain);
     abyssWindGain.connect(masterGain);
     abyssWindSrc.start();
-
+ 
     proximityStaticGain = ctx.createGain();
     proximityStaticGain.gain.setValueAtTime(0.0001, now);
     proximityStaticFilter = ctx.createBiquadFilter();
     proximityStaticFilter.type = "bandpass";
     proximityStaticFilter.frequency.setValueAtTime(2600, now);
     proximityStaticFilter.Q.setValueAtTime(2.0, now);
-
+ 
     proximityStaticPanner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     proximityStaticSrc = ctx.createBufferSource();
     proximityStaticSrc.buffer = noiseBuffer;
     proximityStaticSrc.loop = true;
     proximityStaticSrc.connect(proximityStaticFilter);
-
+ 
     if (proximityStaticPanner) {
       proximityStaticFilter.connect(proximityStaticPanner);
       proximityStaticPanner.connect(proximityStaticGain);
@@ -1729,7 +1736,7 @@ const AudioEngine = (() => {
     proximityStaticGain.connect(masterGain);
     proximityStaticSrc.start();
   }
-
+ 
   function unlock() {
     const context = ensureContext();
     if (!context) return;
@@ -1739,7 +1746,7 @@ const AudioEngine = (() => {
       }).catch(() => {});
     }
   }
-
+ 
   function setVolume(val) {
     const context = ensureContext();
     const clamped = Math.max(0, Math.min(1, Number(val) || 0));
@@ -1754,7 +1761,7 @@ const AudioEngine = (() => {
       updateBeds(isUpsideDown, isTrueAbyss, 0);
     }
   }
-
+ 
   function clearOneShots() {
     while (activeNodes.length > 0) {
       const node = activeNodes.pop();
@@ -1764,7 +1771,7 @@ const AudioEngine = (() => {
       } catch (e) {}
     }
   }
-
+ 
   function stopAll() {
     clearOneShots();
     if (!ctx || !initialized) return;
@@ -1776,23 +1783,23 @@ const AudioEngine = (() => {
       }
     });
   }
-
+ 
   function updateBeds(isAbyss, isPit, proximity = 0) {
     const vol = parseFloat(volumeSlider.value) || 0;
     const overlayBlocked = Boolean(gameOver || consoleOpen || codexOpen || riddleModalOpen);
-
+ 
     if (!ctx || !initialized || vol <= 0 || overlayBlocked) {
       stopAll();
       return;
     }
-
+ 
     if (ctx.state === "suspended") {
       ctx.resume().catch(() => {});
     }
-
+ 
     const now = ctx.currentTime;
     const pan = computeWatcherPan();
-
+ 
     if (inRtuClassroom) {
       edenBreezeFilter.frequency.setTargetAtTime(220, now, 0.15);
       edenBreezeGain.gain.setTargetAtTime(0.007, now, 0.15);
@@ -1802,19 +1809,19 @@ const AudioEngine = (() => {
       proximityStaticGain.gain.setTargetAtTime(0.0001, now, 0.08);
       return;
     }
-
+ 
     if (!isAbyss) {
       const corruption = hasCrownEquipped() ? 1.0 : (hauntedBySheolThisRun ? 0.65 : (score >= 8 ? (score - 7) / 13 : 0));
       edenBreezeFilter.frequency.setTargetAtTime(380 - corruption * 160, now, 0.15);
       edenBreezeGain.gain.setTargetAtTime(0.012 + corruption * 0.012, now, 0.15);
       edenRotGain.gain.setTargetAtTime(corruption > 0.15 ? 0.015 + corruption * 0.035 : 0.0001, now, 0.2);
-
+ 
       droneGain.gain.setTargetAtTime(0.0001, now, 0.08);
       abyssWindGain.gain.setTargetAtTime(0.0001, now, 0.08);
       proximityStaticGain.gain.setTargetAtTime(0.0001, now, 0.08);
       return;
     }
-
+ 
     if (isEmptySheolActive()) {
       edenBreezeGain.gain.setTargetAtTime(0.0001, now, 0.08);
       edenRotGain.gain.setTargetAtTime(0.035, now, 0.15);
@@ -1824,14 +1831,14 @@ const AudioEngine = (() => {
       proximityStaticGain.gain.setTargetAtTime(0.0001, now, 0.08);
       return;
     }
-
+ 
     edenBreezeGain.gain.setTargetAtTime(0.0001, now, 0.08);
     edenRotGain.gain.setTargetAtTime(0.0001, now, 0.08);
-
+ 
     if (proximityStaticPanner) {
       proximityStaticPanner.pan.setTargetAtTime(pan, now, 0.05);
     }
-
+ 
     if (isWatcherFleeing) {
       const pulse = (Math.sin(glitchTimer * 0.45) + 1) * 0.5;
       droneOscA.frequency.setTargetAtTime(73.42, now, 0.05);
@@ -1844,10 +1851,10 @@ const AudioEngine = (() => {
       proximityStaticGain.gain.setTargetAtTime(0.025, now, 0.05);
       return;
     }
-
+ 
     const clampedProx = Math.max(0, Math.min(1, proximity));
     droneLfo.frequency.setTargetAtTime(0.2 + clampedProx * 0.85, now, 0.1);
-
+ 
     if (isPit) {
       droneOscA.frequency.setTargetAtTime(32.70, now, 0.1);
       droneOscB.frequency.setTargetAtTime(46.25, now, 0.1);
@@ -1865,29 +1872,29 @@ const AudioEngine = (() => {
       abyssWindFilter.frequency.setTargetAtTime(185 + clampedProx * 150, now, 0.1);
       abyssWindGain.gain.setTargetAtTime(0.08, now, 0.1);
     }
-
+ 
     const staticAmt = clampedProx > 0.28
       ? Math.pow((clampedProx - 0.28) / 0.72, 1.55) * 0.095
       : 0.0001;
     proximityStaticGain.gain.setTargetAtTime(staticAmt, now, 0.05);
   }
-
+ 
   function tone(freqStart, freqEnd, duration, peakGain, type = "sine", delay = 0, distort = false, pan = 0) {
     unlock();
     if (!ctx || !masterGain || ctx.state !== "running") return;
     if ((parseFloat(volumeSlider.value) || 0) <= 0) return;
-
+ 
     const start = ctx.currentTime + Math.max(0, delay);
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(Math.max(18, freqStart), start);
     osc.frequency.exponentialRampToValueAtTime(Math.max(18, freqEnd), start + duration);
-
+ 
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.linearRampToValueAtTime(peakGain, start + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-
+ 
     let tail = osc;
     let shaper = null;
     if (distort && distortionCurve) {
@@ -1897,7 +1904,7 @@ const AudioEngine = (() => {
       tail.connect(shaper);
       tail = shaper;
     }
-
+ 
     let panner = null;
     if (pan !== 0 && ctx.createStereoPanner) {
       panner = ctx.createStereoPanner();
@@ -1905,12 +1912,12 @@ const AudioEngine = (() => {
       tail.connect(panner);
       tail = panner;
     }
-
+ 
     tail.connect(gain);
     gain.connect(masterGain);
     osc.start(start);
     osc.stop(start + duration + 0.03);
-
+ 
     activeNodes.push(osc);
     osc.onended = () => {
       const idx = activeNodes.indexOf(osc);
@@ -1923,26 +1930,26 @@ const AudioEngine = (() => {
       } catch (e) {}
     };
   }
-
+ 
   function noise(duration, filterFreq, filterType, peakGain, qValue = 1.5, delay = 0, pan = 0) {
     unlock();
     if (!ctx || !masterGain || !noiseBuffer || ctx.state !== "running") return;
     if ((parseFloat(volumeSlider.value) || 0) <= 0) return;
-
+ 
     const start = ctx.currentTime + Math.max(0, delay);
     const src = ctx.createBufferSource();
     src.buffer = noiseBuffer;
-
+ 
     const filter = ctx.createBiquadFilter();
     filter.type = filterType;
     filter.frequency.setValueAtTime(filterFreq, start);
     filter.Q.setValueAtTime(qValue, start);
-
+ 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.linearRampToValueAtTime(peakGain, start + 0.018);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-
+ 
     src.connect(filter);
     let tail = filter;
     let panner = null;
@@ -1954,10 +1961,10 @@ const AudioEngine = (() => {
     }
     tail.connect(gain);
     gain.connect(masterGain);
-
+ 
     const offset = Math.random() * Math.max(0.1, noiseBuffer.duration - duration - 0.1);
     src.start(start, offset, duration + 0.05);
-
+ 
     activeNodes.push(src);
     src.onended = () => {
       const idx = activeNodes.indexOf(src);
@@ -1970,21 +1977,21 @@ const AudioEngine = (() => {
       } catch (e) {}
     };
   }
-
+ 
   function playReverseWhisper(duration = 0.62, peakGain = 0.16, delay = 0, pan = 0) {
     unlock();
     if (!ctx || !masterGain || !noiseBuffer || ctx.state !== "running") return;
     if ((parseFloat(volumeSlider.value) || 0) <= 0) return;
-
+ 
     const start = ctx.currentTime + Math.max(0, delay);
     const sampleCount = Math.max(256, Math.floor(ctx.sampleRate * duration));
     const revBuffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
     const revData = revBuffer.getChannelData(0);
     const srcData = noiseBuffer.getChannelData(0);
-
+ 
     const maxOffset = Math.max(1, srcData.length - sampleCount - 1);
     const baseOffset = Math.floor(Math.random() * maxOffset);
-
+ 
     for (let i = 0; i < sampleCount; i++) {
       const progress = i / sampleCount;
       const revIdx = Math.min(srcData.length - 1, baseOffset + (sampleCount - 1 - i));
@@ -1992,21 +1999,21 @@ const AudioEngine = (() => {
       const reverseEnvelope = Math.pow(progress, 1.35) * (1 - Math.pow(Math.max(0, progress - 0.92) / 0.08, 2));
       revData[i] = srcData[revIdx] * syllableGate * reverseEnvelope;
     }
-
+ 
     const src = ctx.createBufferSource();
     src.buffer = revBuffer;
-
+ 
     const filter = ctx.createBiquadFilter();
     filter.type = "bandpass";
     filter.frequency.setValueAtTime(420, start);
     filter.frequency.exponentialRampToValueAtTime(1650, start + duration);
     filter.Q.setValueAtTime(4.2, start);
-
+ 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.linearRampToValueAtTime(peakGain, start + duration * 0.85);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-
+ 
     src.connect(filter);
     let tail = filter;
     let panner = null;
@@ -2018,10 +2025,10 @@ const AudioEngine = (() => {
     }
     tail.connect(gain);
     gain.connect(masterGain);
-
+ 
     src.start(start);
     src.stop(start + duration + 0.03);
-
+ 
     activeNodes.push(src);
     src.onended = () => {
       const idx = activeNodes.indexOf(src);
@@ -2034,7 +2041,7 @@ const AudioEngine = (() => {
       } catch (e) {}
     };
   }
-
+ 
   return {
     unlock,
     setVolume,
@@ -2046,31 +2053,31 @@ const AudioEngine = (() => {
     computeWatcherPan
   };
 })();
-
+ 
 function unlockAudio() {
   AudioEngine.unlock();
 }
-
+ 
 function stopAllAudio() {
   AudioEngine.stopAll();
 }
-
+ 
 volumeSlider.addEventListener("input", (e) => {
   AudioEngine.setVolume(e.target.value);
 });
-
+ 
 window.addEventListener("focus", () => {
   AudioEngine.unlock();
   AudioEngine.updateBeds(isUpsideDown, isTrueAbyss, 0);
 });
-
+ 
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
     AudioEngine.unlock();
     AudioEngine.updateBeds(isUpsideDown, isTrueAbyss, 0);
   }
 });
-
+ 
 function playRealmEntrySound(isPit = false) {
   AudioEngine.tone(isPit ? 82 : 110, 20, 1.05, 0.25, "sawtooth", 0, true);
   AudioEngine.tone(isPit ? 116 : 155, 24, 1.05, 0.18, "triangle", 0, false);
@@ -2078,13 +2085,13 @@ function playRealmEntrySound(isPit = false) {
   AudioEngine.noise(0.35, 2400, "highpass", 0.14, 1.0, 0.05);
   AudioEngine.updateBeds(true, isPit, 0.3);
 }
-
+ 
 function playWatcherRattleCue(intensity = 0.85) {
   const pan = AudioEngine.computeWatcherPan();
   AudioEngine.noise(0.22, 1480, "bandpass", 0.18 * intensity, 5.2, 0, pan);
   AudioEngine.tone(175, 42, 0.26, 0.14 * intensity, "sawtooth", 0, true, pan);
 }
-
+ 
 function playWhisperCue(intensity = 0.9) {
   const pan = AudioEngine.computeWatcherPan();
   AudioEngine.playReverseWhisper(0.64, 0.17 * intensity, 0, pan);
@@ -2093,16 +2100,16 @@ function playWhisperCue(intensity = 0.9) {
   AudioEngine.noise(0.14, 860, "bandpass", 0.10 * intensity, 4.6, 0.34, pan);
   AudioEngine.tone(130, 82, 0.55, 0.03 * intensity, "triangle", 0.06, false, pan);
 }
-
+ 
 function playFlickerSound() {
   AudioEngine.noise(0.11, 2900, "highpass", 0.2, 1.0, 0);
   AudioEngine.tone(78, 30, 0.15, 0.16, "sawtooth", 0, true);
 }
-
+ 
 function updateAmbientSoundscape(proximity, isAbyss, isPit) {
   AudioEngine.updateBeds(isAbyss, isPit, proximity);
 }
-
+ 
 function playEdenCollectSound() {
   const isCorrupt = hasCrownEquipped() || score >= 10 || hauntedBySheolThisRun;
   const baseNote = isCorrupt ? 493.88 : 523.25;
@@ -2113,20 +2120,20 @@ function playEdenCollectSound() {
     AudioEngine.tone(65.41, 49.0, 0.45, 0.045, "sine", 0.02);
   }
 }
-
+ 
 function playAbyssCollectSound() {
   AudioEngine.tone(830.6, 392.0, 0.36, 0.095, "sine", 0);
   AudioEngine.tone(1174.6, 554.37, 0.38, 0.065, "triangle", 0.025);
   AudioEngine.tone(98.0, 36.71, 0.32, 0.11, "sawtooth", 0, true);
   AudioEngine.noise(0.18, 2100, "bandpass", 0.09, 3.2, 0);
 }
-
+ 
 function playPitCollectSound() {
   AudioEngine.tone(130.81, 32.70, 0.5, 0.18, "sawtooth", 0, true);
   AudioEngine.tone(587.33, 277.18, 0.42, 0.075, "sine", 0.02);
   AudioEngine.noise(0.28, 980, "bandpass", 0.14, 2.8, 0);
 }
-
+ 
 function playDeathSound() {
   AudioEngine.stopAll();
   AudioEngine.noise(0.75, 480, "lowpass", 0.34, 1.0, 0);
@@ -2134,7 +2141,7 @@ function playDeathSound() {
   AudioEngine.tone(110, 20, 0.85, 0.28, "sawtooth", 0, true);
   AudioEngine.tone(116.54, 21.5, 0.85, 0.24, "sawtooth", 0.02, true);
 }
-
+ 
 function playTrueEndingSound() {
   AudioEngine.stopAll();
   AudioEngine.tone(130.81, 130.81, 1.4, 0.09, "sine", 0);
@@ -2142,13 +2149,13 @@ function playTrueEndingSound() {
   AudioEngine.tone(311.13, 329.63, 1.4, 0.06, "triangle", 0.14);
   AudioEngine.tone(392.0, 392.0, 1.5, 0.06, "sine", 0.22);
 }
-
+ 
 function playHeartbeat(intensity = 1.0) {
   const peak = Math.min(0.24, 0.12 * intensity);
   AudioEngine.tone(62, 28, 0.12, peak, "sine", 0);
   AudioEngine.tone(52, 24, 0.16, peak * 0.78, "sine", 0.15);
 }
-
+ 
 function playDoorStepSound() {
   AudioEngine.stopAll();
   AudioEngine.tone(196.0, 196.0, 1.1, 0.07, "sine", 0);
@@ -2156,13 +2163,13 @@ function playDoorStepSound() {
   AudioEngine.tone(493.88, 783.99, 0.95, 0.055, "triangle", 0.14);
 }
 // ================================================================================
-
+ 
 canvas.focus();
 canvas.addEventListener("click", () => {
   unlockAudio();
   if (!consoleOpen && !codexOpen && !riddleModalOpen && !logoNoteOpen) canvas.focus();
 });
-
+ 
 const savedEndings = JSON.parse(localStorage.getItem("eden_abyss_endings")) || {};
 let unlocked = {
   eden: Boolean(savedEndings.eden),
@@ -2174,7 +2181,7 @@ let unlocked = {
   demonKing: Boolean(savedEndings.demonKing),
   cipherDecoded: Boolean(savedEndings.cipherDecoded)
 };
-
+ 
 // Track which realm pages have been entered/discovered
 const savedRealmPages = JSON.parse(localStorage.getItem("eden_abyss_realm_pages")) || {};
 let discoveredRealms = {
@@ -2182,11 +2189,11 @@ let discoveredRealms = {
   sheol: Boolean(savedRealmPages.sheol) || Boolean(savedEndings.death || savedEndings.revelation),
   abaddon: Boolean(savedRealmPages.abaddon) || Boolean(savedEndings.trueEnd)
 };
-
+ 
 function saveDiscoveredRealms() {
   localStorage.setItem("eden_abyss_realm_pages", JSON.stringify(discoveredRealms));
 }
-
+ 
 function discoverRealmPage(realmKey, autoSwitch = false) {
   const wasNew = !discoveredRealms[realmKey];
   discoveredRealms[realmKey] = true;
@@ -2202,24 +2209,24 @@ function discoverRealmPage(realmKey, autoSwitch = false) {
     renderCodexCurrentPage();
   }
 }
-
+ 
 let codexUnlockedByLeaf = Boolean(unlocked.eden) || localStorage.getItem("eden_abyss_codex_unlocked") === "true";
 let codexObtained = localStorage.getItem("eden_abyss_codex_obtained") === "true";
-
+ 
 const codexChest = {
   x: 255,
   y: 115,
   width: 24,
   height: 18
 };
-
+ 
 function syncCodexChestState() {
   if (unlocked.eden) {
     codexUnlockedByLeaf = true;
     localStorage.setItem("eden_abyss_codex_unlocked", "true");
   }
 }
-
+ 
 function claimCodexFromChest() {
   syncCodexChestState();
   if (!codexUnlockedByLeaf) {
@@ -2229,7 +2236,7 @@ function claimCodexFromChest() {
     setLore("An iron chest sits sealed by a green leaf-sigil. The garden has not yet yielded its full harvest.");
     return;
   }
-
+ 
   if (!codexObtained) {
     codexObtained = true;
     localStorage.setItem("eden_abyss_codex_obtained", "true");
@@ -2239,11 +2246,11 @@ function claimCodexFromChest() {
     showCodexPickupPopup(6500);
   }
 }
-
+ 
 let savedSealsCount = parseInt(localStorage.getItem("eden_abyss_seals_count")) || 0;
 let savedPitSealsCount = parseInt(localStorage.getItem("eden_abyss_pit_seals_count")) || 0;
 let watcherDefeated = localStorage.getItem("eden_abyss_watcher_consumed") === "true";
-
+ 
 function saveEnding(key) {
   unlocked[key] = true;
   localStorage.setItem("eden_abyss_endings", JSON.stringify(unlocked));
@@ -2255,13 +2262,13 @@ function saveEnding(key) {
   applyCodexHarvestTint();
   if (codexOpen) renderCodexMargin();
 }
-
+ 
 function setWatcherDefeated(val) {
   watcherDefeated = val;
   watcherConsumed = val;
   localStorage.setItem("eden_abyss_watcher_consumed", val ? "true" : "false");
 }
-
+ 
 function recordSealCollected(pitMode = false) {
   if (pitMode) {
     savedPitSealsCount = Math.min(9, savedPitSealsCount + 1);
@@ -2273,11 +2280,11 @@ function recordSealCollected(pitMode = false) {
   checkAllBadges();
   if (codexOpen) renderCodexCurrentPage();
 }
-
+ 
 function allBaseEndingsUnlocked() {
   return unlocked.eden && unlocked.death && unlocked.revelation;
 }
-
+ 
 function resetAfterTrueEndingChoice() {
   unlocked = {
     eden: false,
@@ -2290,28 +2297,28 @@ function resetAfterTrueEndingChoice() {
     cipherDecoded: Boolean(unlocked.cipherDecoded)
   };
   localStorage.setItem("eden_abyss_endings", JSON.stringify(unlocked));
-
+ 
   savedSealsCount = 0;
   localStorage.setItem("eden_abyss_seals_count", "0");
   savedPitSealsCount = 0;
   localStorage.setItem("eden_abyss_pit_seals_count", "0");
-
+ 
   watcherDefeated = false;
   watcherConsumed = false;
   localStorage.setItem("eden_abyss_watcher_consumed", "false");
-
+ 
   loopFate = { brokeLoop: false, keptLoop: false };
   localStorage.setItem("eden_abyss_loop_fate", JSON.stringify(loopFate));
-
+ 
   respawnAfterRunEnd();
 }
-
+ 
 function updateSigilHUD() {
   const s1 = unlocked.eden ? "<span style='color:#a8e6cf'>[LEAF]</span>" : "[----]";
   const s2 = unlocked.death ? "<span style='color:#ff5252'>[VOID]</span>" : "[----]";
   const s3 = unlocked.revelation ? "<span style='color:#ffd700'>[EYE]</span>" : "[---]";
   sigilsText.innerHTML = `${s1} ${s2} ${s3}`;
-
+ 
   if (loopFate.brokeLoop) {
     crownSigil.innerHTML = "<span style='color:#a8e6cf'>[UNBOUND]</span>";
   } else if (loopFate.keptLoop && hasCrownEquipped()) {
@@ -2322,7 +2329,7 @@ function updateSigilHUD() {
     crownSigil.innerHTML = "";
   }
 }
-
+ 
 let isUpsideDown = false;
 let isTrueAbyss = false;
 let gameOver = false;
@@ -2344,23 +2351,23 @@ let flickerCooldown = 0;
 let hasFlickeredBefore = false;
 let isWatcherFleeing = false;
 let fleeGraceTimer = 0;
-
+ 
 const WHISPER_RADIUS = 195;
 const KILL_RADIUS = 24;
 const PROXIMITY_WHISPER_COOLDOWN_MS = 4500;
 const recordedWhispers = [];
 let lastProximityWhisperTime = 0;
-
+ 
 const sheolDoor = {
   x: 544,
   y: 168,
   width: 26,
   height: 64
 };
-
+ 
 const DOOR_SAFE_MARGIN_X = 68;
 const DOOR_SAFE_MARGIN_Y = 34;
-
+ 
 const sheolSheep = {
   x: 55,
   y: 200,
@@ -2374,21 +2381,21 @@ const sheolSheep = {
   jukeOffset: 1.0,
   trail: []
 };
-
+ 
 const sheepEyeTarget = {
   x: 300,
   y: 200,
   size: 12,
   active: false
 };
-
+ 
 let doorCinematicPlayed = false;
 let doorCinematicActive = false;
 let doorCinematicTimer = 0;
 let sheepChoiceReady = false;
 let sheepThoughtCooldown = 0;
 let sheepThoughtIndex = 0;
-
+ 
 function isNearSheolDoor(x, y, padX = DOOR_SAFE_MARGIN_X, padY = DOOR_SAFE_MARGIN_Y) {
   return (
     x + padX >= sheolDoor.x &&
@@ -2397,14 +2404,14 @@ function isNearSheolDoor(x, y, padX = DOOR_SAFE_MARGIN_X, padY = DOOR_SAFE_MARGI
     y - padY <= sheolDoor.y + sheolDoor.height
   );
 }
-
+ 
 function spawnSheepEyeInArena() {
   let attempts = 0;
   while (attempts < 250) {
     attempts++;
     const candidateX = 45 + Math.random() * (canvas.width - 135 - DOOR_SAFE_MARGIN_X);
     const candidateY = 45 + Math.random() * (canvas.height - 90);
-
+ 
     const farFromSheep = Math.hypot(candidateX - sheolSheep.x, candidateY - sheolSheep.y) > 95;
     const safeFromDoor = !isNearSheolDoor(
       candidateX + sheepEyeTarget.size / 2,
@@ -2412,26 +2419,26 @@ function spawnSheepEyeInArena() {
       DOOR_SAFE_MARGIN_X + 18,
       DOOR_SAFE_MARGIN_Y + 14
     );
-
+ 
     if (farFromSheep && safeFromDoor) {
       sheepEyeTarget.x = candidateX;
       sheepEyeTarget.y = candidateY;
       break;
     }
   }
-
+ 
   if (isNearSheolDoor(sheepEyeTarget.x + sheepEyeTarget.size / 2, sheepEyeTarget.y + sheepEyeTarget.size / 2, DOOR_SAFE_MARGIN_X + 18, DOOR_SAFE_MARGIN_Y + 14)) {
     sheepEyeTarget.x = Math.min(sheepEyeTarget.x, sheolDoor.x - DOOR_SAFE_MARGIN_X - 24);
   }
-
+ 
   sheepEyeTarget.active = true;
 }
-
+ 
 let watcherJukeTimer = 0;
 let watcherJukeOffset = 1.0;
 let watcherTrail = [];
 let subliminalGlyphs = [];
-
+ 
 const edenRotPatches = [
   { x: 95, y: 110, r: 22 },
   { x: 215, y: 85, r: 28 },
@@ -2442,34 +2449,34 @@ const edenRotPatches = [
   { x: 430, y: 225, r: 27 },
   { x: 510, y: 205, r: 36 }
 ];
-
+ 
 let playerStillTimer = performance.now();
 let lastPlayerX = 50;
 let lastPlayerY = 200;
 let isWhispering = false;
 let savedLoreText = '"The Lord is my shepherd; I shall not want. He maketh me to lie down in green pastures..."';
 let phantomItem = { x: 0, y: 0, active: false, timer: 0 };
-
+ 
 const player = {
   x: 50,
   y: 200,
-  size: 20,
+   size: 20,
   speed: 360
 };
-
+ 
 let item = {
   x: 300,
   y: 200,
   size: 14
 };
-
+ 
 const forbiddenFruit = {
   x: 495,
   y: 205,
   size: 14,
   active: false
 };
-
+ 
 function checkForbiddenFruitSpawn() {
   const freshEndings = JSON.parse(localStorage.getItem("eden_abyss_endings")) || {};
   unlocked = Object.assign(unlocked, freshEndings);
@@ -2478,7 +2485,7 @@ function checkForbiddenFruitSpawn() {
   if (!isUpsideDown && !inRtuClassroom && !gameOver) {
     evaluateCorruptedEdenDemonKing();
     if (demonKingTriggerTimer > 0) return;
-
+ 
     setWhisperShake(false);
     if (loopFate.brokeLoop) {
       setLore("The rings are gone. The grove stands quiet—uncorrupted, unscripted, and still.");
@@ -2489,7 +2496,7 @@ function checkForbiddenFruitSpawn() {
     }
   }
 }
-
+ 
 const wiseTree = {
   x: 60,
   y: 50,
@@ -2497,7 +2504,7 @@ const wiseTree = {
   height: 45,
   style: "round"
 };
-
+ 
 const forestTrees = [
   { x: 180, y: 40, width: 45, height: 45, style: "boxy" },
   { x: 310, y: 70, width: 45, height: 45, style: "round" },
@@ -2510,7 +2517,7 @@ const forestTrees = [
   { x: 330, y: 300, width: 45, height: 45, style: "round" },
   { x: 450, y: 280, width: 45, height: 45, style: "boxy" }
 ];
-
+ 
 const anomaly = {
   x: 520,
   y: 190,
@@ -2518,14 +2525,14 @@ const anomaly = {
   height: 45,
   style: "round"
 };
-
+ 
 const watcher = {
   x: 550,
   y: 50,
   size: 28,
   baseSpeed: 330
 };
-
+ 
 const abyssSealCodexEntries = [
   "  - Seal I [Genesis 3:24]: The expulsion protocol. The flaming sword that blocks the return path.",
   "  - Seal II [Ezekiel 1:18]: Twenty-six stones sit along the rim—every count is a name waiting to be claimed.",
@@ -2543,7 +2550,7 @@ const abyssSealCodexEntries = [
   "  - Pit Seal VIII [Isaiah 14:15]: The far reaches of the pit. The final edge where old rules unravel.",
   "  - Pit Seal IX [Root Core]: The broken seal. What once hunted you now runs into the dark."
 ];
-
+ 
 const sheolSigilLore = [
   "GENESIS 3:24 — 'He drove out the man; and placed at the east of the garden Cherubims, and a flaming sword...'",
   "EZEKIEL 1:18 — 'Twenty-six stones sit along the rim—every count is a name waiting to be claimed.'",
@@ -2552,7 +2559,7 @@ const sheolSigilLore = [
   "MATTHEW 8:12 — 'Thrown outside into the darkness, where there will be weeping and gnashing of teeth.'",
   "THE SIXTH SIGIL BREAKS. THE THRESHOLD OF SHEOL OPENS."
 ];
-
+ 
 const pitSigilLore = [
   "PSALM 88:6 — 'You have put me in the lowest pit, in the darkest depths.'",
   "JOB 28:14 — 'The deep says, It is not in me; and the sea says, It is not with me.'",
@@ -2564,7 +2571,7 @@ const pitSigilLore = [
   "ISAIAH 14:15 — 'Yet you are brought down to Sheol, to the far reaches of the pit.'",
   "THE NINTH SIGIL BREAKS. IT FLEES INTO THE DARK—HUNT IT DOWN."
 ];
-
+ 
 const edenWhispers = [
   "Why do you stand so still? The eastern tree is watching.",
   "Something is breathing beneath the soil.",
@@ -2572,20 +2579,20 @@ const edenWhispers = [
   "Do not look too long at the shadows.",
   "He knows you are hesitating."
 ];
-
+ 
 const hauntedEdenWhispers = [
   "The ash from Sheol still clings to your boots.",
   "Something behind the trees did not stay in the dark.",
   "The grass remembers the cold of the pit.",
   "Stillness here is not peace—it is waiting."
 ];
-
+ 
 function getSigilLore(count, pitMode) {
   const pool = pitMode ? pitSigilLore : sheolSigilLore;
   const idx = Math.max(0, Math.min(count - 1, pool.length - 1));
   return pool[idx];
 }
-
+ 
 function recordWatcherWhisper(line) {
   if (!line) return;
   if (!recordedWhispers.includes(line)) {
@@ -2595,7 +2602,7 @@ function recordWatcherWhisper(line) {
     renderCodexRealmPage(4);
   }
 }
-
+ 
 function clearRecordedWhispers() {
   recordedWhispers.length = 0;
   acrosticWhisperCursor = 0;
@@ -2604,7 +2611,7 @@ function clearRecordedWhispers() {
     renderCodexRealmPage(4);
   }
 }
-
+ 
 function triggerGlitchSnap(duration = 3, soundType = "rattle") {
   glitchTearTimer = Math.max(glitchTearTimer, duration);
   shakeTime = Math.max(shakeTime, duration + 2);
@@ -2614,12 +2621,12 @@ function triggerGlitchSnap(duration = 3, soundType = "rattle") {
     playWatcherRattleCue(0.85);
   }
 }
-
+ 
 function updateHorrorAtmosphere(dt) {
   if (glitchTearTimer > 0) {
     glitchTearTimer = Math.max(0, glitchTearTimer - dt * 60);
   }
-
+ 
   if (lullSilenceTimer > 0) {
     lullSilenceTimer = Math.max(0, lullSilenceTimer - dt);
   } else {
@@ -2630,21 +2637,21 @@ function updateHorrorAtmosphere(dt) {
     }
   }
 }
-
+ 
 function updateWatcherProximityLore(now = performance.now()) {
   if (!isUpsideDown || isEmptySheolActive() || isWatcherFleeing || doorCinematicActive || gameOver) {
     return;
   }
-
+ 
   const dist = Math.hypot(
     (player.x + player.size / 2) - (watcher.x + watcher.size / 2),
     (player.y + player.size / 2) - (watcher.y + watcher.size / 2)
   );
-
+ 
   if (dist > WHISPER_RADIUS) {
     return;
   }
-
+ 
   if (dist <= WHISPER_RADIUS && dist > KILL_RADIUS && now - lastProximityWhisperTime >= PROXIMITY_WHISPER_COOLDOWN_MS) {
     const line = getNextCipheredAcrosticWhisper();
     loreBox.style.color = "#ff8a8a";
@@ -2657,19 +2664,19 @@ function updateWatcherProximityLore(now = performance.now()) {
     triggerGlitchSnap(2, "none");
   }
 }
-
+ 
 function setLore(text) {
   savedLoreText = text;
   if (!isWhispering) {
     loreBox.innerText = text;
   }
 }
-
+ 
 function logToConsole(text) {
   consoleLog.innerText += "\n" + text;
   consoleLog.scrollTop = consoleLog.scrollHeight;
 }
-
+ 
 function buildRealmPageText(pageNum) {
   if (pageNum === 1) {
     if (!discoveredRealms.eden) {
@@ -2682,12 +2689,12 @@ function buildRealmPageText(pageNum) {
       text += "'Green pastures stretch beneath a steady light, where twenty fruits measure a quiet obedience.'\n\n";
       text += "* [ Complete the 20-fruit harvest in Eden to unseal the grove's deeper confession... ] *\n\n";
     }
-
+ 
     text += "--- FIELD NOTES ---\n";
     text += "'At first, everything felt gentle and safe—like a warm song playing on repeat until I stopped questioning why the breeze never changed direction.\n";
     text += " Whenever I stood still too long, the pasture seemed to hold its breath, as if the grass itself had eyes waiting for me to step back into motion.\n";
     text += " Over in the corner, the Wise Tree felt older than the rest of the grove—like a riddle rooted in bark, waiting for me to notice what was written between the lines.'\n";
-
+ 
     if (rtuBleedRoomUnlocked) {
       text += "\n[ WESTERN BORDER ]: RIZAL TECHNOLOGICAL UNIVERSITY PASIG (Room 304)\n";
     }
@@ -2696,7 +2703,7 @@ function buildRealmPageText(pageNum) {
     }
     return text;
   }
-
+ 
   if (pageNum === 2) {
     if (!discoveredRealms.sheol) {
       return "* [ This page remains sealed until you enter Sheol through the bleeding anomaly. ] *\n";
@@ -2718,7 +2725,7 @@ function buildRealmPageText(pageNum) {
     text += " Even when I survived or came back up to the trees, that cold pressure stayed with me—proof that some doors don't truly shut behind you.'\n";
     return text;
   }
-
+ 
   if (pageNum === 3) {
     if (!discoveredRealms.abaddon) {
       return "* [ This page remains sealed until you descend into Abaddon (The Bottomless Pit). ] *\n";
@@ -2747,30 +2754,30 @@ function buildRealmPageText(pageNum) {
     }
     return text;
   }
-
+ 
   if (pageNum === 4) {
     if (recordedWhispers.length > 0) {
       return recordedWhispers.map((line) => `  ${line}`).join("\n");
     }
     return "* [ No whispers recorded yet. ] *";
   }
-
+ 
   return "";
 }
-
+ 
 function renderCodexRealmPage(pageNum) {
   codexContent.innerText = buildRealmPageText(pageNum);
 }
-
+ 
 function setCodexPage(pageNum) {
   const clamped = Math.max(1, Math.min(5, pageNum));
   codexActivePage = clamped;
   const meta = CODEX_PAGES[clamped - 1];
-
+ 
   codexPageTitle.innerText = `~ PAGE ${meta.roman}: ${meta.shortTitle} ~`;
   codexPrevBtn.disabled = clamped <= 1;
   codexNextBtn.disabled = clamped >= 5;
-
+ 
   if (clamped === 5) {
     codexPageRealm.style.display = "none";
     codexPageNotes.style.display = "flex";
@@ -2781,28 +2788,28 @@ function setCodexPage(pageNum) {
     renderCodexRealmPage(clamped);
   }
 }
-
+ 
 function stepCodexPage(delta) {
   setCodexPage(codexActivePage + delta);
 }
-
+ 
 function renderCodexCurrentPage() {
   setCodexPage(codexActivePage);
 }
-
+ 
 function refreshPage2() {
   page2Scratchpad.value = getSavedPage2Notes();
   loadPage2Ink();
   setPage2Mode(page2Mode);
   setPage2InkTool(page2InkTool);
 }
-
+ 
 function toggleCodex() {
   syncCodexChestState();
   if (!codexOpen && !codexObtained) {
     return;
   }
-
+ 
   codexOpen = !codexOpen;
   if (codexOpen) {
     hideCodexPickupPopup();
@@ -2826,7 +2833,7 @@ function toggleCodex() {
     canvas.focus();
   }
 }
-
+ 
 function syncEdenRealmDisplay() {
   if (isUpsideDown || inRtuClassroom || gameOver) return;
   discoverRealmPage("eden", false);
@@ -2836,10 +2843,10 @@ function syncEdenRealmDisplay() {
   realmText.style.color = rot > 0.45 ? "#d4a373" : (hauntedBySheolThisRun ? "#c5e1a5" : "#a8e6cf");
   loreBox.style.background = rot > 0.45 ? "#1c1614" : (hauntedBySheolThisRun ? "#14191c" : "#161a23");
   loreBox.style.borderLeft = rot > 0.45 ? "4px solid #8d6e63" : (hauntedBySheolThisRun ? "4px solid #78909c" : "4px solid #558b2f");
-
+ 
   evaluateCorruptedEdenDemonKing();
   if (demonKingTriggerTimer > 0) return;
-
+ 
   if (rot > 0) {
     setLore("You wear the Watcher's rings now. The grass beneath your feet withers at your presence.");
   } else if (forbiddenFruit.active) {
@@ -2852,12 +2859,12 @@ function syncEdenRealmDisplay() {
       : '"The Lord is my shepherd; I shall not want. He maketh me to lie down in green pastures..."');
   }
 }
-
+ 
 function processCommand(cmd) {
   const parts = cmd.trim().toLowerCase().split(" ");
   const baseCmd = parts[0];
   logToConsole(`> ${cmd.trim()}`);
-
+ 
   if (baseCmd === "help") {
     logToConsole(
       "AVAILABLE COMMANDS:\n" +
@@ -3090,7 +3097,7 @@ function processCommand(cmd) {
   }
   consoleInput.value = "";
 }
-
+ 
 function toggleConsole() {
   consoleOpen = !consoleOpen;
   if (consoleOpen) {
@@ -3107,7 +3114,7 @@ function toggleConsole() {
     canvas.focus();
   }
 }
-
+ 
 consoleInput.addEventListener("keydown", (e) => {
   unlockAudio();
   if (e.key === "Enter") {
@@ -3117,36 +3124,36 @@ consoleInput.addEventListener("keydown", (e) => {
     toggleConsole();
   }
 });
-
+ 
 const keys = {};
 window.addEventListener("keydown", (e) => {
   unlockAudio();
-
+ 
   if (e.key === "F1") {
     e.preventDefault();
     toggleConsole();
     return;
   }
-
+ 
   if (logoNoteOpen && (e.key === "Escape" || e.key === "Enter" || e.key === " ")) {
     e.preventDefault();
     closeLogoNoteModal();
     return;
   }
-
+ 
   if (e.key.toLowerCase() === "c" && !consoleOpen && !riddleModalOpen && !logoNoteOpen) {
     e.preventDefault();
     toggleCodex();
     return;
   }
-
+ 
   if (consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen) return;
-
+ 
   keys[e.key.toLowerCase()] = true;
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(e.key.toLowerCase())) {
     e.preventDefault();
   }
-
+ 
   if (gameOver && e.key.toLowerCase() === "r") {
     if (doorBreakWon) {
       resetAfterTrueEndingChoice();
@@ -3155,12 +3162,12 @@ window.addEventListener("keydown", (e) => {
     }
   }
 });
-
+ 
 window.addEventListener("keyup", (e) => {
   if (consoleOpen || codexOpen || riddleModalOpen) return;
   keys[e.key.toLowerCase()] = false;
 });
-
+ 
 function spawnItem() {
   if (isEmptySheolActive()) return;
   let attempts = 0;
@@ -3193,7 +3200,7 @@ function spawnItem() {
     if (valid) break;
   }
 }
-
+ 
 function spawnPhantomItem() {
   phantomItem.x = 50 + Math.random() * (canvas.width - 120);
   phantomItem.y = 50 + Math.random() * (canvas.height - 100);
@@ -3203,26 +3210,26 @@ function spawnPhantomItem() {
     phantomItem.timer = 320;
   }
 }
-
+ 
 function triggerUpsideDown(trueMode = false) {
   stopAllAudio();
   hideCodexPickupPopup();
   inRtuClassroom = false;
-
+ 
   const enterEmptySheol = hasCrownEquipped();
   watcherConsumed = enterEmptySheol;
   const allowPit = trueMode && !enterEmptySheol;
-
+ 
   if (!enterEmptySheol) {
     hauntedBySheolThisRun = true;
   }
-
+ 
   if (allowPit) {
     discoverRealmPage("abaddon", false);
   } else {
     discoverRealmPage("sheol", false);
   }
-
+ 
   isUpsideDown = true;
   isTrueAbyss = allowPit;
   gameOver = false;
@@ -3254,7 +3261,7 @@ function triggerUpsideDown(trueMode = false) {
   watcherTrail = [];
   subliminalGlyphs = [];
   phantomItem.active = false;
-
+ 
   doorCinematicPlayed = false;
   doorCinematicActive = false;
   doorCinematicTimer = 0;
@@ -3272,7 +3279,7 @@ function triggerUpsideDown(trueMode = false) {
   sheolSheep.jukeOffset = 1.0;
   sheolSheep.trail = [];
   sheepEyeTarget.active = false;
-
+ 
   player.x = 60;
   player.y = 200;
   watcher.x = 540;
@@ -3295,7 +3302,7 @@ function triggerUpsideDown(trueMode = false) {
     : (allowPit
       ? "YOU CONSUMED THE CORE OF KNOWLEDGE. THE ABADDON PAGE IS NOW IN YOUR CODEX."
       : "YOU TOUCHED THE FORBIDDEN ROOT. THE SHEOL PAGE IS NOW IN YOUR CODEX."));
-
+ 
   if (!enterEmptySheol) {
     playRealmEntrySound(allowPit);
     spawnItem();
@@ -3303,22 +3310,22 @@ function triggerUpsideDown(trueMode = false) {
     AudioEngine.updateBeds(true, false, 0);
   }
 }
-
+ 
 function handleWiseTreeTouch() {
   wiseTreeTouches++;
   clearMovementKeys();
-
+ 
   setWhisperShake(false);
   loreBox.style.color = "#e0e0e0";
   loreBox.style.fontStyle = "normal";
-
+ 
   if (cipherUnwound || badges.cipherDecoded) {
     cipherUnwound = true;
     loreBox.style.color = "#ffd700";
     setLore("\"THE SHEEP CAME ALIVE — The written part refused the circle, and the grove remembers you in golden light.\"");
     return;
   }
-
+ 
   if (wiseTreeTouches === 1) {
     setLore("\"Eight stones anchor the roots of this grove, though six branches cast the shadow below.\"");
   } else if (wiseTreeTouches === 2) {
@@ -3331,21 +3338,21 @@ function handleWiseTreeTouch() {
     openRiddleModal();
   }
 }
-
+ 
 function handleAnomalyTouch() {
   forbiddenTouches++;
   shakeTime = 12;
-
+ 
   const dx = (player.x + player.size / 2) - (anomaly.x + anomaly.width / 2);
   const dy = (player.y + player.size / 2) - (anomaly.y + anomaly.height / 2);
   const dist = Math.hypot(dx, dy) || 1;
   player.x += (dx / dist) * 24;
   player.y += (dy / dist) * 24;
-
+ 
   setWhisperShake(false);
   loreBox.style.color = "#e0e0e0";
   loreBox.style.fontStyle = "normal";
-
+ 
   if (forbiddenTouches === 1) {
     setLore("The bark of this particular tree is unnaturally cold to the touch...");
   } else if (forbiddenTouches === 2) {
@@ -3356,14 +3363,14 @@ function handleAnomalyTouch() {
     triggerUpsideDown(false);
   }
 }
-
+ 
 function respawnAfterRunEnd() {
   stopAllAudio();
   clearMovementKeys();
   if (riddleModalOpen) closeRiddleModal();
-
+ 
   discoverRealmPage("eden", false);
-
+ 
   inRtuClassroom = false;
   isUpsideDown = false;
   isTrueAbyss = false;
@@ -3429,7 +3436,7 @@ function respawnAfterRunEnd() {
   
   canvas.style.borderColor = "#333";
   canvas.style.boxShadow = "0 0 20px rgba(0,0,0,0.8)";
-
+ 
   checkForbiddenFruitSpawn();
   applyCodexHarvestTint();
   
@@ -3458,30 +3465,30 @@ function respawnAfterRunEnd() {
   spawnItem();
   AudioEngine.updateBeds(false, false, 0);
 }
-
+ 
 function resetGame() {
   hauntedBySheolThisRun = false;
   clearRecordedWhispers();
   respawnAfterRunEnd();
 }
-
+ 
 function checkCollision(ax, ay, aw, ah, bx, by, bw, bh) {
   return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 }
-
+ 
 function drawCodexChest(rot = 0) {
   const x = codexChest.x;
   const y = codexChest.y;
   const w = codexChest.width;
   const h = codexChest.height;
-
+ 
   ctx.save();
   ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
   ctx.fillRect(x - 1, y + h - 2, w + 2, 4);
-
+ 
   ctx.fillStyle = codexObtained ? "#3e2723" : lerpColor("#5d4037", "#3b2820", rot);
   ctx.fillRect(x, y, w, h);
-
+ 
   ctx.strokeStyle = codexUnlockedByLeaf ? "#a8e6cf" : "#8d6e63";
   ctx.lineWidth = 1.5;
   ctx.strokeRect(x, y, w, h);
@@ -3489,7 +3496,7 @@ function drawCodexChest(rot = 0) {
   ctx.moveTo(x + 1, y + 6);
   ctx.lineTo(x + w - 1, y + 6);
   ctx.stroke();
-
+ 
   const cx = x + w / 2;
   const cy = y + 7;
   if (!codexObtained) {
@@ -3503,14 +3510,14 @@ function drawCodexChest(rot = 0) {
   }
   ctx.restore();
 }
-
+ 
 function drawTree(x, y, style = "round", rot = 0, isWise = false) {
   const luminous = Boolean(isWise && (cipherUnwound || badges.cipherDecoded));
   const paleHaunt = !isUpsideDown && hauntedBySheolThisRun && rot < 0.2 && !luminous ? 0.28 : 0;
-
+ 
   ctx.fillStyle = lerpColor("#2e1c0c", "#1a1412", Math.max(rot, paleHaunt));
   ctx.fillRect(x + 16, y + 22, 13, 20);
-
+ 
   if (luminous) {
     const pulse = (Math.sin(glitchTimer * 0.08) + 1) / 2;
     ctx.fillStyle = `rgba(255, 215, 0, ${0.18 + pulse * 0.14})`;
@@ -3518,7 +3525,7 @@ function drawTree(x, y, style = "round", rot = 0, isWise = false) {
     ctx.arc(x + 22.5, y + 16, 26 + pulse * 3, 0, Math.PI * 2);
     ctx.fill();
   }
-
+ 
   ctx.fillStyle = luminous
     ? lerpColor("#d4a017", "#f0c45a", 0.55)
     : lerpColor("#1b4d1b", "#2a3b34", Math.max(rot, paleHaunt));
@@ -3529,7 +3536,7 @@ function drawTree(x, y, style = "round", rot = 0, isWise = false) {
     ctx.arc(x + 22.5, y + 16, 19, 0, Math.PI * 2);
     ctx.fill();
   }
-
+ 
   if (luminous) {
     ctx.strokeStyle = "#ffd700";
     ctx.lineWidth = 1.5;
@@ -3547,19 +3554,19 @@ function drawTree(x, y, style = "round", rot = 0, isWise = false) {
     ctx.stroke();
   }
 }
-
+ 
 function drawWiseTreeShockwave() {
   if (!wiseTreeShockwave) return;
   const cx = wiseTree.x + wiseTree.width / 2;
   const cy = wiseTree.y + wiseTree.height / 2;
-
+ 
   ctx.save();
   ctx.strokeStyle = `rgba(255, 215, 0, ${wiseTreeShockwave.alpha.toFixed(2)})`;
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.arc(cx, cy, wiseTreeShockwave.radius, 0, Math.PI * 2);
   ctx.stroke();
-
+ 
   ctx.strokeStyle = `rgba(255, 248, 200, ${(wiseTreeShockwave.alpha * 0.55).toFixed(2)})`;
   ctx.lineWidth = 1.2;
   ctx.beginPath();
@@ -3567,12 +3574,12 @@ function drawWiseTreeShockwave() {
   ctx.stroke();
   ctx.restore();
 }
-
+ 
 function drawRtuClassroom() {
   // Classroom Tiled Floor
   ctx.fillStyle = "#cfd8dc";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-
+ 
   // Subtle floor tile grid
   ctx.strokeStyle = "rgba(120, 144, 156, 0.28)";
   ctx.lineWidth = 1;
@@ -3588,7 +3595,7 @@ function drawRtuClassroom() {
     ctx.lineTo(canvas.width, gy);
     ctx.stroke();
   }
-
+ 
   // Classroom Walls (Top, Bottom, Left, and Right except exit doorway)
   ctx.fillStyle = "#263238";
   ctx.fillRect(0, 0, canvas.width, 12);
@@ -3596,36 +3603,79 @@ function drawRtuClassroom() {
   ctx.fillRect(0, 0, 12, canvas.height);
   ctx.fillRect(canvas.width - 12, 0, 12, rtuClassroomDoor.y);
   ctx.fillRect(canvas.width - 12, rtuClassroomDoor.y + rtuClassroomDoor.height, 12, canvas.height - (rtuClassroomDoor.y + rtuClassroomDoor.height));
-
+ 
   // East Doorway back to Eden's Grove
   ctx.fillStyle = "#4caf50";
   ctx.fillRect(canvas.width - 8, rtuClassroomDoor.y, 8, rtuClassroomDoor.height);
   ctx.strokeStyle = "#1b5e20";
   ctx.lineWidth = 1.5;
   ctx.strokeRect(canvas.width - 12, rtuClassroomDoor.y, 12, rtuClassroomDoor.height);
-
+ 
   // Front Whiteboard
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height);
   ctx.strokeStyle = "#546e7a";
   ctx.lineWidth = 2;
   ctx.strokeRect(rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height);
-
+ 
   // Faint marker writing on whiteboard
   ctx.fillStyle = "#1565c0";
   ctx.font = "bold 8px Courier New";
   ctx.textAlign = "center";
   ctx.fillText("RIZAL TECHNOLOGICAL UNIVERSITY - PASIG", rtuWhiteboard.x + rtuWhiteboard.width / 2, rtuWhiteboard.y + 10);
-
-  // Note next to the whiteboard
-  ctx.fillStyle = "#fff9c4";
-  ctx.fillRect(rtuWhiteboardNote.x, rtuWhiteboardNote.y, rtuWhiteboardNote.width, rtuWhiteboardNote.height);
-  ctx.strokeStyle = "#8d6e63";
-  ctx.lineWidth = 1.2;
-  ctx.strokeRect(rtuWhiteboardNote.x, rtuWhiteboardNote.y, rtuWhiteboardNote.width, rtuWhiteboardNote.height);
-  ctx.fillStyle = "#4e342e";
-  ctx.fillRect(rtuWhiteboardNote.x + 5, rtuWhiteboardNote.y + 5, 4, 4);
-
+ 
+  // Paper note pinned to the wall next to the whiteboard
+  {
+    const n = rtuWhiteboardNote;
+    const cx = n.x + n.width / 2;
+    const cy = n.y + n.height / 2;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.06);
+    ctx.translate(-n.width / 2, -n.height / 2);
+ 
+    // soft shadow on the wall
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.fillRect(1.5, 2, n.width, n.height);
+ 
+    // paper sheet
+    ctx.fillStyle = "#f5f0dc";
+    ctx.fillRect(0, 0, n.width, n.height);
+    ctx.strokeStyle = "#b8ae8c";
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(0, 0, n.width, n.height);
+ 
+    // folded bottom-right corner
+    ctx.fillStyle = "#d8cfae";
+    ctx.beginPath();
+    ctx.moveTo(n.width, n.height - 4);
+    ctx.lineTo(n.width - 4, n.height);
+    ctx.lineTo(n.width, n.height);
+    ctx.closePath();
+    ctx.fill();
+ 
+    // scribbled handwriting lines
+    ctx.strokeStyle = "#5d4a3a";
+    ctx.lineWidth = 0.7;
+    for (let i = 0; i < 4; i++) {
+      const ly = 4.5 + i * 2.2;
+      const lw = i === 3 ? 5 : 9;
+      ctx.beginPath();
+      ctx.moveTo(2.5, ly);
+      ctx.lineTo(2.5 + lw, ly + (i % 2 === 0 ? 0.3 : -0.2));
+      ctx.stroke();
+    }
+ 
+    // strip of tape holding it up
+    ctx.fillStyle = "rgba(220, 205, 150, 0.85)";
+    ctx.fillRect(n.width / 2 - 3.5, -2, 7, 3.5);
+    ctx.strokeStyle = "rgba(150, 135, 90, 0.6)";
+    ctx.lineWidth = 0.5;
+    ctx.strokeRect(n.width / 2 - 3.5, -2, 7, 3.5);
+ 
+    ctx.restore();
+  }
+ 
   // Teacher's Desk & Chair
   ctx.fillStyle = "#5d4037";
   ctx.fillRect(rtuTeacherDesk.x, rtuTeacherDesk.y, rtuTeacherDesk.width, rtuTeacherDesk.height);
@@ -3637,17 +3687,17 @@ function drawRtuClassroom() {
   ctx.fillRect(rtuTeacherDesk.x + 18, rtuTeacherDesk.y + 7, 18, 12);
   ctx.fillStyle = "#fafafa";
   ctx.fillRect(rtuTeacherDesk.x + 72, rtuTeacherDesk.y + 8, 16, 11);
-
+ 
   // Student Desks & Chairs
   for (const desk of rtuStudentDesks) {
     // Chair behind desk
-    ctx.fillStyle = "#37474f";
+     ctx.fillStyle = "#37474f";
     ctx.fillRect(desk.x + 15, desk.y + desk.height + 1, 24, 7);
-
+ 
     // Desk shadow
     ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
     ctx.fillRect(desk.x + 2, desk.y + 3, desk.width, desk.height);
-
+ 
     // Wooden desk surface
     ctx.fillStyle = "#8d6e63";
     ctx.fillRect(desk.x, desk.y, desk.width, desk.height);
@@ -3655,7 +3705,7 @@ function drawRtuClassroom() {
     ctx.lineWidth = 1.5;
     ctx.strokeRect(desk.x, desk.y, desk.width, desk.height);
   }
-
+ 
   // Player in classroom
   drawPlayerWatcherRings(player.x, player.y, player.size);
   ctx.fillStyle = godMode ? "#ffd700" : "#ffffff";
@@ -3666,7 +3716,7 @@ function drawRtuClassroom() {
   ctx.fillStyle = hasCrownEquipped() ? "#ff1744" : "#000000";
   ctx.fillRect(player.x + 12, player.y + 5, 3, 3);
 }
-
+ 
 function drawGlitchTearOverlay() {
   if (glitchTearTimer <= 0) return;
   ctx.save();
@@ -3679,33 +3729,33 @@ function drawGlitchTearOverlay() {
   }
   ctx.restore();
 }
-
+ 
 function drawPlayerWatcherRings(px, py, psize) {
   if (!hasCrownEquipped()) return;
-
+ 
   ctx.save();
   ctx.translate(px + psize / 2, py + psize / 2);
   ctx.rotate(glitchTimer * 0.12);
-
+ 
   ctx.strokeStyle = "#ff1744";
   ctx.lineWidth = 2;
   ctx.strokeRect(-18, -18, 36, 36);
   ctx.rotate(Math.PI / 4);
   ctx.strokeRect(-18, -18, 36, 36);
-
+ 
   ctx.restore();
 }
-
+ 
 function drawDemonKingSideCallout() {
   if (demonKingTriggerTimer <= 0 || isUpsideDown || inRtuClassroom || gameOver) return;
-
+ 
   const alpha = Math.min(1, demonKingTriggerTimer / 0.75);
   const px = player.x + player.size / 2;
   const py = player.y + player.size / 2;
   const placeLeft = px > canvas.width - 195;
   const textX = placeLeft ? px - 26 : px + 26;
   const textY = Math.max(24, Math.min(canvas.height - 16, py - 4));
-
+ 
   ctx.save();
   ctx.font = "bold 11px 'Malgun Gothic', 'Apple SD Gothic Neo', 'Courier New', monospace";
   ctx.textAlign = placeLeft ? "right" : "left";
@@ -3715,65 +3765,65 @@ function drawDemonKingSideCallout() {
   ctx.fillText("모든 길은 결국 저를 통합니다", textX, textY);
   ctx.restore();
 }
-
+ 
 function drawSheolDoor() {
   if (!isEmptySheolActive()) return;
-
+ 
   const pulse = (Math.sin(glitchTimer * 0.08) + 1) / 2;
   const cx = sheolDoor.x + sheolDoor.width / 2;
   const cy = sheolDoor.y + sheolDoor.height / 2;
-
+ 
   ctx.save();
-
+ 
   ctx.strokeStyle = `rgba(255, 82, 82, ${0.22 + pulse * 0.3})`;
   ctx.lineWidth = 1.5;
   ctx.strokeRect(sheolDoor.x - 5, sheolDoor.y - 5, sheolDoor.width + 10, sheolDoor.height + 10);
-
+ 
   ctx.fillStyle = "#120305";
   ctx.fillRect(sheolDoor.x, sheolDoor.y, sheolDoor.width, sheolDoor.height);
-
+ 
   ctx.strokeStyle = "#ff8a80";
   ctx.lineWidth = 2;
   ctx.strokeRect(sheolDoor.x, sheolDoor.y, sheolDoor.width, sheolDoor.height);
-
+ 
   ctx.strokeStyle = `rgba(255, 255, 255, ${0.45 + pulse * 0.45})`;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(cx, sheolDoor.y + 8);
   ctx.lineTo(cx, sheolDoor.y + sheolDoor.height - 8);
   ctx.stroke();
-
+ 
   ctx.translate(cx, cy);
   ctx.rotate(glitchTimer * 0.04);
   ctx.strokeStyle = "#ffffff";
   ctx.lineWidth = 1.5;
   ctx.strokeRect(-6, -6, 12, 12);
-
+ 
   ctx.restore();
 }
-
+ 
 function drawSheolSheep() {
   if (!isEmptySheolActive() || !sheolSheep.active) return;
-
+ 
   for (const t of sheolSheep.trail) {
     ctx.save();
     ctx.fillStyle = `rgba(255, 255, 255, ${(t.life / 8) * 0.25})`;
     ctx.fillRect(t.x, t.y, sheolSheep.size, sheolSheep.size);
     ctx.restore();
   }
-
+ 
   if (sheepEyeTarget.active) {
     const ex = sheepEyeTarget.x + sheepEyeTarget.size / 2;
     const ey = sheepEyeTarget.y + sheepEyeTarget.size / 2;
     const pulse = (Math.sin(glitchTimer * 0.14) + 1) / 2;
-
+ 
     ctx.save();
     ctx.strokeStyle = `rgba(255, 23, 68, ${0.25 + pulse * 0.35})`;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(ex, ey, 13 + pulse * 3, 0, Math.PI * 2);
     ctx.stroke();
-
+ 
     ctx.fillStyle = "#ffffff";
     ctx.beginPath();
     ctx.ellipse(ex, ey, 10, 6, 0, 0, Math.PI * 2);
@@ -3784,21 +3834,21 @@ function drawSheolSheep() {
     ctx.fill();
     ctx.restore();
   }
-
+ 
   ctx.save();
   ctx.fillStyle = sheolSheep.fleeing ? "rgba(255, 82, 82, 0.22)" : "rgba(255, 255, 255, 0.14)";
   ctx.beginPath();
   ctx.arc(sheolSheep.x + sheolSheep.size / 2, sheolSheep.y + sheolSheep.size / 2, 16, 0, Math.PI * 2);
   ctx.fill();
-
+ 
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(sheolSheep.x, sheolSheep.y, sheolSheep.size, sheolSheep.size);
-
+ 
   ctx.fillStyle = "#000000";
   ctx.fillRect(sheolSheep.x + 11, sheolSheep.y + 5, 3, 3);
   ctx.restore();
 }
-
+ 
 function updateSanityBorder() {
   if (inRtuClassroom) {
     updateAmbientSoundscape(0, false, false);
@@ -3806,7 +3856,7 @@ function updateSanityBorder() {
     canvas.style.boxShadow = "0 0 18px rgba(66, 165, 245, 0.35)";
     return;
   }
-
+ 
   if (!isUpsideDown || gameOver) {
     updateAmbientSoundscape(0, false, false);
     if (!gameOver) {
@@ -3818,7 +3868,7 @@ function updateSanityBorder() {
     }
     return;
   }
-
+ 
   if (isEmptySheolActive()) {
     updateAmbientSoundscape(0, true, false);
     const pulse = (Math.sin(glitchTimer * 0.08) + 1) / 2;
@@ -3826,40 +3876,40 @@ function updateSanityBorder() {
     canvas.style.boxShadow = `0 0 ${18 + pulse * 10}px rgba(175, 0, 0, ${(0.35 + pulse * 0.2).toFixed(2)})`;
     return;
   }
-
+ 
   const dist = Math.hypot(player.x - watcher.x, player.y - watcher.y);
   const proximity = Math.max(0, Math.min(1, 1 - (dist - 30) / 320));
   const pulse = (Math.sin(glitchTimer * ((isWatcherFleeing ? 0.3 : 0.08) + proximity * 0.25)) + 1) / 2;
-
+ 
   updateAmbientSoundscape(proximity, isUpsideDown, isTrueAbyss);
-
+ 
   const now = performance.now();
   const heartbeatInterval = isWatcherFleeing ? 520 : Math.max(260, 820 - proximity * 540);
   if ((isWatcherFleeing || proximity > 0.32) && now - lastHeartbeatTime > heartbeatInterval) {
     playHeartbeat(isWatcherFleeing ? 1.1 : 0.75 + proximity * 0.55);
     lastHeartbeatTime = now;
   }
-
+ 
   const alpha = (0.15 + proximity * 0.75) * (0.6 + pulse * 0.4);
   const spread = Math.round(12 + proximity * 35 + pulse * 10);
   const red = Math.round(120 + proximity * 135);
-
+ 
   canvas.style.borderColor = `rgba(${red}, 15, 15, ${0.5 + proximity * 0.5})`;
   canvas.style.boxShadow = `0 0 ${spread}px rgba(${red}, 0, 0, ${alpha.toFixed(2)})`;
 }
-
+ 
 function updateEmptySheolCinematic(dt) {
   if (!isEmptySheolActive() || gameOver) return;
-
+ 
   if (sheepThoughtCooldown > 0) {
     sheepThoughtCooldown = Math.max(0, sheepThoughtCooldown - dt);
   }
-
+ 
   const distToDoor = Math.hypot(
     (player.x + player.size / 2) - (sheolDoor.x + sheolDoor.width / 2),
     (player.y + player.size / 2) - (sheolDoor.y + sheolDoor.height / 2)
   );
-
+ 
   if (!doorCinematicPlayed && !doorCinematicActive && !sheepChoiceReady && distToDoor < 90) {
     doorCinematicPlayed = true;
     doorCinematicActive = true;
@@ -3878,37 +3928,37 @@ function updateEmptySheolCinematic(dt) {
     spawnSheepEyeInArena();
     setLore("A sudden stillness holds you near the threshold. A sheep enters and darts toward the watching sigils...");
   }
-
+ 
   if (sheolSheep.active) {
     if (!sheepEyeTarget.active) {
       spawnSheepEyeInArena();
     }
-
+ 
     const playerCenterX = player.x + player.size / 2;
     const playerCenterY = player.y + player.size / 2;
     const sheepCenterX = sheolSheep.x + sheolSheep.size / 2;
     const sheepCenterY = sheolSheep.y + sheolSheep.size / 2;
-
+ 
     const dxToPlayer = playerCenterX - sheepCenterX;
     const dyToPlayer = playerCenterY - sheepCenterY;
     const distPlayerToSheep = Math.hypot(dxToPlayer, dyToPlayer) || 1;
-
+ 
     const evadeRadius = 135;
     const closeEvasion = sheepChoiceReady && distPlayerToSheep < evadeRadius;
     sheolSheep.fleeing = closeEvasion;
-
+ 
     const targetX = sheepEyeTarget.x + sheepEyeTarget.size / 2;
     const targetY = sheepEyeTarget.y + sheepEyeTarget.size / 2;
     const dxEye = targetX - sheepCenterX;
     const dyEye = targetY - sheepCenterY;
     const distEye = Math.hypot(dxEye, dyEye) || 1;
-
+ 
     if (sheolSheep.hesitateTimer > 0 && !closeEvasion) {
       sheolSheep.hesitateTimer -= dt;
     } else {
       let dirX = dxEye / distEye;
       let dirY = dyEye / distEye;
-
+ 
       if (closeEvasion) {
         sheolSheep.jukeTimer -= dt;
         if (sheolSheep.jukeTimer <= 0) {
@@ -3916,17 +3966,17 @@ function updateEmptySheolCinematic(dt) {
           const sign = Math.random() < 0.5 ? 1 : -1;
           sheolSheep.jukeOffset = sign * (1.1 + Math.random() * 1.1);
         }
-
+ 
         const urgency = Math.min(1, (evadeRadius - distPlayerToSheep) / evadeRadius);
         const awayX = -(dxToPlayer / distPlayerToSheep);
         const awayY = -(dyToPlayer / distPlayerToSheep);
         const perpX = -awayY * sheolSheep.jukeOffset;
         const perpY = awayX * sheolSheep.jukeOffset;
-
+ 
         dirX = (dxEye / distEye) * (0.45 * (1 - urgency)) + awayX * (0.85 + urgency * 0.45) + perpX * 0.65;
         dirY = (dyEye / distEye) * (0.45 * (1 - urgency)) + awayY * (0.85 + urgency * 0.45) + perpY * 0.65;
       }
-
+ 
       const doorCenterX = sheolDoor.x + sheolDoor.width / 2;
       const doorCenterY = sheolDoor.y + sheolDoor.height / 2;
       const dxDoor = sheepCenterX - doorCenterX;
@@ -3936,27 +3986,27 @@ function updateEmptySheolCinematic(dt) {
         dirX += (dxDoor / distDoor) * 2.4;
         dirY += (dyDoor / distDoor) * 2.4;
       }
-
+ 
       if (sheolSheep.x < 35) dirX += 1.1;
       if (sheolSheep.x > sheolDoor.x - DOOR_SAFE_MARGIN_X - 16) dirX -= 1.5;
       if (sheolSheep.y < 35) dirY += 1.1;
       if (sheolSheep.y > canvas.height - 55) dirY -= 1.1;
-
+ 
       const norm = Math.hypot(dirX, dirY) || 1;
       const moveSpeed = closeEvasion ? 375 : (doorCinematicActive ? 320 : player.speed * 0.95);
       const step = Math.min(moveSpeed * dt, !closeEvasion ? distEye : moveSpeed * dt);
-
+ 
       sheolSheep.x += (dirX / norm) * step;
       sheolSheep.y += (dirY / norm) * step;
-
+ 
       sheolSheep.x = Math.max(15, Math.min(sheolDoor.x - DOOR_SAFE_MARGIN_X - 8, sheolSheep.x));
       sheolSheep.y = Math.max(15, Math.min(canvas.height - 36, sheolSheep.y));
-
+ 
       if (closeEvasion) {
         sheolSheep.trail.push({ x: sheolSheep.x, y: sheolSheep.y, life: 8 });
         if (sheolSheep.trail.length > 5) sheolSheep.trail.shift();
       }
-
+ 
       if (checkCollision(
         sheolSheep.x, sheolSheep.y, sheolSheep.size, sheolSheep.size,
         sheepEyeTarget.x - 4, sheepEyeTarget.y - 4, sheepEyeTarget.size + 8, sheepEyeTarget.size + 8
@@ -3965,13 +4015,13 @@ function updateEmptySheolCinematic(dt) {
         sheolSheep.hesitateTimer = 0.18;
         playAbyssCollectSound();
         spawnSheepEyeInArena();
-
+ 
         if (sheepChoiceReady) {
           stillSheepEyesGathered++;
           if (stillSheepEyesGathered >= 10 && !cheatedThisRun) {
             unlockBadge("shepherdsVigil");
           }
-
+ 
           if (sheepThoughtCooldown <= 0) {
             const sheepDecisionThoughts = [
               "Every sigil it swallows pulls the old wheel tighter—if I catch it, the watch endures and nothing dies unremembered... yet the eastern door hums like an unmade promise.",
@@ -3987,12 +4037,12 @@ function updateEmptySheolCinematic(dt) {
       }
     }
   }
-
+ 
   for (let i = sheolSheep.trail.length - 1; i >= 0; i--) {
     sheolSheep.trail[i].life--;
     if (sheolSheep.trail[i].life <= 0) sheolSheep.trail.splice(i, 1);
   }
-
+ 
   if (doorCinematicActive) {
     doorCinematicTimer -= dt;
     if (doorCinematicTimer <= 0) {
@@ -4005,7 +4055,7 @@ function updateEmptySheolCinematic(dt) {
     }
     return;
   }
-
+ 
   if (sheepChoiceReady && sheolSheep.active) {
     if (checkCollision(
       player.x, player.y, player.size, player.size,
@@ -4018,7 +4068,7 @@ function updateEmptySheolCinematic(dt) {
       return;
     }
   }
-
+ 
   if (checkCollision(
     player.x, player.y, player.size, player.size,
     sheolDoor.x, sheolDoor.y, sheolDoor.width, sheolDoor.height
@@ -4032,26 +4082,26 @@ function updateEmptySheolCinematic(dt) {
     setLore("THRESHOLD CROSSED — 'The crown dissolves into static. Beyond the door, no script remains.'");
   }
 }
-
+ 
 function updateClassroom(dt) {
   let moveDistance = player.speed * dt;
   let touchedWhiteboard = false;
   let touchedWhiteboardNote = false;
-
+ 
   // Horizontal movement
   let nextX = player.x;
   if (keys["a"] || keys["arrowleft"]) nextX -= moveDistance;
   if (keys["d"] || keys["arrowright"]) nextX += moveDistance;
-
+ 
   // Exit right side back into Eden's Grove
   if (nextX > canvas.width - player.size) {
     exitRtuClassroom();
     return;
   }
-
+ 
   nextX = Math.max(12, nextX);
   let collidedX = false;
-
+ 
   if (checkCollision(nextX, player.y, player.size, player.size, rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height + 4)) {
     collidedX = true;
     touchedWhiteboard = true;
@@ -4072,13 +4122,13 @@ function updateClassroom(dt) {
   if (!collidedX) {
     player.x = nextX;
   }
-
+ 
   // Vertical movement
   let nextY = player.y;
   if (keys["w"] || keys["arrowup"]) nextY -= moveDistance;
   if (keys["s"] || keys["arrowdown"]) nextY += moveDistance;
   nextY = Math.max(12, Math.min(canvas.height - player.size - 12, nextY));
-
+ 
   let collidedY = false;
   if (checkCollision(player.x, nextY, player.size, player.size, rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height + 4)) {
     collidedY = true;
@@ -4100,33 +4150,34 @@ function updateClassroom(dt) {
   if (!collidedY) {
     player.y = nextY;
   }
-
+ 
   if (touchedWhiteboardNote) {
     openLogoNoteModal();
     return;
   }
-
+ 
   if (touchedWhiteboard) {
-    setLore("WHITEBOARD NOTE: 'RIZAL TECHNOLOGICAL UNIVERSITY PASIG — Systems Integration & Architecture // Room 304'");
+    loreBox.style.color = "#e3f2fd";
+    setLore("WHITEBOARD NOTE: 'Someone drew a suspiciously familiar rocket-shaped diagram in the corner before class started.'");
   }
-
+ 
   updateSanityBorder();
   glitchTimer += dt * 60;
 }
-
+ 
 function update(dt) {
   if (consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen) {
     stopAllAudio();
     return;
   }
-
+ 
   if (inRtuClassroom) {
     updateClassroom(dt);
     return;
   }
-
+ 
   updateHorrorAtmosphere(dt);
-
+ 
   if (wiseTreeShockwave) {
     wiseTreeShockwave.radius += 280 * dt;
     wiseTreeShockwave.alpha -= 0.78 * dt;
@@ -4134,13 +4185,13 @@ function update(dt) {
       wiseTreeShockwave = null;
     }
   }
-
+ 
   if (!isUpsideDown) {
     updateAmbientSoundscape(0, false, false);
     updateSanityBorder();
     evaluateCorruptedEdenDemonKing();
   }
-
+ 
   if (demonKingTriggerTimer > 0) {
     demonKingTriggerTimer = Math.max(0, demonKingTriggerTimer - dt);
     if (demonKingTriggerTimer === 0 && !isUpsideDown && !gameOver) {
@@ -4148,7 +4199,7 @@ function update(dt) {
       setLore("You wear the Watcher's rings now. The grass beneath your feet withers at your presence.");
     }
   }
-
+ 
   if (shakeTime > 0) shakeTime -= dt * 60;
   if (flickerFrames > 0) flickerFrames -= dt * 60;
   if (watcherStunTimer > 0) watcherStunTimer -= dt * 60;
@@ -4158,9 +4209,9 @@ function update(dt) {
     stopAllAudio();
     return;
   }
-
+ 
   const emptySheol = isEmptySheolActive();
-
+ 
   if (isUpsideDown && Math.random() < (emptySheol ? 0.035 : 0.05)) {
     const texts = emptySheol
       ? ["0x7FFF", "THRONE_EMPTY", "01..26", "SHEOL", "OLD_NAME"]
@@ -4176,7 +4227,7 @@ function update(dt) {
     subliminalGlyphs[i].life--;
     if (subliminalGlyphs[i].life <= 0) subliminalGlyphs.splice(i, 1);
   }
-
+ 
   if (!isUpsideDown && !hasCrownEquipped() && score >= 8 && flickerFrames <= 0 && flickerCooldown <= 0) {
     if (Math.random() < 0.035 * dt) {
       if (!hasFlickeredBefore) {
@@ -4190,23 +4241,23 @@ function update(dt) {
       triggerGlitchSnap(3, "none");
     }
   }
-
+ 
   let touchedWiseTreeThisFrame = false;
   let touchedAnomalyThisFrame = false;
   let touchedChestThisFrame = false;
   let moveDistance = player.speed * dt;
-
+ 
   if (!doorCinematicActive) {
     let nextX = player.x;
     if (keys["a"] || keys["arrowleft"]) nextX -= moveDistance;
     if (keys["d"] || keys["arrowright"]) nextX += moveDistance;
-
+ 
     // Smoothly pass through the left border into the RTU Pasig Classroom once unlocked
     if (!isUpsideDown && rtuBleedRoomUnlocked && nextX < 0) {
       enterRtuClassroom();
       return;
     }
-
+ 
     nextX = Math.max(0, Math.min(canvas.width - player.size, nextX));
     
     let collidedX = false;
@@ -4233,7 +4284,7 @@ function update(dt) {
     if (!collidedX) {
       player.x = nextX;
     }
-
+ 
     let nextY = player.y;
     if (keys["w"] || keys["arrowup"]) nextY -= moveDistance;
     if (keys["s"] || keys["arrowdown"]) nextY += moveDistance;
@@ -4264,7 +4315,7 @@ function update(dt) {
       player.y = nextY;
     }
   }
-
+ 
   const didMove = (Math.abs(player.x - lastPlayerX) > 0.1 || Math.abs(player.y - lastPlayerY) > 0.1);
   if (didMove) {
     playerStillTimer = performance.now();
@@ -4290,20 +4341,20 @@ function update(dt) {
       playWhisperCue(0.85);
     }
   }
-
+ 
   if (!isUpsideDown && touchedWiseTreeThisFrame) {
     handleWiseTreeTouch();
     if (riddleModalOpen) return;
   }
-
+ 
   if (!isUpsideDown && touchedAnomalyThisFrame) {
     handleAnomalyTouch();
   }
-
+ 
   if (!isUpsideDown && touchedChestThisFrame) {
     claimCodexFromChest();
   }
-
+ 
   if (!isUpsideDown && forbiddenFruit.active) {
     if (checkCollision(player.x, player.y, player.size, player.size, forbiddenFruit.x, forbiddenFruit.y, forbiddenFruit.size, forbiddenFruit.size)) {
       forbiddenFruit.active = false;
@@ -4311,20 +4362,20 @@ function update(dt) {
       return;
     }
   }
-
+ 
   if (emptySheol) {
     updateEmptySheolCinematic(dt);
     updateSanityBorder();
     glitchTimer += dt * 60;
     return;
   }
-
+ 
   if (!isWatcherFleeing && checkCollision(player.x, player.y, player.size, player.size, item.x, item.y, item.size, item.size)) {
     if (!isUpsideDown) {
       playEdenCollectSound();
       score++;
       scoreTextTop.innerText = `FRUITS GATHERED: ${score}`;
-
+ 
       if (score === 5) {
         setLore(loopFate.brokeLoop
           ? "The grove is quiet beneath an open sky. Nothing stalks between the trees."
@@ -4362,7 +4413,7 @@ function update(dt) {
       } else {
         playAbyssCollectSound();
       }
-
+ 
       eyesCollected++;
       recordSealCollected(isTrueAbyss);
       scoreTextTop.innerText = `SEALS BROKEN: ${eyesCollected}`;
@@ -4401,7 +4452,7 @@ function update(dt) {
       }
     }
   }
-
+ 
   if (isUpsideDown) {
     if (!isWatcherFleeing) {
       if (!phantomItem.active && eyesCollected >= 1 && Math.random() < 0.12 * dt) {
@@ -4420,47 +4471,47 @@ function update(dt) {
         }
       }
     }
-
+ 
     const dx = player.x - watcher.x;
     const dy = player.y - watcher.y;
     const dist = Math.hypot(dx, dy);
-
+ 
     if (dist > 0) {
       let dynamicSpeed = watcher.baseSpeed;
-
+ 
       if (isWatcherFleeing) {
         watcherJukeTimer -= dt;
         if (watcherJukeTimer <= 0) {
           watcherJukeTimer = 0.35 + Math.random() * 0.55;
           watcherJukeOffset = (Math.random() < 0.5 ? 1 : -1) * (1.2 + Math.random() * 1.8);
         }
-
+ 
         let fleeX = -(dx / dist);
         let fleeY = -(dy / dist);
-
+ 
         let perpX = -fleeY * watcherJukeOffset;
         let perpY = fleeX * watcherJukeOffset;
         fleeX += perpX * 0.85;
         fleeY += perpY * 0.85;
-
+ 
         if (dist < 160) {
           dynamicSpeed = 480; 
         } else {
           dynamicSpeed = 270;
         }
-
+ 
         if (watcher.x < 70) fleeX += 1.4;
         if (watcher.x > canvas.width - 90) fleeX -= 1.4;
         if (watcher.y < 70) fleeY += 1.4;
         if (watcher.y > canvas.height - 90) fleeY -= 1.4;
-
+ 
         const fleeNorm = Math.hypot(fleeX, fleeY) || 1;
         watcher.x += (fleeX / fleeNorm) * dynamicSpeed * dt;
         watcher.y += (fleeY / fleeNorm) * dynamicSpeed * dt;
-
+ 
         watcher.x = Math.max(15, Math.min(canvas.width - 40, watcher.x));
         watcher.y = Math.max(15, Math.min(canvas.height - 40, watcher.y));
-
+ 
         watcherTrail.push({ x: watcher.x, y: watcher.y, life: 12 });
         if (watcherTrail.length > 8) watcherTrail.shift();
       } else {
@@ -4484,7 +4535,7 @@ function update(dt) {
             }
           }
         }
-
+ 
         if (watcherStunTimer > 0) {
           dynamicSpeed *= 0.25;
         } else {
@@ -4495,11 +4546,11 @@ function update(dt) {
         watcher.y += (dy / dist) * dynamicSpeed * dt;
       }
     }
-
+ 
     for (let t of watcherTrail) {
       t.life--;
     }
-
+ 
     if (isWatcherFleeing && fleeGraceTimer <= 0 && checkCollision(
       player.x, player.y, player.size, player.size,
       watcher.x, watcher.y, watcher.size, watcher.size
@@ -4513,7 +4564,7 @@ function update(dt) {
       trueWon = true;
       shakeTime = 9999;
     }
-
+ 
     const pad = 4;
     if (!isWatcherFleeing && !godMode && checkCollision(
       player.x, player.y, player.size, player.size,
@@ -4529,17 +4580,17 @@ function update(dt) {
       saveEnding("death");
       shakeTime = 9999;
     }
-
+ 
     updateWatcherProximityLore(performance.now());
     updateSanityBorder();
   }
-
+ 
   glitchTimer += dt * 60;
 }
-
+ 
 function drawWatcher(wx, wy, wsize, fleeing = false) {
   if (isEmptySheolActive()) return;
-
+ 
   if (fleeing) {
     for (let t of watcherTrail) {
       ctx.save();
@@ -4550,7 +4601,7 @@ function drawWatcher(wx, wy, wsize, fleeing = false) {
       ctx.restore();
     }
   }
-
+ 
   ctx.save();
   ctx.translate(wx + wsize / 2, wy + wsize / 2);
   const rotSpeed = watcherStunTimer > 0 ? 0.03 : (fleeing ? 0.45 : (watcherLungeSurge > 1.1 ? 0.24 : 0.12));
@@ -4561,7 +4612,7 @@ function drawWatcher(wx, wy, wsize, fleeing = false) {
   ctx.strokeRect(-18, -18, 36, 36);
   ctx.rotate(Math.PI / 4);
   ctx.strokeRect(-18, -18, 36, 36);
-
+ 
   ctx.fillStyle = fleeing ? "#ff1744" : "#ffffff";
   ctx.beginPath();
   ctx.arc(0, 0, 7, 0, Math.PI * 2);
@@ -4572,30 +4623,30 @@ function drawWatcher(wx, wy, wsize, fleeing = false) {
   ctx.fill();
   ctx.restore();
 }
-
+ 
 function draw() {
   ctx.save();
-
+ 
   if (inRtuClassroom) {
     drawRtuClassroom();
     ctx.restore();
     return;
   }
-
+ 
   if (shakeTime > 0) {
     const dx = (Math.random() - 0.5) * 14;
     const dy = (Math.random() - 0.5) * 14;
     ctx.translate(dx, dy);
   }
-
+ 
   if (!isUpsideDown) {
     const isFlickering = !hasCrownEquipped() && flickerFrames > 0;
     const rot = getEdenRotLevel();
     const hauntBlend = !isFlickering && hauntedBySheolThisRun && rot < 0.2 ? 0.26 : 0;
-
+ 
     ctx.fillStyle = isFlickering ? "#1c0303" : lerpColor("#558b2f", "#2f3e38", Math.max(rot, hauntBlend));
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-
+ 
     if (!isFlickering && rot > 0.05) {
       const visiblePatches = Math.ceil(edenRotPatches.length * (rot / 0.75));
       for (let i = 0; i < visiblePatches; i++) {
@@ -4606,12 +4657,12 @@ function draw() {
         ctx.fill();
       }
     }
-
+ 
     ctx.fillStyle = isFlickering ? "#ff0000" : lerpColor("#fff59d", "#594a3c", rot);
     for (let i = 0; i < 10; i++) {
       ctx.fillRect((i * 59) % 580, (i * 83) % 380, 4, 4);
     }
-
+ 
     if (isFlickering) {
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
@@ -4629,44 +4680,44 @@ function draw() {
       ctx.arc(item.x + 7, item.y + 7, 7, 0, Math.PI * 2);
       ctx.fill();
     }
-
+ 
     if (forbiddenFruit.active) {
       const glow = 5 + Math.sin(glitchTimer * 0.1) * 2;
       ctx.fillStyle = "rgba(255, 23, 68, 0.35)";
       ctx.beginPath();
       ctx.arc(forbiddenFruit.x + 7, forbiddenFruit.y + 7, glow + 5, 0, Math.PI * 2);
       ctx.fill();
-
+ 
       ctx.fillStyle = "#ff1744";
       ctx.beginPath();
       ctx.arc(forbiddenFruit.x + 7, forbiddenFruit.y + 7, 7, 0, Math.PI * 2);
       ctx.fill();
     }
-
+ 
     if (isFlickering && !hasCrownEquipped()) {
       drawWatcher(anomaly.x - 15, anomaly.y - 10, 28);
     }
-
+ 
     drawCodexChest(rot);
-
+ 
     drawPlayerWatcherRings(player.x, player.y, player.size);
-
+ 
     ctx.fillStyle = godMode ? "#ffd700" : (isFlickering ? "#b0bec5" : "#ffffff");
     ctx.fillRect(player.x, player.y, player.size, player.size);
     ctx.fillStyle = hasCrownEquipped() ? "#ff1744" : "#000000";
     ctx.fillRect(player.x + 12, player.y + 5, 3, 3);
-
+ 
     drawDemonKingSideCallout();
-
+ 
     drawTree(wiseTree.x, wiseTree.y, wiseTree.style, rot, true);
     drawWiseTreeShockwave();
-
+ 
     for (const tree of forestTrees) {
       drawTree(tree.x, tree.y, tree.style, rot, false);
     }
-
+ 
     drawTree(anomaly.x, anomaly.y, anomaly.style, Math.min(1, rot + 0.25), false);
-
+ 
     if (!isFlickering && hauntedBySheolThisRun && !hasCrownEquipped()) {
       const edgeGrad = ctx.createRadialGradient(
         player.x + 10, player.y + 10, 120,
@@ -4677,13 +4728,13 @@ function draw() {
       ctx.fillStyle = edgeGrad;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
-
+ 
   } else {
     const emptySheol = isEmptySheolActive();
-
+ 
     ctx.fillStyle = isTrueAbyss ? "#050000" : "#090202";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-
+ 
     ctx.strokeStyle = isTrueAbyss ? "#4a0000" : "#2a0808";
     ctx.lineWidth = 2;
     for (let i = 0; i < 8; i++) {
@@ -4692,24 +4743,24 @@ function draw() {
       ctx.lineTo(i * 85 + 15, 60);
       ctx.stroke();
     }
-
+ 
     ctx.font = "10px Courier New";
     ctx.fillStyle = "rgba(255, 0, 0, 0.22)";
     for (let g of subliminalGlyphs) {
       ctx.fillText(g.text, g.x, g.y);
     }
-
+ 
     if (Math.floor(glitchTimer) % 10 < 2) {
       ctx.fillStyle = "rgba(255, 0, 0, 0.08)";
       ctx.fillRect(0, Math.random() * canvas.height, canvas.width, 4);
     }
-
+ 
     if (!emptySheol) {
       if (watcherStunTimer > 28) {
         ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
-
+ 
       if (!isWatcherFleeing) {
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
@@ -4719,7 +4770,7 @@ function draw() {
         ctx.beginPath();
         ctx.arc(item.x + 7, item.y + 7, 3.5, 0, Math.PI * 2);
         ctx.fill();
-
+ 
         if (phantomItem.active && Math.floor(glitchTimer) % 6 < 4) {
           ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
           ctx.beginPath();
@@ -4735,15 +4786,15 @@ function draw() {
       drawSheolDoor();
       drawSheolSheep();
     }
-
+ 
     drawPlayerWatcherRings(player.x, player.y, player.size);
-
+ 
     ctx.fillStyle = isWatcherFleeing ? "#ff1744" : (godMode ? "#ffd700" : (doorCinematicActive ? "#ff8a80" : "#b0bec5"));
     ctx.fillRect(player.x, player.y, player.size, player.size);
-
+ 
     if (!emptySheol) {
       drawWatcher(watcher.x, watcher.y, watcher.size, isWatcherFleeing);
-
+ 
       const sealTightening = Math.min(48, eyesCollected * 6);
       const visionRadius = (isWatcherFleeing ? 260 : (isTrueAbyss ? 175 : 210)) - sealTightening;
       const gradient = ctx.createRadialGradient(
@@ -4756,12 +4807,12 @@ function draw() {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
   }
-
+ 
   drawGlitchTearOverlay();
-
+ 
   if (gameOver) {
     ctx.textAlign = "center";
-
+ 
     if (doorBreakWon) {
       ctx.fillStyle = "rgba(4, 4, 6, 0.96)";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -4805,14 +4856,14 @@ function draw() {
     } else if (trueWon) {
       ctx.fillStyle = "rgba(5, 2, 8, 0.96)";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-
+ 
       ctx.fillStyle = "rgba(255, 255, 255, 0.04)";
       for (let i = 0; i < 5; i++) {
         ctx.beginPath();
         ctx.arc(canvas.width / 2, canvas.height / 2, 40 + i * 35, 0, Math.PI * 2);
         ctx.fill();
       }
-
+ 
       ctx.fillStyle = "#ff1744";
       ctx.font = "bold 18px Courier New";
       ctx.fillText("[THE EIGHTH DAY // ROOT ACCESS GRANTED]", canvas.width / 2, 130);
@@ -4847,25 +4898,26 @@ function draw() {
       ctx.fillText("Press [R] to begin a new run.", canvas.width / 2, 240);
     }
   }
-
+ 
   ctx.restore();
 }
-
+ 
 let lastTime = performance.now();
-
+ 
 function loop(currentTime) {
   let dt = (currentTime - lastTime) / 1000;
   if (dt > 0.1) dt = 0.1;
   lastTime = currentTime;
-
+ 
   update(dt);
   draw();
   requestAnimationFrame(loop);
 }
-
+ 
 initRtuLogoImage();
 respawnAfterRunEnd();
 requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+ 
