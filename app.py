@@ -23,7 +23,7 @@ st.markdown(
 )
 
 st.title("🐑 The Shepherd's Pasture")
-st.caption("Click inside the game box, then use **WASD** or **Arrow Keys** to move.")
+st.caption("Click inside the game box, then use **WASD** / **Arrow Keys**, a **controller**, or the on-screen **joystick** on touch devices.")
 
 base_dir = os.path.dirname(os.path.abspath(__file__))
 html_path = os.path.join(base_dir, "game.html")
@@ -75,7 +75,7 @@ if os.path.exists(html_path):
     else:
         game_html = f"{inject_script}\n{game_html}"
 
-    components.html(game_html, height=620)
+    components.html(game_html, height=700)
 else:
     st.error("Error: Could not find `game.html` in the project directory.")
 
