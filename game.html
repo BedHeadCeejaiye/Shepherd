@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
   body {
     margin: 0;
@@ -626,7 +627,7 @@
   #game-menu.pause { background: rgba(8, 10, 16, 0.82); }
   #game-menu.pause .menu-title { margin-bottom: 24px; }
   #game-menu > *:not(canvas) { position: relative; z-index: 1; }
-  #menu-fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0 !important; pointer-events: none; border: none !important; border-radius: 4px; }
+  #menu-fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0 !important; pointer-events: none; border: none !important; background: transparent !important; box-shadow: none !important; border-radius: 4px; }
   #game-menu::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 42%, rgba(0,0,0,0.7) 100%); pointer-events: none; z-index: 2; border-radius: 4px; }
   #game-menu .menu-title { animation: menuFlicker 5s infinite, menuGlitch 9s infinite; }
   @keyframes menuGlitch {
@@ -635,6 +636,17 @@
     96.5% { transform: translateX(4px) skewX(-6deg); text-shadow: -3px 0 #ff1744, 3px 0 #00e5ff; }
     97.5% { transform: translateX(-2px); text-shadow: 2px 0 #ff1744, -2px 0 #00e5ff; }
   }
+  html, body { overflow-x: hidden; }
+  body { touch-action: manipulation; }
+  #touch-ui { display: none; width: 600px; box-sizing: border-box; padding: 6px 14px 10px; justify-content: space-between; align-items: center; touch-action: none; }
+  #touch-ui * { touch-action: none; -webkit-tap-highlight-color: transparent; }
+  #touch-ui.overlay { position: fixed; left: 0; right: 0; bottom: 6px; width: auto; padding: 0 18px; z-index: 40; pointer-events: none; }
+  #touch-ui.overlay > * { pointer-events: auto; }
+  #joy-base { position: relative; width: 120px; height: 120px; border-radius: 50%; background: rgba(168,230,207,0.08); border: 2px solid rgba(168,230,207,0.35); }
+  #joy-knob { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,215,0,0.35); border: 2px solid rgba(255,215,0,0.7); transition: transform 0.05s; }
+  #touch-btns { display: flex; gap: 14px; align-items: center; }
+  .touch-btn { width: 54px; height: 54px; border-radius: 50%; background: rgba(18,26,20,0.75); color: #a8e6cf; border: 2px solid rgba(168,230,207,0.4); font-size: 20px; font-family: inherit; cursor: pointer; }
+  .touch-btn:active { background: rgba(255,215,0,0.25); color: #ffd700; }
   .menu-credit-line { margin: 5px 0; }
   .menu-credit-line span { color: #8fa89b; }
   #game-menu .menu-title { font-size: 30px; letter-spacing: 3px; color: #ffd700; text-shadow: 0 0 14px rgba(255,215,0,0.35); animation: menuFlicker 5s infinite; }
@@ -702,6 +714,8 @@
           <b>[C]</b> &nbsp; Open the Codex once you have found it.<br>
           <b>[R]</b> &nbsp; Begin a new run when a run ends.<br>
           <b>[ESC]</b> &nbsp; Pause.<br>
+          <b>TOUCH</b> &nbsp; Joystick bottom-left to move.<br>
+          <b>CONTROLLER</b> &nbsp; Stick / D-pad move · A select · B back · START pause · Y Codex<br>
           <i style="color:#8fa89b;">Not everything in the grove is as it seems.</i>
         </div>
         <button class="menu-btn" type="button" data-menu-back>BACK</button>
@@ -712,6 +726,7 @@
           <div class="menu-row"><span>VOLUME</span><input type="range" id="menu-volume" min="0" max="1" step="0.05" value="0.40"></div>
           <div class="menu-row"><span>MUTE</span><button class="menu-btn" id="menu-mute-btn" type="button" style="width:90px;padding:5px 0;">OFF</button></div>
           <div class="menu-row"><span>SCREEN SHAKE</span><button class="menu-btn" id="menu-shake-btn" type="button" style="width:90px;padding:5px 0;">ON</button></div>
+          <div class="menu-row" id="menu-fs-row"><span>FULLSCREEN</span><button class="menu-btn" id="menu-fs-btn" type="button" style="width:90px;padding:5px 0;">OFF</button></div>
           <div class="menu-row"><span>FLICKER EFFECTS</span><button class="menu-btn" id="menu-flicker-btn" type="button" style="width:90px;padding:5px 0;">ON</button></div>
         </div>
         <button class="menu-btn" type="button" data-menu-back>BACK</button>
@@ -816,6 +831,15 @@ Type 'help' for available administrative commands. Press [F1] to close.
 
 <div id="lore-box">
   "The Lord is my shepherd; I shall not want. He maketh me to lie down in green pastures..."
+</div>
+
+<div id="touch-ui">
+  <div id="joy-base"><div id="joy-knob"></div></div>
+  <div id="touch-btns">
+    <button class="touch-btn" id="tb-restart" type="button" style="display:none;">↻</button>
+    <button class="touch-btn" id="tb-codex" type="button">📖</button>
+    <button class="touch-btn" id="tb-pause" type="button">❚❚</button>
+  </div>
 </div>
 
 <script>
@@ -5248,6 +5272,184 @@ window.addEventListener("keydown", (e) => {
 });
 
 openMenu(false);
+
+// ===== Touch, controller, scaling, fullscreen =====
+const touchUi = document.getElementById("touch-ui");
+const joyBase = document.getElementById("joy-base");
+const joyKnob = document.getElementById("joy-knob");
+let touchActive = (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || "ontouchstart" in window;
+const joyVec = { x: 0, y: 0 };
+let joyPointer = null;
+
+function inputBlocked() {
+  return menuOpen || consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen;
+}
+
+function pressKey(key) {
+  window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  window.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true, cancelable: true }));
+}
+
+function fitGame() {
+  touchUi.style.zoom = 1;
+  document.body.style.zoom = 1;
+  const lvw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+  const lvh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const landscapePhone = touchActive && lvw > lvh * 1.2;
+  const keepTouch = touchActive && !landscapePhone;
+  touchUi.classList.toggle("overlay", landscapePhone);
+  touchUi.style.display = "none";
+  const baseH = document.body.scrollHeight + 6;
+  touchUi.style.display = touchActive ? "flex" : "none";
+  const touchH = keepTouch ? 150 : 0;
+  const maxK = document.fullscreenElement ? 2.4 : 1;
+  const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+  const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  let k = Math.min(maxK, (vw - 6) / 624, (vh - touchH - 6) / baseH);
+  k = Math.max(0.3, k);
+  document.body.style.zoom = k;
+  touchUi.style.zoom = 1 / k;
+  touchUi.style.width = landscapePhone ? "auto" : Math.min(vw - 8, 600) + "px";
+}
+window.addEventListener("resize", fitGame);
+if (window.visualViewport) window.visualViewport.addEventListener("resize", fitGame);
+document.addEventListener("fullscreenchange", () => {
+  const b = document.getElementById("menu-fs-btn");
+  if (b) b.innerText = document.fullscreenElement ? "ON" : "OFF";
+  fitGame();
+});
+window.addEventListener("touchstart", () => {
+  if (!touchActive) { touchActive = true; fitGame(); }
+}, { passive: true });
+
+// Fullscreen toggle (hidden when the browser/embed doesn't allow it)
+const fsRow = document.getElementById("menu-fs-row");
+const fsBtn = document.getElementById("menu-fs-btn");
+if (!document.fullscreenEnabled) fsRow.style.display = "none";
+fsBtn.addEventListener("click", () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => { fsBtn.innerText = "N/A"; });
+});
+
+// Joystick
+function joyMove(e) {
+  const r = joyBase.getBoundingClientRect();
+  const half = r.width / 2;
+  let nx = (e.clientX - (r.left + half)) / half;
+  let ny = (e.clientY - (r.top + half)) / half;
+  const m = Math.hypot(nx, ny);
+  if (m > 1) { nx /= m; ny /= m; }
+  joyVec.x = nx;
+  joyVec.y = ny;
+  joyKnob.style.transform = `translate(${nx * 35}px, ${ny * 35}px)`;
+}
+function joyRelease() {
+  joyPointer = null;
+  joyVec.x = 0;
+  joyVec.y = 0;
+  joyKnob.style.transform = "translate(0px, 0px)";
+}
+joyBase.addEventListener("pointerdown", (e) => {
+  joyPointer = e.pointerId;
+  joyBase.setPointerCapture(e.pointerId);
+  unlockAudio();
+  joyMove(e);
+  e.preventDefault();
+});
+joyBase.addEventListener("pointermove", (e) => { if (e.pointerId === joyPointer) joyMove(e); });
+joyBase.addEventListener("pointerup", (e) => { if (e.pointerId === joyPointer) joyRelease(); });
+joyBase.addEventListener("pointercancel", joyRelease);
+
+document.getElementById("tb-pause").addEventListener("click", () => { unlockAudio(); pressKey("Escape"); });
+document.getElementById("tb-codex").addEventListener("click", () => { unlockAudio(); pressKey("c"); });
+document.getElementById("tb-restart").addEventListener("click", () => pressKey("r"));
+setInterval(() => {
+  document.getElementById("tb-restart").style.display = gameOver ? "block" : "none";
+}, 300);
+
+// Controller
+const gpPrev = {};
+let gpConnected = false;
+function gpEdge(name, down) {
+  const was = gpPrev[name];
+  gpPrev[name] = down;
+  return down && !was;
+}
+function menuNav(dir) {
+  let el = document.activeElement;
+  if (!el || !gameMenu.contains(el)) {
+    const first = gameMenu.querySelector(".menu-screen.active button");
+    if (first) first.focus();
+    return;
+  }
+  el.dispatchEvent(new KeyboardEvent("keydown", { key: dir, bubbles: true, cancelable: true }));
+}
+function readGamepad() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  const gp = Array.from(pads).find((g) => g && g.connected);
+  if (!gp) return { x: 0, y: 0 };
+  const b = (i) => Boolean(gp.buttons[i] && gp.buttons[i].pressed);
+  let x = gp.axes[0] || 0;
+  let y = gp.axes[1] || 0;
+  if (b(14)) x = -1;
+  if (b(15)) x = 1;
+  if (b(12)) y = -1;
+  if (b(13)) y = 1;
+  const up = gpEdge("up", y < -0.6);
+  const down = gpEdge("down", y > 0.6);
+  const left = gpEdge("left", x < -0.6);
+  const right = gpEdge("right", x > 0.6);
+
+  if (gpEdge("start", b(9))) { unlockAudio(); pressKey("Escape"); }
+  if (gpEdge("b", b(1)) && inputBlocked()) pressKey("Escape");
+  if (gpEdge("y", b(3))) pressKey("c");
+  if (gpEdge("a", b(0))) {
+    unlockAudio();
+    if (menuOpen) {
+      const el = document.activeElement;
+      if (el && gameMenu.contains(el) && el.tagName === "BUTTON") el.click();
+      else menuNav("ArrowDown");
+    } else if (logoNoteOpen) pressKey("Enter");
+    else if (gameOver) pressKey("r");
+  }
+  if (menuOpen) {
+    if (up) menuNav("ArrowUp");
+    if (down) menuNav("ArrowDown");
+    const el = document.activeElement;
+    if ((left || right) && el === menuVolume) {
+      menuVolume.value = Math.max(0, Math.min(1, parseFloat(menuVolume.value) + (right ? 0.05 : -0.05)));
+      menuVolume.dispatchEvent(new Event("input"));
+    }
+    return { x: 0, y: 0 };
+  }
+  return Math.hypot(x, y) < 0.25 ? { x: 0, y: 0 } : { x, y };
+}
+window.addEventListener("gamepadconnected", () => {
+  gpConnected = true;
+  const h = document.querySelector("#game-menu .menu-hint");
+  if (h) h.innerText = "🎮 CONTROLLER CONNECTED · A select · B back · START pause";
+});
+
+// Feed joystick / controller into the same movement keys the keyboard uses
+const dirKeys = { l: "arrowleft", r: "arrowright", u: "arrowup", d: "arrowdown" };
+let prevDirs = { l: false, r: false, u: false, d: false };
+function inputPump() {
+  const gp = readGamepad();
+  const vx = Math.abs(gp.x) > Math.abs(joyVec.x) ? gp.x : joyVec.x;
+  const vy = Math.abs(gp.y) > Math.abs(joyVec.y) ? gp.y : joyVec.y;
+  const blocked = inputBlocked();
+  const want = blocked
+    ? { l: false, r: false, u: false, d: false }
+    : { l: vx < -0.35, r: vx > 0.35, u: vy < -0.35, d: vy > 0.35 };
+  for (const k in dirKeys) {
+    if (want[k]) keys[dirKeys[k]] = true;
+    else if (prevDirs[k]) keys[dirKeys[k]] = false;
+  }
+  prevDirs = want;
+  requestAnimationFrame(inputPump);
+}
+requestAnimationFrame(inputPump);
+fitGame();
 
 let lastTime = performance.now();
 
