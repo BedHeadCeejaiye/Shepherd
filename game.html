@@ -716,6 +716,14 @@
   #time-toast { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 9999; background: #0d1410; border: 2px solid #ffd700; color: #fff; padding: 8px 14px; font-family: 'Press Start 2P', 'Courier New', monospace; font-size: 9px; line-height: 1.9; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.4s ease; }
   #time-toast.show { opacity: 1; }
   #time-toast b { color: #ffd700; }
+  #menu-settings .menu-panel { max-height: 215px; overflow-y: auto; }
+  body.big-joy #joy-base { transform: scale(1.45); transform-origin: bottom left; margin: 0 0 22px 22px; }
+  * { scrollbar-width: thin; scrollbar-color: #8c6623 #0d1410; }
+  *::-webkit-scrollbar { width: 10px; height: 10px; }
+  *::-webkit-scrollbar-track { background: #0d1410; border-left: 2px solid #1d2c22; }
+  *::-webkit-scrollbar-thumb { background: #8c6623; border: 2px solid #0d1410; border-radius: 0; box-shadow: inset -2px -2px 0 #5a4116, inset 2px 2px 0 #c9a227; }
+  *::-webkit-scrollbar-thumb:hover { background: #ffd700; }
+  *::-webkit-scrollbar-corner { background: #0d1410; }
 </style>
 </head>
 <body>
@@ -753,7 +761,7 @@
         <button class="menu-btn" id="menu-play-btn" type="button">PLAY</button>
         <button class="menu-btn" id="menu-newrun-btn" type="button" style="display:none;">NEW RUN</button>
         <button class="menu-btn" id="menu-howto-btn" type="button">HOW TO PLAY</button>
-        <button class="menu-btn" id="menu-endings-btn" type="button">ENDINGS</button>
+        <button class="menu-btn" id="menu-endings-btn" type="button">COLLECTION</button>
         <button class="menu-btn" id="menu-settings-btn" type="button">SETTINGS</button>
         <button class="menu-btn" id="menu-credits-btn" type="button">CREDITS</button>
         <button class="menu-btn" id="menu-quit-btn" type="button" style="display:none;">MAIN MENU</button>
@@ -781,20 +789,28 @@
           <div class="menu-row"><span>SCREEN SHAKE</span><button class="menu-btn" id="menu-shake-btn" type="button" style="width:90px;padding:5px 0;">ON</button></div>
           <div class="menu-row" id="menu-fs-row"><span>FULLSCREEN</span><button class="menu-btn" id="menu-fs-btn" type="button" style="width:90px;padding:5px 0;">OFF</button></div>
           <div class="menu-row"><span>FLICKER EFFECTS</span><button class="menu-btn" id="menu-flicker-btn" type="button" style="width:90px;padding:5px 0;">ON</button></div>
+          <div class="menu-row"><span>TEXT SPEED</span><button class="menu-btn" id="menu-speed-btn" type="button" style="width:90px;padding:5px 0;">NORMAL</button></div>
+          <div class="menu-row"><span>LAMB MODE</span><button class="menu-btn" id="menu-calm-btn" type="button" style="width:90px;padding:5px 0;">OFF</button></div>
+          <div class="menu-row"><span>BIG JOYSTICK</span><button class="menu-btn" id="menu-joy-btn" type="button" style="width:90px;padding:5px 0;">OFF</button></div>
           <div class="menu-row" id="menu-vib-row"><span>VIBRATION</span><button class="menu-btn" id="menu-vib-btn" type="button" style="width:90px;padding:5px 0;">ON</button></div>
         </div>
         <button class="menu-btn" type="button" data-menu-back>BACK</button>
       </div>
 
       <div class="menu-screen" id="menu-endings">
+        <div class="menu-row" style="gap:6px;justify-content:center;">
+          <button class="menu-btn" id="col-tab-end" type="button" style="width:auto;padding:5px 8px;">ENDINGS</button>
+          <button class="menu-btn" id="col-tab-sec" type="button" style="width:auto;padding:5px 8px;">BADGES &amp; SECRETS</button>
+          <button class="menu-btn" id="col-share" type="button" style="width:auto;padding:5px 8px;">SHARE</button>
+        </div>
         <div class="menu-panel" id="endings-grid"></div>
         <button class="menu-btn" type="button" data-menu-back>BACK</button>
       </div>
 
       <div class="menu-screen" id="menu-credits">
         <div class="menu-panel" style="text-align:center;">
-          <div class="menu-credit-line"><span>CREATED BY</span><br><b>BedHeadCeejaiye</b></div>
-          <div class="menu-credit-line"><span>SETTING</span><br>Rizal Technological University — Pasig</div>
+          <div class="menu-credit-line"><span>CREATED BY</span><br><b>Clark "BedHeadCeejaiye" Cartago</b><br><b>Louise "Cryonica" Añon</b><br><b>Cj "Platsen" Arriola</b></div>
+          <div class="menu-credit-line"><span>SETTING</span><br>The Garden of Eden</div>
           <div class="menu-credit-line"><span>BUILT WITH</span><br>HTML5 Canvas · Web Audio · Streamlit</div>
         </div>
         <button class="menu-btn" type="button" data-menu-back>BACK</button>
@@ -1011,6 +1027,7 @@ function drawLogoNotePicture() {
 }
 
 function openLogoNoteModal() {
+  try { localStorage.setItem("eden_abyss_egg_logo", "true"); } catch (e) {}
   if (logoNoteOpen) return;
   hideCodexPickupPopup();
   clearMovementKeys();
@@ -1060,7 +1077,8 @@ const CODEX_PAGES = [
   { page: 2, roman: "II", shortTitle: "SHEOL" },
   { page: 3, roman: "III", shortTitle: "ABADDON" },
   { page: 4, roman: "IV", shortTitle: "RECORDED WHISPERS" },
-  { page: 5, roman: "V", shortTitle: "INK & NOTES" }
+  { page: 5, roman: "V", shortTitle: "INK & NOTES" },
+  { page: 6, roman: "VI", shortTitle: "UNMARKED" }
 ];
 
 // RTU Pasig Classroom Furniture & Interactive Objects
@@ -2536,7 +2554,101 @@ function recordEndingTime(key) {
   toast.classList.add("show");
   setTimeout(() => toast.classList.remove("show"), 6000);
 }
+var collectionTab = "endings";
+var PAPER_IC = ["........",".######.",".#....#.",".######.",".#....#.",".######.",".#..#.#.",".######."];
+var Q_IC = ["..####..",".##..##.","....##..","...##...","...##...","........","...##...","...##..."];
+var GEAR_IC = ["..#..#..",".######.","########","##.##.##","########","########",".######.","..#..#.."];
+function secretItems() {
+  const eggLogo = (function () { try { return localStorage.getItem("eden_abyss_egg_logo") === "true"; } catch (e) { return false; } })();
+  const bd = (k, n, c) => ({ n: n, c: c, got: Boolean(badges[k]), ic: ENDING_DEFS.find((d) => d.k === k).ic, tag: "BADGE" });
+  const classroomKnown = eggLogo || Object.keys(rtuNotesFound).length > 0;
+  const all = [
+    bd("crownedHarvest", "CROWNED HARVEST", "#ffb300"),
+    bd("shepherdsVigil", "SHEPHERD'S VIGIL", "#90caf9"),
+    bd("demonKing", "DEMON KING", "#ce93d8"),
+    bd("cipherDecoded", "CIPHER DECODED", "#80deea"),
+    { n: "DESK NOTE: SEAT 3", c: "#e8dcb8", got: Boolean(rtuNotesFound.n2), ic: Q_IC, tag: "SECRET", mask: true },
+    { n: "DESK NOTE: SEAT 7", c: "#e8dcb8", got: Boolean(rtuNotesFound.n1), ic: Q_IC, tag: "SECRET", mask: true },
+    { n: "DESK NOTE: SEAT 9", c: "#e8dcb8", got: Boolean(rtuNotesFound.n3), ic: Q_IC, tag: "SECRET", mask: true },
+    { n: "THE LOGO NOTE", c: "#42a5f5", got: eggLogo, ic: Q_IC, tag: "SECRET", mask: true }
+  ];
+  return classroomKnown ? all : all.slice(0, 4);
+}
+function renderSecretsGallery() {
+  const grid = document.getElementById("endings-grid");
+  grid.innerHTML = "";
+  let found = 0;
+  for (const it of secretItems()) {
+    if (it.got) found++;
+    const card = document.createElement("div");
+    card.className = "ecard" + (it.got ? "" : " locked");
+    if (it.got) card.style.borderColor = it.c;
+    const cv = document.createElement("canvas");
+    cv.width = 32; cv.height = 32;
+    const c = cv.getContext("2d");
+    c.fillStyle = it.got ? it.c : "#141c18";
+    it.ic.forEach((row, y) => { for (let x = 0; x < 8; x++) if (row[x] === "#") c.fillRect(x * 4, y * 4, 4, 4); });
+    const nm = document.createElement("div"); nm.className = "en"; nm.textContent = (it.got && !it.mask) ? it.n : "???";
+    const tm = document.createElement("div"); tm.className = "et"; tm.textContent = it.got ? it.tag : "HIDDEN";
+    card.append(cv, nm, tm);
+    grid.appendChild(card);
+  }
+  const sub = document.getElementById("menu-sub-text");
+  if (sub && !menuIsPause) sub.innerText = found + " / " + secretItems().length + " badges & secrets found";
+}
+function makeShareCard() {
+  const cv = document.createElement("canvas");
+  cv.width = 600; cv.height = 400;
+  const c = cv.getContext("2d");
+  c.fillStyle = "#0b120e"; c.fillRect(0, 0, 600, 400);
+  c.strokeStyle = "#ffd700"; c.lineWidth = 4; c.strokeRect(6, 6, 588, 388);
+  c.textAlign = "center";
+  c.fillStyle = "#ffd700"; c.font = "bold 22px 'Press Start 2P', 'Courier New', monospace";
+  c.fillText("THE SHEPHERD'S PASTURE", 300, 50);
+  c.fillStyle = "#8fa89b"; c.font = "11px 'Courier New', monospace";
+  c.fillText("a peaceful farming game... or is it?", 300, 72);
+  const best = loadBestTimes();
+  ENDING_DEFS.forEach((d, i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const x = 40 + col * 280, y = 100 + row * 56;
+    const got = Boolean(unlocked[d.k]);
+    c.fillStyle = got ? d.c : "#1a241e";
+    d.ic.forEach((r, yy) => { for (let xx = 0; xx < 8; xx++) if (r[xx] === "#") c.fillRect(x + xx * 5, y + yy * 5, 5, 5); });
+    c.textAlign = "left";
+    c.fillStyle = got ? "#e8f5ec" : "#4a5a50"; c.font = "bold 12px 'Courier New', monospace";
+    c.fillText(got ? d.n : "???", x + 50, y + 16);
+    c.fillStyle = got ? "#ffd700" : "#3a463e"; c.font = "12px 'Courier New', monospace";
+    c.fillText(got ? (best[d.k] ? "BEST " + fmtTime(best[d.k]) : "BEST --:--") : "LOCKED", x + 50, y + 34);
+  });
+  const endings = ENDING_DEFS.filter((d) => unlocked[d.k]).length;
+  const sec = secretItems().filter((x) => x.got).length;
+  c.textAlign = "center"; c.fillStyle = "#a8e6cf"; c.font = "bold 13px 'Courier New', monospace";
+  c.fillText("ENDINGS " + endings + "/8   BADGES & SECRETS " + sec + "/" + secretItems().length, 300, 355);
+  c.fillStyle = "#5c7366"; c.font = "10px 'Courier New', monospace";
+  c.fillText("Can you beat my times?", 300, 378);
+  return cv;
+}
+function showToast(html) {
+  const t = document.getElementById("time-toast");
+  t.innerHTML = html; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 3500);
+}
+function shareCard() {
+  makeShareCard().toBlob(async (blob) => {
+    if (!blob) return;
+    const f = new File([blob], "shepherds-pasture.png", { type: "image/png" });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: "The Shepherd's Pasture" }); return; }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "shepherds-pasture.png";
+    document.body.appendChild(a); a.click(); a.remove();
+    showToast("SHARE CARD SAVED");
+  }, "image/png");
+}
+
 function renderEndingsGallery() {
+  if (collectionTab === "secrets") { renderSecretsGallery(); return; }
   const grid = document.getElementById("endings-grid");
   const best = loadBestTimes();
   grid.innerHTML = "";
@@ -2982,10 +3094,14 @@ function updateWatcherProximityLore(now = performance.now()) {
 
 var settingVibe = (function () { try { return localStorage.getItem("eden_abyss_setting_vibe") !== "false"; } catch (e) { return true; } })();
 function buzz(pattern) {
-  if (!settingVibe) return;
+  if (!settingVibe || settingCalm) return;
   try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
 }
 
+var TEXT_SPEEDS = ["SLOW", "NORMAL", "FAST", "INSTANT"];
+var textSpeedIdx = (function () { try { const v = parseInt(localStorage.getItem("eden_abyss_text_speed")); return v >= 0 && v <= 3 ? v : 1; } catch (e) { return 1; } })();
+function textSpeedMs() { return [52, 28, 12, 0][textSpeedIdx]; }
+var settingCalm = (function () { try { return localStorage.getItem("eden_abyss_setting_calm") === "true"; } catch (e) { return false; } })();
 var loreTarget = "";
 var loreTimer = null;
 function stopLoreTyping() { if (loreTimer) { clearInterval(loreTimer); loreTimer = null; } }
@@ -2997,6 +3113,7 @@ function typeLore(text) {
   let menuIsUp = false;
   try { menuIsUp = menuOpen; } catch (e) {}
   if (menuIsUp) { loreBox.textContent = text; loreBox.classList.add("lore-done"); return; }
+  if (textSpeedMs() === 0) { loreBox.textContent = text; loreBox.classList.add("lore-done"); return; }
   let i = 0;
   const stepChars = text.length > 140 ? 2 : 1;
   loreBox.textContent = "";
@@ -3009,7 +3126,7 @@ function typeLore(text) {
       try { AudioEngine.tone(620 + Math.random() * 90, 600, 0.03, 0.022, "square", 0); } catch (e) {}
     }
     if (i >= text.length) { stopLoreTyping(); loreBox.classList.add("lore-done"); }
-  }, 28);
+  }, textSpeedMs());
 }
 
 function finishLoreTyping() {
@@ -3120,6 +3237,23 @@ function buildRealmPageText(pageNum) {
     return "* [ No whispers recorded yet. ] *";
   }
 
+  if (pageNum === 6) {
+    const order = [["n2", "SEAT 3"], ["n1", "SEAT 7"], ["n3", "SEAT 9"]];
+    const found = order.filter(([k]) => rtuNotesFound[k]).length;
+    if (found === 0) {
+      return "* [ You have not yet read anything left behind in the RTU classroom. Notes lie on the desks. ] *";
+    }
+    let text = "";
+    for (const [k, seat] of order) {
+      const n = RTU_NOTES.find((x) => x.key === k);
+      text += rtuNotesFound[k] ? "  " + n.text.replace(/^[^:]*:\s*/, "").replace(/^'|'$/g, "") + "\n  -- " + seat + "\n\n" : "* [ A note at " + seat + " is still unread. ] *\n\n";
+    }
+    if (found === 3) {
+      text += "The same hand wrote all three. The pencil pressure is lighter each time.";
+    }
+    return text;
+  }
+
   return "";
 }
 
@@ -3128,13 +3262,13 @@ function renderCodexRealmPage(pageNum) {
 }
 
 function setCodexPage(pageNum) {
-  const clamped = Math.max(1, Math.min(5, pageNum));
+  const clamped = Math.max(1, Math.min(codexMaxPage(), pageNum));
   codexActivePage = clamped;
   const meta = CODEX_PAGES[clamped - 1];
 
   codexPageTitle.innerText = `~ PAGE ${meta.roman}: ${meta.shortTitle} ~`;
   codexPrevBtn.disabled = clamped <= 1;
-  codexNextBtn.disabled = clamped >= 5;
+  codexNextBtn.disabled = clamped >= codexMaxPage();
 
   if (clamped === 5) {
     codexPageRealm.style.display = "none";
@@ -3181,7 +3315,7 @@ function toggleCodex() {
     renderCodexMargin();
     if (isUpsideDown) {
       codexActivePage = isTrueAbyss ? 3 : 2;
-    } else if (codexActivePage !== 4 && codexActivePage !== 5) {
+    } else if (codexActivePage !== 4 && codexActivePage !== 5 && codexActivePage !== 6) {
       codexActivePage = 1;
     }
     setCodexPage(codexActivePage);
@@ -4312,10 +4446,11 @@ function drawWiseTreeShockwave() {
 }
 
 const RTU_NOTES = [
-  { desk: 6, dx: 36, key: "n1", text: "SCRATCHED INTO SEAT 7: 'The last student never went home. It watched the door for so long that the door began to watch back.'" },
-  { desk: 2, dx: 10, key: "n2", text: "FOLDED NOTE, SEAT 3: 'Attendance was taken that night. Nine names called. Ten answered. Nobody turned around.'" },
-  { desk: 8, dx: 40, key: "n3", text: "CARVED UNDER SEAT 9: 'It learned the script by watching us run it. Now it only wants to be watched back. Do not look.'" }
+  { desk: 6, dx: 36, key: "n1", text: "UNDER THE DESK LID, SEAT 7: 'Whoever sits here after me: keep your eyes on the board. If you look away, it becomes your turn.'" },
+  { desk: 2, dx: 10, key: "n2", text: "TORN ATTENDANCE SHEET, SEAT 3: 'Nine names are printed. A tenth is in pencil, pressed so hard it tore the page. Crossed out. Written again. Crossed out.'" },
+  { desk: 8, dx: 40, key: "n3", text: "CHALK ON THE CHAIR, SEAT 9: 'I was only told to wait for the next one. Nobody said the waiting would take this long.'" }
 ];
+function codexMaxPage() { return Object.keys(rtuNotesFound || {}).length > 0 ? 6 : 5; }
 var rtuNotesFound = (function () { try { return JSON.parse(localStorage.getItem("eden_abyss_rtu_notes")) || {}; } catch (e) { return {}; } })();
 function drawRtuSecretNote() {
   const g = (Math.sin(performance.now() / 500) + 1) / 2;
@@ -4931,7 +5066,8 @@ function updateClassroom(dt) {
         AudioEngine.tone(330, 260, 0.4, 0.05, "triangle", 0);
         buzz(60);
         const c = Object.keys(rtuNotesFound).length;
-        if (c === RTU_NOTES.length) setTimeout(() => setLore("All three notes read. Whatever sat in that room is the same thing watching you in the pit."), 5200);
+        if (c === 1 && codexObtained) setTimeout(() => setLore("A page in the Codex feels heavier than it did."), 5200);
+        if (c === RTU_NOTES.length) setTimeout(() => setLore("The handwriting on all three notes is the same. It gets smaller each time."), 5200);
       }
       setLore(n.text);
       break;
@@ -4951,7 +5087,7 @@ function update(dt) {
   if (!gameOver) runTime += dt;
 
   // A rare, quiet moment: a tree in the healthy grove opens an eye, blinks at you, then acts normal.
-  if (!isUpsideDown && !inRtuClassroom && !gameOver && !doorCinematicActive && !isWhispering) {
+  if (!isUpsideDown && !inRtuClassroom && !gameOver && !doorCinematicActive && !isWhispering && !settingCalm) {
     if (calmBlink.t >= 0) {
       calmBlink.t += dt;
       if (calmBlink.t > 1.7) calmBlink.t = -1;
@@ -5887,7 +6023,8 @@ function openMenu(isPause) {
   gameMenu.style.display = "flex";
   gameMenu.classList.toggle("pause", !!isPause);
   document.getElementById("menu-title-text").innerText = isPause ? "PAUSED" : "🐑 THE SHEPHERD'S PASTURE";
-  document.getElementById("menu-sub-text").style.display = isPause ? "none" : "block";
+  document.getElementById("menu-sub-text").style.display = "block";
+  document.getElementById("menu-sub-text").innerText = isPause ? "RUN TIME " + fmtTime(runTime) : "a peaceful farming game... or is it?";
   document.getElementById("menu-play-btn").innerText = menuStarted ? "RESUME" : "PLAY";
   document.getElementById("menu-quit-btn").style.display = isPause ? "block" : "none";
   document.getElementById("menu-newrun-btn").style.display = isPause ? "block" : "none";
@@ -6252,6 +6389,44 @@ menuVibBtn.addEventListener("click", () => {
   if (settingVibe) buzz(40);
 });
 
+
+// ---- Text speed / calm mode / big joystick / collection tabs ----
+const menuSpeedBtn = document.getElementById("menu-speed-btn");
+menuSpeedBtn.innerText = TEXT_SPEEDS[textSpeedIdx];
+menuSpeedBtn.addEventListener("click", () => {
+  textSpeedIdx = (textSpeedIdx + 1) % 4;
+  try { localStorage.setItem("eden_abyss_text_speed", String(textSpeedIdx)); } catch (e) {}
+  menuSpeedBtn.innerText = TEXT_SPEEDS[textSpeedIdx];
+});
+const menuCalmBtn = document.getElementById("menu-calm-btn");
+function applyCalm(on, restore) {
+  settingCalm = on;
+  try { localStorage.setItem("eden_abyss_setting_calm", String(on)); } catch (e) {}
+  menuCalmBtn.innerText = on ? "ON" : "OFF";
+  if (on) {
+    if (restore) showToast("LAMB MODE ON<br>a gentler grove");
+    saveSetting("eden_abyss_prev_shake", settingShake); saveSetting("eden_abyss_prev_flicker", settingFlicker);
+    settingShake = false; settingFlicker = false; setWhisperShake(false);
+    calmBlink.t = -1;
+  } else if (restore) {
+    settingShake = loadSetting("eden_abyss_prev_shake", true); settingFlicker = loadSetting("eden_abyss_prev_flicker", true);
+  }
+  saveSetting("eden_abyss_setting_shake", settingShake); saveSetting("eden_abyss_setting_flicker", settingFlicker);
+  menuShakeBtn.innerText = settingShake ? "ON" : "OFF"; menuFlickerBtn.innerText = settingFlicker ? "ON" : "OFF";
+}
+if (settingCalm) { settingShake = false; settingFlicker = false; menuShakeBtn.innerText = "OFF"; menuFlickerBtn.innerText = "OFF"; menuCalmBtn.innerText = "ON"; }
+menuCalmBtn.addEventListener("click", () => applyCalm(!settingCalm, true));
+const menuJoyBtn = document.getElementById("menu-joy-btn");
+let bigJoy = loadSetting("eden_abyss_big_joy", false);
+document.body.classList.toggle("big-joy", bigJoy);
+menuJoyBtn.innerText = bigJoy ? "ON" : "OFF";
+menuJoyBtn.addEventListener("click", () => {
+  bigJoy = !bigJoy; saveSetting("eden_abyss_big_joy", bigJoy);
+  document.body.classList.toggle("big-joy", bigJoy); menuJoyBtn.innerText = bigJoy ? "ON" : "OFF";
+});
+document.getElementById("col-tab-end").addEventListener("click", () => { collectionTab = "endings"; renderEndingsGallery(); });
+document.getElementById("col-tab-sec").addEventListener("click", () => { collectionTab = "secrets"; renderEndingsGallery(); });
+document.getElementById("col-share").addEventListener("click", shareCard);
 initRtuLogoImage();
 respawnAfterRunEnd();
 requestAnimationFrame(loop);
