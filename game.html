@@ -1047,8 +1047,8 @@ function drawLogoNotePicture() {
 }
 
 function openLogoNoteModal() {
-  try { localStorage.setItem("eden_abyss_egg_logo", "true"); } catch (e) {}
   if (logoNoteOpen) return;
+  try { localStorage.setItem("eden_abyss_egg_logo", "true"); } catch (e) {}
   hideCodexPickupPopup();
   clearMovementKeys();
   stopAllAudio();
@@ -1505,7 +1505,7 @@ function updateNotices() {
 }
 
 // ===== RTU revisit: the room remembers you =====
-const RTU_VISITS_KEY = "eden_abyss_rtu_visits";
+const RTU_VISITS_KEY = "eden_abyss_rtu_visits_v2";
 const RTU_ECHO_KEY = "eden_abyss_rtu_echo_done";
 let rtuVisits = (function () { try { return parseInt(localStorage.getItem(RTU_VISITS_KEY), 10) || 0; } catch (e) { return 0; } })();
 let rtuScene = null;
@@ -1526,6 +1526,303 @@ function rtuPlayerLine() {
   return last;
 }
 
+// ===== Classic handheld-RPG pixel art for the classroom =====
+// Each sprite is written as its left half and mirrored.
+const rtuMirror = (half) => half.map((r) => r + r.split("").reverse().join(""));
+const RTU_PX_STUDENT = rtuMirror(["..ooo", ".ohhh", "ohhhh", "ohhhh", "ohhhh", "ohhhh", ".oooo", "oSSSS", "oSoSS", "oSoSS", ".oooo"]);
+const RTU_PX_ANGEL_HIDE = rtuMirror([
+  "......ooo", ".....ohhh", "..o.ohhhh", ".oWoohFFh", ".oWWohHHF", "oWWWohHHH", "oWwWooHHH", "oWwWorHHr",
+  "oWwWorrrr", "oWwWoRrrr", "oWwWoRRrR", "oWwWoRrRR", "oWwoRRrRR", ".owoRRrRr", ".owoRrRRr", "..ooRrRRr",
+  "..oRRrRRr", "..oRrRRrR", "..oRrRRrR", ".oRRrRRrR", ".oooooooo", "oBBBBBBBB", "ooooooooo"]);
+const RTU_PX_ANGEL_LOOK = rtuMirror([
+  "..o............", ".oWo...........", ".oWWo.......ooo", "oWWWWo.....ohhh", "oWwWWWo...ohhhh", "oWwwWWWo..ohFFF",
+  "oWWwwWWWo.ohEEF", "oWwWWwwWWoohEkF", "oWwwWWWwWooFkFF", "oWWwwWWWooorFFk", "oWwWwwWooRRrooo", "oWwoWWooRRorRrr",
+  "oWo.oWoRRo.orRr", ".o..oooRo..orrR", "....oHHHo..oRrR", "....oHoHo.oRRrR", ".....o.o..oRrRR", "..........oRrRR",
+  ".........oRRrRR", ".........oRrRRr", "........oRRrRRr", "........ooooooo", ".......oBBBBBBB", ".......oooooooo"]);
+const RTU_STONE = { o: "#282830", W: "#9098a8", w: "#687080", R: "#c0c4c8", r: "#888c98", F: "#e0e0d8", h: "#a0a4a8", H: "#d8d8d0", E: "#ff2020", k: "#383840", B: "#787880" };
+const RTU_SHADE = { o: "#050508", h: "#181420", S: "#242838", E: "#f8f8f8" };
+
+function rtuSprite(rows, pal, x, y, s, only) {
+  rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) {
+      const c = row[i];
+      if (c === "." || (only && c !== only)) continue;
+      ctx.fillStyle = pal[c];
+      ctx.fillRect(Math.round(x) + i * s, Math.round(y) + j * s, s, s);
+    }
+  });
+}
+
+// outlined block with a light top edge and a shaded bottom edge
+function rtuBlock(x, y, w, h, base, light, dark) {
+  ctx.fillStyle = "#282028"; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = base; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+  ctx.fillStyle = light; ctx.fillRect(x + 2, y + 2, w - 4, 2);
+  ctx.fillStyle = dark; ctx.fillRect(x + 2, y + h - 6, w - 4, 4);
+}
+
+// darkness that falls off in hard pixel steps, like a cave in an old handheld game
+function rtuPixelDark(px, py, radius, alpha) {
+  const cell = 8;
+  ctx.fillStyle = "rgba(3, 6, 14, " + alpha.toFixed(3) + ")";
+  for (let y = 0; y < canvas.height; y += cell) {
+    const dy = y + cell / 2 - py;
+    if (Math.abs(dy) >= radius) { ctx.fillRect(0, y, canvas.width, cell); continue; }
+    const half = Math.sqrt(radius * radius - dy * dy);
+    const left = Math.max(0, Math.round((px - half) / cell) * cell);
+    const right = Math.min(canvas.width, Math.round((px + half) / cell) * cell);
+    ctx.fillRect(0, y, left, cell);
+    ctx.fillRect(right, y, canvas.width - right, cell);
+  }
+}
+
+function drawRtuRoom() {
+  // floor tiles
+  for (let y = 0; y < canvas.height; y += 32) {
+    for (let x = 0; x < canvas.width; x += 32) {
+      ctx.fillStyle = ((x + y) / 32) % 2 ? "#d8c890" : "#e8d8a0";
+      ctx.fillRect(x, y, 32, 32);
+      ctx.fillStyle = "#f8f0c0"; ctx.fillRect(x, y, 32, 2); ctx.fillRect(x, y, 2, 32);
+      ctx.fillStyle = "#b8a870"; ctx.fillRect(x + 6, y + 22, 4, 2); ctx.fillRect(x + 22, y + 8, 2, 2);
+    }
+  }
+  // back wall with wainscot
+  ctx.fillStyle = "#a8c8c0"; ctx.fillRect(0, 0, canvas.width, 28);
+  ctx.fillStyle = "#c8e0d8"; for (let x = 0; x < canvas.width; x += 16) ctx.fillRect(x, 0, 2, 22);
+  ctx.fillStyle = "#587870"; ctx.fillRect(0, 22, canvas.width, 6);
+  ctx.fillStyle = "#282028"; ctx.fillRect(0, 28, canvas.width, 2);
+  // windows
+  for (const x of [50, 112, 456, 518]) {
+    ctx.fillStyle = "#282028"; ctx.fillRect(x, 2, 40, 20);
+    ctx.fillStyle = "#78b8f0"; ctx.fillRect(x + 2, 4, 36, 16);
+    ctx.fillStyle = "#d0f0f8"; ctx.fillRect(x + 6, 6, 4, 8); ctx.fillRect(x + 10, 6, 4, 4);
+    ctx.fillStyle = "#282028"; ctx.fillRect(x + 19, 4, 2, 16);
+  }
+  // side and bottom walls
+  const wall = (x, y, w, h) => {
+    ctx.fillStyle = "#506860"; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = "#282028";
+    if (w < h) ctx.fillRect(x === 0 ? x + w - 2 : x, y, 2, h); else ctx.fillRect(x, y, w, 2);
+  };
+  wall(0, 0, 12, canvas.height);
+  wall(canvas.width - 12, 0, 12, rtuClassroomDoor.y);
+  wall(canvas.width - 12, rtuClassroomDoor.y + rtuClassroomDoor.height, 12, canvas.height);
+  wall(0, canvas.height - 12, canvas.width, 12);
+  // exit mat and doorway
+  rtuBlock(canvas.width - 40, rtuClassroomDoor.y + 12, 28, 46, "#c85048", "#f08878", "#903830");
+  ctx.fillStyle = "#58b858"; ctx.fillRect(canvas.width - 12, rtuClassroomDoor.y, 12, rtuClassroomDoor.height);
+  ctx.fillStyle = "#282028"; ctx.fillRect(canvas.width - 12, rtuClassroomDoor.y, 12, 2);
+  ctx.fillRect(canvas.width - 12, rtuClassroomDoor.y + rtuClassroomDoor.height - 2, 12, 2);
+}
+
+function drawRtuSitters(dr) {
+  dr.seats.forEach((st, i) => {
+    if (st.a <= 0) return;
+    const d = rtuStudentDesks[i];
+    ctx.save();
+    ctx.globalAlpha = st.a;
+    rtuSprite(RTU_PX_STUDENT, RTU_SHADE, d.x + d.width / 2 - 10, d.y + d.height, 2);
+    ctx.restore();
+  });
+}
+
+function drawRtuShadow(tc, black, now) {
+  const live = Math.max(0, Math.min(1, 1 - (rtuDist(tc) - 30) / 240));
+  const pose = tc.pose || 0;
+  const look = pose > 0.45;
+  const rows = look ? RTU_PX_ANGEL_LOOK : RTU_PX_ANGEL_HIDE;
+  const s = pose > 0.75 ? 3 : 2;
+  if (live > 0.25) {
+    const v = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, 120, canvas.width / 2, canvas.height / 2, 370);
+    v.addColorStop(0, "rgba(90, 0, 0, 0)");
+    v.addColorStop(1, "rgba(120, 0, 0, " + ((live - 0.25) * 0.5).toFixed(2) + ")");
+    ctx.fillStyle = v;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  const x = tc.x - rows[0].length * s / 2, y = tc.y - rows.length * s / 2 - 8;
+  if (black < 0.95) rtuSprite(rows, RTU_STONE, x, y, s);
+}
+
+// ===== RTU dread: the lights, the class, and whoever teaches it =====
+// The class is already watching when you walk in. Lamb mode keeps only the dim light.
+function rtuSound(fn) { try { fn(); } catch (e) {} }
+
+// where the tall one stands: walls and corners, never in your way
+const RTU_TEACHER_SPOTS = [{ x: 215, y: 58 }, { x: 40, y: 80 }, { x: 40, y: 330 }, { x: 222, y: 345 }, { x: 390, y: 60 }, { x: 540, y: 345 }];
+
+// only two of them, never in the row by the door
+function rtuPickSeats() {
+  const near = [0, 1, 3, 4, 6, 7].sort(() => Math.random() - 0.5).slice(0, 2);
+  return rtuStudentDesks.map((_, i) => ({ gone: !near.includes(i), a: near.includes(i) ? 1 : 0, here: near.includes(i) }));
+}
+
+function newRtuDread() {
+  return {
+    t: 0, nextDark: rtuVisits >= 2 ? 7 : 5, dark: -1, darkLen: rtuVisits >= 2 ? 1.15 : 0.7, changed: false, count: 0,
+    seats: rtuVisits >= 2 ? rtuPickSeats() : [],
+    teacher: null, beat: 0, creak: 3, noticed: false
+  };
+}
+
+function rtuDist(o) {
+  return Math.hypot(o.x - (player.x + player.size / 2), o.y - (player.y + player.size / 2));
+}
+
+function rtuSeatPoint(i) {
+  const d = rtuStudentDesks[i];
+  return { x: d.x + d.width / 2, y: d.y + d.height + 10 };
+}
+
+// 0 = lights on, 1 = pitch black
+function rtuDarkness(dr) {
+  if (dr.dark < 0) return 0;
+  const k = dr.dark / dr.darkLen;
+  if (settingFlicker === false) return Math.min(1, Math.sin(Math.PI * k) * 1.6);
+  if (k < 0.08 || (k > 0.14 && k < 0.2)) return 0.9; // two stutters
+  if (k < 0.28) return 0;
+  return k > 0.9 ? 0.5 : 1;
+}
+
+// it only ever moves while the lights are out
+function rtuMoveTeacher(dr) {
+  if (!dr.teacher) { dr.teacher = { x: 215, y: 72 }; return; }
+  const tc = dr.teacher;
+  const d = rtuDist(tc);
+  if (d <= 0) return;
+  const step = Math.min(d, 85 + Math.min(rtuVisits, 3) * 10);
+  tc.x += (player.x + player.size / 2 - tc.x) / d * step;
+  tc.y += (player.y + player.size / 2 - tc.y) / d * step;
+  tc.pose = Math.max(0, Math.min(1, 1 - (rtuDist(tc) - 40) / 220));
+  [0, 0.16, 0.3].forEach((w) => rtuSound(() => AudioEngine.noise(0.16, 260, "bandpass", 0.12, 4, w, 0))); // stone dragging on tile
+}
+
+// No scream, no face. You are simply on the grass again.
+function rtuTaken() {
+  exitRtuClassroom(true);
+  rtuSound(() => AudioEngine.tone(70, 28, 1.8, 0.1, "sine", 0, false, 0));
+  if (typeof buzz === "function") buzz(250);
+  rtuSay("It caught you. You are back in the grove. You can still feel where its hand was.", true);
+}
+
+// Everything that changes, changes while you can't see it
+function rtuWhileDark(dr) {
+  dr.count++;
+  if (rtuVisits < 2) {
+    if (dr.count === 1) rtuSay("The lights keep doing that. ...We shouldn't be here. Go back through the door while they're still on.", true);
+    return;
+  }
+  dr.seats.forEach((st, i) => { if (st.here && st.gone && rtuDist(rtuSeatPoint(i)) > 130) { st.gone = false; st.a = 1; } });
+  rtuSound(() => AudioEngine.noise(0.28, 500, "bandpass", 0.07, 6, 0, Math.random() * 1.4 - 0.7)); // chair scrape
+  rtuMoveTeacher(dr);
+  if (dr.count === 1) rtuSay("Something heavy was set down at the front of the room. It sounded like stone.", true);
+  if (dr.count === 2) rtuSay("Stone is dragging on the tiles. Closer. It only moves in the dark. Get to the door.", true);
+}
+
+function updateRtuDread(sc, dt) {
+  if (settingCalm) { sc.dread = null; return; }
+  const dr = sc.dread || (sc.dread = newRtuDread());
+  dr.t += dt;
+
+  // Come close and they are not there
+  dr.seats.forEach((st, i) => {
+    if (!st.gone && rtuDist(rtuSeatPoint(i)) < 100) {
+      st.gone = true;
+      rtuSound(() => AudioEngine.noise(0.35, 420, "lowpass", 0.035, 1, 0, 0));
+      if (!dr.noticed) {
+        dr.noticed = true;
+        rtuSay(sc.vanishLine || "There was someone in that chair. ...The chair is still warm.", true);
+      }
+    }
+    if (st.gone && st.a > 0) st.a = Math.max(0, st.a - dt * 12);
+  });
+
+  if (dr.dark < 0 && dr.t >= dr.nextDark) {
+    dr.dark = 0; dr.changed = false;
+    rtuSound(() => AudioEngine.tone(120, 30, 0.35, 0.06, "square", 0, false, 0)); // the tube dies
+  }
+  if (dr.dark >= 0) {
+    dr.dark += dt;
+    if (!dr.changed && dr.dark >= dr.darkLen * 0.55) { dr.changed = true; rtuWhileDark(dr); }
+    if (dr.dark >= dr.darkLen) {
+      dr.dark = -1;
+      dr.nextDark = dr.t + (rtuVisits >= 2 ? 5 + Math.random() * 3 : 6 + Math.random() * 4);
+    }
+  }
+
+  dr.creak -= dt;
+  if (dr.creak <= 0) {
+    dr.creak = 3 + Math.random() * 5;
+    rtuSound(() => AudioEngine.noise(0.07, 1500 + Math.random() * 900, "bandpass", 0.05, 9, 0, Math.random() * 1.6 - 0.8));
+  }
+
+  if (dr.teacher) {
+    const near = Math.max(0, 1 - (rtuDist(dr.teacher) - 30) / 260);
+    dr.beat -= dt;
+    if (near > 0.2 && dr.beat <= 0) {
+      dr.beat = 1.15 - near * 0.75;
+      rtuSound(() => playHeartbeat(0.4 + near * 0.9));
+    }
+    if (rtuDist(dr.teacher) < 28) rtuTaken();
+  }
+}
+
+// Drawn after the darkness, so the eyes are the last thing to go out
+function drawRtuDreadOverlay() {
+  const dr = rtuScene && rtuScene.dread;
+  const black = dr ? rtuDarkness(dr) : 0;
+  if (rtuVisits < 2) {
+    if (black > 0) {
+      ctx.fillStyle = "rgba(3, 6, 14, " + (black * 0.78).toFixed(2) + ")";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    return;
+  }
+  const px = player.x + player.size / 2, py = player.y + player.size / 2;
+  const hum = settingFlicker !== false ? Math.sin(performance.now() / 43) * Math.sin(performance.now() / 310) * 6 : 0;
+
+  const radius = 185 - black * 145 + hum;
+  const r = Math.max(30, radius);
+  const edge = settingCalm ? 0.45 : 0.88 + black * 0.12;
+  const base = black * 0.55;
+  if (base > 0) { ctx.fillStyle = "rgba(3, 6, 14, " + base.toFixed(2) + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  const step = 1 - Math.pow(Math.max(0.001, (1 - edge) / (1 - base)), 1 / 3);
+  [0.5, 0.75, 1].forEach((k) => rtuPixelDark(px, py, r * k, step));
+
+  // The way out always glows
+  ctx.fillStyle = "rgba(76, 220, 110, 0.85)";
+  ctx.fillRect(canvas.width - 5, rtuClassroomDoor.y, 5, rtuClassroomDoor.height);
+  ctx.font = "bold 9px Courier New";
+  ctx.textAlign = "right";
+  ctx.fillText("EXIT", canvas.width - 10, rtuClassroomDoor.y - 5);
+  if (!dr) return;
+
+  // open eyes that follow you, blinking now and then
+  const now = performance.now() / 1000;
+  dr.seats.forEach((st, i) => {
+    if (st.a <= 0 || (now + i * 1.7) % (5 + (i % 4)) < 0.13) return;
+    const d = rtuStudentDesks[i];
+    const cx = Math.round(d.x + d.width / 2), ey = d.y + d.height + 8;
+    const ang = Math.atan2(py - ey, px - cx);
+    const lx = 3 + Math.round(Math.cos(ang)) * 2, ly = 2 + Math.round(Math.sin(ang));
+    ctx.globalAlpha = st.a;
+    for (const ex of [cx - 9, cx + 1]) {
+      ctx.fillStyle = "#c4ccd4"; ctx.fillRect(ex, ey, 8, 4);
+      ctx.fillStyle = "#8a0000"; ctx.fillRect(ex + lx, ey - 1 + Math.max(1, Math.min(3, ly)), 2, 2);
+    }
+    ctx.globalAlpha = 1;
+  });
+
+  if (dr.teacher) {
+    const seen = Math.max(0, Math.min(1, (r - rtuDist(dr.teacher)) / 35));
+    if (seen > 0 && black < 0.95) {
+      ctx.save();
+      ctx.globalAlpha = seen;
+      drawRtuShadow(dr.teacher, black, now);
+      ctx.restore();
+    }
+  }
+}
+
 function startRtuScene() {
   const v = rtuVisits;
   const calm = Boolean(settingCalm);
@@ -1536,19 +1833,10 @@ function startRtuScene() {
     else rtuSay("There's a name in the corner of the board, pressed in so hard the marker tore through. You never told anyone your name. ...I'd stop reading it.");
   };
   if (v < 2) {
-    sc.steps = [
-      { at: 19, fn: () => {
-        rtuSay("That was a chair. I'm sure it was a chair.", true);
-        if (!calm) { try { AudioEngine.noise(0.35, 900, "bandpass", 0.09, 3, 0, 0); AudioEngine.tone(140, 90, 0.3, 0.04, "triangle", 0.05, false, 0); } catch (e) {} }
-      } },
-      { at: 41, fn: () => { sc.board = "PRESENT: 9"; sc.boardHot = 0; } },
-      { at: 42.4, fn: () => { sc.board = null; } }
-    ];
+    sc.steps = [];
   } else if (v === 2) {
     sc.steps = [
       { at: 0.2, fn: () => rtuSay("It's the same room. Nothing has been moved. I checked twice, which is once more than I needed to.") },
-      { at: 7, fn: () => { if (!calm) sc.phantom = { desk: 4, gone: false, born: sc.t }; } },
-      { at: 10, fn: () => { if (!calm) rtuSay("Someone is already sitting down. ...No. Don't look. It's only the way the light falls."); } },
       { at: 15, fn: () => { sc.board = "PRESENT: 9"; } },
       { at: 22, fn: personal },
       { at: 34, fn: () => {
@@ -1562,7 +1850,6 @@ function startRtuScene() {
     sc.board = "PRESENT: 10";
     sc.steps = [
       { at: 0.2, fn: () => rtuSay("It says ten before we've even sat down. Last time it said nine. I'm sure it said nine.") },
-      { at: 4, fn: () => { if (!calm) sc.phantom = { desk: 5, gone: false, born: sc.t }; } },
       { at: 14, fn: personal },
       { at: 27, fn: () => {
         sc.board = "PRESENT: 11"; sc.boardHot = 5;
@@ -1570,7 +1857,7 @@ function startRtuScene() {
         if (!calm) { try { AudioEngine.tone(98, 46, 1.5, 0.055, "sine", 0, false, 0); } catch (e) {} }
       } }
     ];
-    sc.vanishLine = "It stood up when you got close. It made no sound. Chairs always make a sound.";
+    sc.vanishLine = "It was gone when you got close. It made no sound. Chairs always make a sound.";
   }
   rtuScene = sc;
 }
@@ -1583,75 +1870,12 @@ function updateRtuScene(dt) {
     if (!st.done && sc.t >= st.at) { st.done = true; try { st.fn(); } catch (e) {} }
   }
   if (sc.boardHot > 0) sc.boardHot = Math.max(0, sc.boardHot - dt);
+  updateRtuDread(sc, dt);
 
-  // From the third visit on, something walks your exact path, six seconds late
-  if (rtuVisits >= 3 && !settingCalm) {
-    if (!sc.trail) sc.trail = [];
-    sc.trail.push({ t: sc.t, x: player.x, y: player.y });
-    while (sc.trail.length > 2 && sc.trail[1].t < sc.t - 6) sc.trail.shift();
-    if (sc.t >= 8) {
-      const e = sc.trail[0];
-      sc.echo = { x: e.x, y: e.y };
-      if (!sc.echoIntro && sc.t >= 9) {
-        sc.echoIntro = true;
-        rtuSay("Something behind you is walking where you walked. It's always six seconds late. ...Keep moving.");
-      }
-      if (!sc.echoCaught && sc.t >= 16 && Math.hypot(e.x - player.x, e.y - player.y) < 12) {
-        sc.echoCaught = true;
-        rtuSay("Don't stop. It catches up with whoever stops.", true);
-        try { AudioEngine.tone(80, 40, 1.4, 0.05, "sine", 0, false, 0); } catch (err) {}
-        if (typeof buzz === "function") buzz([40, 60, 40]);
-      }
-    }
-  }
-
-  const ph = sc.phantom;
-  if (ph && !ph.gone) {
-    const d = rtuStudentDesks[ph.desk];
-    const fx = d.x + d.width / 2, fy = d.y + d.height + 10;
-    if (Math.hypot(player.x + player.size / 2 - fx, player.y + player.size / 2 - fy) < 62) {
-      ph.gone = true;
-      rtuSay(sc.vanishLine);
-      if (!settingCalm) { try { AudioEngine.noise(0.5, 420, "lowpass", 0.05, 1, 0, 0); } catch (e) {} }
-      if (typeof buzz === "function") buzz(30);
-    }
-  }
-}
-
-function drawRtuEcho() {
-  const sc = rtuScene;
-  if (!sc || !sc.echo) return;
-  ctx.fillStyle = "rgba(6, 8, 12, 0.55)";
-  ctx.fillRect(sc.echo.x, sc.echo.y, player.size, player.size);
-  ctx.strokeStyle = "rgba(120, 140, 160, 0.28)";
-  ctx.lineWidth = 1;
-  ctx.strokeRect(sc.echo.x + 0.5, sc.echo.y + 0.5, player.size - 1, player.size - 1);
-}
-
-function drawRtuPhantom() {
-  const sc = rtuScene;
-  if (!sc || !sc.phantom) return;
-  const ph = sc.phantom;
-  const d = rtuStudentDesks[ph.desk];
-  const cx = d.x + d.width / 2;
-  const top = d.y + d.height;
-  if (!ph.gone) {
-    const age = Math.min(1, (sc.t - ph.born) / 3);
-    const flick = settingFlicker !== false && Math.sin(sc.t * 7.3) > 0.93 ? 0.5 : 1;
-    const bob = Math.sin(sc.t * 1.6) * 0.6;
-    ctx.fillStyle = "rgba(6, 8, 12, " + (0.82 * age * flick).toFixed(2) + ")";
-    ctx.fillRect(cx - 4, top + 2 + bob, 8, 8);
-    ctx.fillRect(cx - 9, top + 10 + bob, 18, 9);
-  } else {
-    // the chair, still warm
-    const a = 0.16 + Math.sin(sc.t * 2) * 0.04;
-    ctx.fillStyle = "rgba(255, 170, 90, " + a.toFixed(2) + ")";
-    ctx.fillRect(d.x + 15, top + 1, 24, 7);
-  }
 }
 
 // Written into the player's own Codex notes, once, after they walk out of a revisit
-function rtuAfterExit() {
+function rtuAfterExit(taken) {
   let done = false;
   try { done = localStorage.getItem(RTU_ECHO_KEY) === "true"; } catch (e) {}
   if (!done) {
@@ -1666,7 +1890,7 @@ function rtuAfterExit() {
   const line = rtuVisits === 2
     ? "You're leaving. Good. Don't count the chairs on your way out."
     : "It doesn't follow you. It waits. It's very good at waiting.";
-  setTimeout(() => { if (!inRtuClassroom) rtuSay(line); }, 900);
+  if (!taken) setTimeout(() => { if (!inRtuClassroom) rtuSay(line); }, 900);
 }
 
 function enterRtuClassroom() {
@@ -1700,7 +1924,7 @@ function enterRtuClassroom() {
   AudioEngine.updateBeds(false, false, 0);
 }
 
-function exitRtuClassroom() {
+function exitRtuClassroom(taken) {
   if (!inRtuClassroom) return;
   inRtuClassroom = false;
   const wasRevisit = rtuVisits >= 2;
@@ -1718,7 +1942,7 @@ function exitRtuClassroom() {
   scoreTextTop.style.color = "#ffffff";
   syncEdenRealmDisplay();
   AudioEngine.updateBeds(false, false, 0);
-  if (wasRevisit) rtuAfterExit();
+  if (wasRevisit) rtuAfterExit(taken);
 }
 
 function openRiddleModal() {
@@ -2807,7 +3031,7 @@ function secretItems() {
     { n: "DESK NOTE: SEAT 3", c: "#e8dcb8", got: Boolean(rtuNotesFound.n2), ic: Q_IC, tag: "SECRET", mask: true },
     { n: "DESK NOTE: SEAT 7", c: "#e8dcb8", got: Boolean(rtuNotesFound.n1), ic: Q_IC, tag: "SECRET", mask: true },
     { n: "DESK NOTE: SEAT 9", c: "#e8dcb8", got: Boolean(rtuNotesFound.n3), ic: Q_IC, tag: "SECRET", mask: true },
-    { n: "THE LOGO NOTE", c: "#42a5f5", got: eggLogo, ic: Q_IC, tag: "SECRET", mask: true }
+    { n: "THE LOGO NOTE", c: "#42a5f5", got: eggLogo, ic: eggLogo ? PAPER_IC : Q_IC, tag: eggLogo ? "BADGE" : "SECRET" }
   ];
   return classroomKnown ? all : all.slice(0, 4);
 }
@@ -3639,8 +3863,10 @@ function processCommand(cmd) {
     localStorage.removeItem("eden_abyss_codex_obtained");
     localStorage.removeItem("eden_abyss_realm_pages");
     localStorage.removeItem("eden_abyss_rtu_bleed_unlocked");
-    localStorage.removeItem("eden_abyss_rtu_visits");
+    localStorage.removeItem(RTU_VISITS_KEY);
+    rtuVisits = 0;
     localStorage.removeItem("eden_abyss_rtu_echo_done");
+    localStorage.removeItem("eden_abyss_egg_logo");
     localStorage.removeItem("eden_abyss_quits");
     localStorage.removeItem("eden_abyss_sessions");
     unlocked = {
@@ -4711,38 +4937,13 @@ function drawRtuSecretNote() {
 }
 
 function drawRtuClassroom() {
-  // Classroom Tiled Floor
-  for (let ty = 0; ty < canvas.height; ty += 32) {
-    for (let tx = 0; tx < canvas.width; tx += 32) {
-      ctx.fillStyle = (tx + ty) % 64 ? "#e8d8a8" : "#f0e0b0";
-      ctx.fillRect(tx, ty, 32, 32);
-      ctx.fillStyle = "#c8b078";
-      ctx.fillRect(tx, ty + 30, 32, 2);
-      ctx.fillRect(tx + 30, ty, 2, 32);
-    }
-  }
-
-  // Classroom Walls (Top, Bottom, Left, and Right except exit doorway)
-  ctx.fillStyle = "#263238";
-  ctx.fillRect(0, 0, canvas.width, 12);
-  ctx.fillRect(0, canvas.height - 12, canvas.width, 12);
-  ctx.fillRect(0, 0, 12, canvas.height);
-  ctx.fillRect(canvas.width - 12, 0, 12, rtuClassroomDoor.y);
-  ctx.fillRect(canvas.width - 12, rtuClassroomDoor.y + rtuClassroomDoor.height, 12, canvas.height - (rtuClassroomDoor.y + rtuClassroomDoor.height));
-
-  // East Doorway back to Eden's Grove
-  ctx.fillStyle = "#4caf50";
-  ctx.fillRect(canvas.width - 8, rtuClassroomDoor.y, 8, rtuClassroomDoor.height);
-  ctx.strokeStyle = "#1b5e20";
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(canvas.width - 12, rtuClassroomDoor.y, 12, rtuClassroomDoor.height);
+  ctx.imageSmoothingEnabled = false;
+  drawRtuRoom();
 
   // Front Whiteboard
-  ctx.fillStyle = "#ffffff";
+  rtuBlock(rtuWhiteboard.x - 4, rtuWhiteboard.y - 4, rtuWhiteboard.width + 8, rtuWhiteboard.height + 10, "#b07840", "#d8a868", "#805028");
+  ctx.fillStyle = "#f8f8f8";
   ctx.fillRect(rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height);
-  ctx.strokeStyle = "#546e7a";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height);
 
   // Faint marker writing on whiteboard (the count changes on revisits)
   ctx.fillStyle = (rtuScene && rtuScene.board) ? (rtuScene.boardHot > 0 ? "#b71c1c" : "#37474f") : "#1565c0";
@@ -4802,43 +5003,30 @@ function drawRtuClassroom() {
     ctx.restore();
   }
 
-  // Teacher's Desk & Chair
-  ctx.fillStyle = "#5d4037";
-  ctx.fillRect(rtuTeacherDesk.x, rtuTeacherDesk.y, rtuTeacherDesk.width, rtuTeacherDesk.height);
-  ctx.strokeStyle = "#3e2723";
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(rtuTeacherDesk.x, rtuTeacherDesk.y, rtuTeacherDesk.width, rtuTeacherDesk.height);
-  // Laptop / Stack of papers on teacher's desk
-  ctx.fillStyle = "#90a4ae";
-  ctx.fillRect(rtuTeacherDesk.x + 18, rtuTeacherDesk.y + 7, 18, 12);
-  ctx.fillStyle = "#fafafa";
-  ctx.fillRect(rtuTeacherDesk.x + 72, rtuTeacherDesk.y + 8, 16, 11);
+  // teacher's desk
+  const t = rtuTeacherDesk;
+  rtuBlock(t.x, t.y, t.width, t.height, "#a86838", "#d89860", "#784020");
+  rtuBlock(t.x + 16, t.y + 4, 22, 16, "#8898a8", "#c0d0e0", "#586878");
+  rtuBlock(t.x + 72, t.y + 6, 18, 14, "#f0f0e8", "#ffffff", "#c0c0b8");
 
-  // Student Desks & Chairs
+  // student desks, each with its chair
   for (const desk of rtuStudentDesks) {
-    // Chair behind desk
-    ctx.fillStyle = "#37474f";
-    ctx.fillRect(desk.x + 15, desk.y + desk.height + 1, 24, 7);
-
-    // Desk shadow
-    ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
-    ctx.fillRect(desk.x + 2, desk.y + 3, desk.width, desk.height);
-
-    // Wooden desk surface
-    ctx.fillStyle = "#8d6e63";
-    ctx.fillRect(desk.x, desk.y, desk.width, desk.height);
-    ctx.strokeStyle = "#4e342e";
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(desk.x, desk.y, desk.width, desk.height);
+    rtuBlock(desk.x + 14, desk.y + desk.height - 2, 26, 12, "#5878a8", "#88a8d0", "#385078");
+    ctx.fillStyle = "rgba(40, 32, 40, 0.25)";
+    ctx.fillRect(desk.x + 4, desk.y + 6, desk.width, desk.height - 2);
+    rtuBlock(desk.x, desk.y, desk.width, desk.height, "#c88848", "#f0c078", "#905828");
+    ctx.fillStyle = "#b07438";
+    ctx.fillRect(desk.x + 8, desk.y + 9, 20, 2);
+    ctx.fillRect(desk.x + 26, desk.y + 15, 18, 2);
   }
 
-  drawRtuPhantom();
-  drawRtuEcho();
+  if (rtuScene && rtuScene.dread) drawRtuSitters(rtuScene.dread);
   drawRtuSecretNote();
 
   // Player in classroom
   drawPlayerWatcherRings(player.x, player.y, player.size);
   drawPlayerSprite(godMode ? "god" : (hasCrownEquipped() ? "crown" : "normal"));
+  drawRtuDreadOverlay();
 }
 
 function drawGlitchTearOverlay() {
@@ -5216,6 +5404,7 @@ function updateEmptySheolCinematic(dt) {
 
 function updateClassroom(dt) {
   updateRtuScene(dt);
+  if (!inRtuClassroom) return; // it took you
   let moveDistance = player.speed * dt;
   let touchedWhiteboard = false;
   let touchedWhiteboardNote = false;
@@ -5263,7 +5452,7 @@ function updateClassroom(dt) {
   let nextY = player.y;
   if (keys["w"] || keys["arrowup"]) nextY -= moveDistance;
   if (keys["s"] || keys["arrowdown"]) nextY += moveDistance;
-  nextY = Math.max(12, Math.min(canvas.height - player.size - 12, nextY));
+  nextY = Math.max(20, Math.min(canvas.height - player.size - 12, nextY));
   if (player.x > rtuWallX) {
     nextY = Math.max(rtuClassroomDoor.y, Math.min(rtuClassroomDoor.y + rtuClassroomDoor.height - player.size, nextY));
   }
