@@ -1615,12 +1615,21 @@ function drawRtuRoom() {
   ctx.fillRect(canvas.width - 12, rtuClassroomDoor.y + rtuClassroomDoor.height - 2, 12, 2);
 }
 
+// how far your light reaches right now (same maths as the darkness overlay)
+function rtuLightRadius(dr) {
+  return Math.max(30, 185 - (dr ? rtuDarkness(dr) : 0) * 145);
+}
+
 function drawRtuSitters(dr) {
+  const lightR = rtuLightRadius(dr);
   dr.seats.forEach((st, i) => {
     if (st.a <= 0) return;
+    // outside your circle of light the student is gone, only the eyes stay (drawn in the overlay)
+    const vis = Math.max(0, Math.min(1, (lightR - rtuDist(rtuSeatPoint(i))) / 40));
+    if (vis <= 0) return;
     const d = rtuStudentDesks[i];
     ctx.save();
-    ctx.globalAlpha = st.a;
+    ctx.globalAlpha = st.a * vis;
     rtuSprite(RTU_PX_STUDENT, RTU_SHADE, d.x + d.width / 2 - 10, d.y + d.height, 2);
     ctx.restore();
   });
@@ -1803,12 +1812,21 @@ function drawRtuDreadOverlay() {
     const d = rtuStudentDesks[i];
     const cx = Math.round(d.x + d.width / 2), ey = d.y + d.height + 8;
     const ang = Math.atan2(py - ey, px - cx);
-    const lx = 3 + Math.round(Math.cos(ang)) * 2, ly = 2 + Math.round(Math.sin(ang));
+    const pl = 2 + Math.round(Math.cos(ang));
     ctx.globalAlpha = st.a;
-    for (const ex of [cx - 9, cx + 1]) {
-      ctx.fillStyle = "#c4ccd4"; ctx.fillRect(ex, ey, 8, 4);
-      ctx.fillStyle = "#8a0000"; ctx.fillRect(ex + lx, ey - 1 + Math.max(1, Math.min(3, ly)), 2, 2);
-    }
+    ctx.shadowColor = "rgba(255, 255, 255, 0.95)";
+    ctx.shadowBlur = 7;
+    [[cx - 8, true], [cx + 2, false]].forEach(([ex, outerLeft]) => {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(ex, ey + 1, 6, 2);                          // narrow slit
+      ctx.fillRect(outerLeft ? ex : ex + 3, ey, 3, 1);         // raised outer corner = angry slant
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(ex + Math.min(4, pl), ey + 1, 1, 2);        // pinprick pupil
+      ctx.shadowBlur = 7;
+    });
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = "transparent";
     ctx.globalAlpha = 1;
   });
 
@@ -1819,6 +1837,28 @@ function drawRtuDreadOverlay() {
       ctx.globalAlpha = seen;
       drawRtuShadow(dr.teacher, black, now);
       ctx.restore();
+    }
+    // once it has turned its face to you, its eyes burn red wherever the dark hides the rest of it
+    const tc = dr.teacher;
+    if ((tc.pose || 0) > 0.45) {
+      const hidden = Math.max(black, 1 - seen);
+      if (hidden > 0.05) {
+        const s = tc.pose > 0.75 ? 3 : 2;
+        const rows = RTU_PX_ANGEL_LOOK;
+        const ox = tc.x - rows[0].length * s / 2, oy = tc.y - rows.length * s / 2 - 8;
+        const pulse = 0.8 + 0.2 * Math.sin(now * 7);
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, hidden * 1.2) * pulse;
+        ctx.shadowColor = "#ff0000";
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = "#ff1010";
+        for (const c0 of [12, 16]) {          // the two eyes on the face
+          ctx.fillRect(Math.round(ox + c0 * s), Math.round(oy + 6 * s), 2 * s, s);
+          ctx.fillRect(Math.round(ox + (c0 === 12 ? 12 : 17) * s), Math.round(oy + 7 * s), s, s);
+        }
+        ctx.shadowBlur = 0;
+        ctx.restore();
+      }
     }
   }
 }
