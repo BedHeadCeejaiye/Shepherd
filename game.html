@@ -5,6 +5,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
   body {
     margin: 0;
@@ -645,8 +648,10 @@
   #touch-ui * { touch-action: none; -webkit-tap-highlight-color: transparent; }
   #touch-ui.overlay { position: fixed; left: 0; right: 0; bottom: 6px; width: auto; padding: 0 18px; z-index: 40; pointer-events: none; }
   #touch-ui.overlay > * { pointer-events: auto; }
-  #joy-base { position: relative; width: 120px; height: 120px; border-radius: 50%; background: rgba(168,230,207,0.08); border: 2px solid rgba(168,230,207,0.35); }
-  #joy-knob { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,215,0,0.35); border: 2px solid rgba(255,215,0,0.7); transition: transform 0.05s; }
+  :root { --joy: 120px; --joy-op: 1; }
+  #touch-ui.joy-right { flex-direction: row-reverse; }
+  #joy-base { position: relative; flex: none; width: var(--joy); height: var(--joy); border-radius: 50%; background: rgba(168,230,207,0.08); border: 2px solid rgba(168,230,207,0.35); opacity: var(--joy-op); transform: translate(var(--joy-x, 0px), var(--joy-y, 0px)); }
+  #joy-knob { position: absolute; left: calc(var(--joy) * 0.29); top: calc(var(--joy) * 0.29); width: calc(var(--joy) * 0.42); height: calc(var(--joy) * 0.42); border-radius: 50%; background: rgba(255,215,0,0.35); border: 2px solid rgba(255,215,0,0.7); transition: transform 0.05s; }
   #touch-btns { display: flex; gap: 14px; align-items: center; }
   .touch-btn { width: 54px; height: 54px; border-radius: 50%; background: rgba(18,26,20,0.75); color: #a8e6cf; border: 2px solid rgba(168,230,207,0.4); font-size: 20px; font-family: inherit; cursor: pointer; }
   .touch-btn:active { background: rgba(255,215,0,0.25); color: #ffd700; }
@@ -716,41 +721,49 @@
   #time-toast { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 9999; background: #0d1410; border: 2px solid #ffd700; color: #fff; padding: 8px 14px; font-family: 'Press Start 2P', 'Courier New', monospace; font-size: 9px; line-height: 1.9; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.4s ease; }
   #time-toast.show { opacity: 1; }
   #time-toast b { color: #ffd700; }
-  #menu-settings .menu-panel { max-height: 215px; overflow-y: auto; }
-  body.big-joy #joy-base { transform: scale(1.45); transform-origin: bottom left; margin: 0 0 22px 22px; }
+  #menu-settings .menu-panel { max-height: 230px; overflow-y: auto; }
+  body.joy-editing #joy-base { outline: 2px dashed #ffd700; outline-offset: 4px; background: rgba(255,215,0,0.12); cursor: move; }
+  body.joy-editing #joy-knob { display: none; }
   * { scrollbar-width: thin; scrollbar-color: #8c6623 #0d1410; }
   *::-webkit-scrollbar { width: 10px; height: 10px; }
   *::-webkit-scrollbar-track { background: #0d1410; border-left: 2px solid #1d2c22; }
   *::-webkit-scrollbar-thumb { background: #8c6623; border: 2px solid #0d1410; border-radius: 0; box-shadow: inset -2px -2px 0 #5a4116, inset 2px 2px 0 #c9a227; }
   *::-webkit-scrollbar-thumb:hover { background: #ffd700; }
   *::-webkit-scrollbar-corner { background: #0d1410; }
+  /* HUD lives inside the game screen */
+  #hud { position: absolute; top: 9px; left: 9px; right: 9px; width: auto; margin: 0; padding: 0; background: none; border: none; border-radius: 0; z-index: 5; pointer-events: none; align-items: flex-start; }
+  #hud #score-container, #hud #sigils-container { background: rgba(10, 14, 12, 0.55); padding: 4px 8px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.08); text-shadow: 1px 1px 0 #000; }
+  #hud .hud-left, #hud .hud-right { gap: 0; }
+  #hud .volume-container { display: none !important; }
+  #hud #realm-text { position: absolute; left: 0; right: 0; top: 40px; text-align: center; font-size: 11px; letter-spacing: 3px; opacity: 0; transition: opacity 0.9s ease; text-shadow: 0 0 6px #000, 1px 1px 0 #000; }
+  #hud #realm-text.show { opacity: 1; }
 </style>
 </head>
 <body>
 
-<div id="hud">
-  <div class="hud-left">
-    <div id="score-container">
-      <span id="score-text-top">FRUITS GATHERED: 0</span>
-      <span id="score-text-bottom" style="color: #888;">/ 20</span>
-    </div>
-    <div id="sigils-container">
-      <span id="sigils">[----] [----] [---]</span>
-      <span id="crown-sigil"></span>
-    </div>
-  </div>
-  <div class="hud-right">
-    <div class="volume-container">
-      <span>VOL</span>
-      <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.40">
-    </div>
-    <span id="realm-text" style="color: #a8e6cf;">REALM: EDEN'S GROVE</span>
-  </div>
-</div>
-
 <div id="game-layout">
   <div id="game-wrapper">
     <canvas id="gameCanvas" width="600" height="400" tabindex="0"></canvas>
+
+    <div id="hud">
+      <div class="hud-left">
+        <div id="score-container">
+          <span id="score-text-top">FRUITS GATHERED: 0</span>
+          <span id="score-text-bottom" style="color: #888;">/ 20</span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div id="sigils-container">
+          <span id="sigils">[----] [----] [---]</span>
+          <span id="crown-sigil"></span>
+        </div>
+      </div>
+      <span id="realm-text" style="color: #a8e6cf;">REALM: EDEN'S GROVE</span>
+      <div class="volume-container">
+        <span>VOL</span>
+        <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.40">
+      </div>
+    </div>
 
     <div id="game-menu">
       <canvas id="menu-fx" width="600" height="400"></canvas>
@@ -775,7 +788,7 @@
           <b>[C]</b> &nbsp; Open the Codex once you have found it.<br>
           <b>[R]</b> &nbsp; Begin a new run when a run ends.<br>
           <b>[ESC]</b> &nbsp; Pause.<br>
-          <b>TOUCH</b> &nbsp; Joystick bottom-left to move.<br>
+          <b>TOUCH</b> &nbsp; Joystick to move (size &amp; position in Settings).<br>
           <b>CONTROLLER</b> &nbsp; Stick / D-pad move · A select · B back · START pause · Y Codex<br>
           <i style="color:#8fa89b;">Not everything in the grove is as it seems.</i>
         </div>
@@ -791,7 +804,14 @@
           <div class="menu-row"><span>FLICKER EFFECTS</span><button class="menu-btn" id="menu-flicker-btn" type="button" style="width:90px;padding:5px 0;">ON</button></div>
           <div class="menu-row"><span>TEXT SPEED</span><button class="menu-btn" id="menu-speed-btn" type="button" style="width:90px;padding:5px 0;">NORMAL</button></div>
           <div class="menu-row"><span>LAMB MODE</span><button class="menu-btn" id="menu-calm-btn" type="button" style="width:90px;padding:5px 0;">OFF</button></div>
-          <div class="menu-row"><span>BIG JOYSTICK</span><button class="menu-btn" id="menu-joy-btn" type="button" style="width:90px;padding:5px 0;">OFF</button></div>
+          <div id="menu-joy-rows">
+            <div class="menu-row"><span>JOYSTICK SIZE</span><input type="range" id="menu-joy-size" min="80" max="200" step="5" value="120"></div>
+            <div class="menu-row"><span>JOYSTICK OPACITY</span><input type="range" id="menu-joy-op" min="0.3" max="1" step="0.05" value="1"></div>
+            <div class="menu-row"><span>JOYSTICK SIDE</span><button class="menu-btn" id="menu-joy-side-btn" type="button" style="width:90px;padding:5px 0;">LEFT</button></div>
+            <div class="menu-row"><span>DRAG TO MOVE</span><button class="menu-btn" id="menu-joy-move-btn" type="button" style="width:90px;padding:5px 0;">OFF</button></div>
+            <div class="menu-row"><span>RESET JOYSTICK</span><button class="menu-btn" id="menu-joy-reset-btn" type="button" style="width:90px;padding:5px 0;">RESET</button></div>
+            <div class="menu-row" id="menu-autofs-row"><span>AUTO FULLSCREEN</span><button class="menu-btn" id="menu-autofs-btn" type="button" style="width:90px;padding:5px 0;">ON</button></div>
+          </div>
           <div class="menu-row" id="menu-vib-row"><span>VIBRATION</span><button class="menu-btn" id="menu-vib-btn" type="button" style="width:90px;padding:5px 0;">ON</button></div>
         </div>
         <button class="menu-btn" type="button" data-menu-back>BACK</button>
@@ -1439,8 +1459,221 @@ function clearMovementKeys() {
   }
 }
 
+// ===== The grove notices you =====
+const NOTICE_SEEN_KEY = "eden_abyss_last_seen";
+const NOTICE_SESSIONS_KEY = "eden_abyss_sessions";
+const NOTICE_QUITS_KEY = "eden_abyss_quits";
+const noticeAway = (function () { try { const t = parseInt(localStorage.getItem(NOTICE_SEEN_KEY), 10); return t ? Date.now() - t : 0; } catch (e) { return 0; } })();
+const noticeSessions = (function () { try { const n = (parseInt(localStorage.getItem(NOTICE_SESSIONS_KEY), 10) || 0) + 1; localStorage.setItem(NOTICE_SESSIONS_KEY, String(n)); return n; } catch (e) { return 1; } })();
+const noticeQuits = (function () { try { return parseInt(localStorage.getItem(NOTICE_QUITS_KEY), 10) || 0; } catch (e) { return 0; } })();
+function noticeStamp() { try { localStorage.setItem(NOTICE_SEEN_KEY, String(Date.now())); } catch (e) {} }
+noticeStamp();
+setInterval(noticeStamp, 15000);
+window.addEventListener("pagehide", noticeStamp);
+document.addEventListener("visibilitychange", () => { if (document.hidden) noticeStamp(); });
+
+const noticeQueue = [];
+(function buildNotices() {
+  const hrs = noticeAway / 3600000;
+  if (hrs >= 6) {
+    const days = Math.floor(hrs / 24);
+    const span = days >= 1 ? days + (days === 1 ? " day" : " days") : Math.floor(hrs) + " hours";
+    noticeQueue.push({ at: 10, text: "You were gone for " + span + ". Nothing here moved while you were away. The fruit didn't rot. It waited exactly as you left it. ...I don't think it can do anything else." });
+  }
+  noticeQueue.push({
+    at: 50,
+    ok: () => { const h = new Date().getHours(); return h >= 0 && h < 5; },
+    text: () => "It's " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + " out there. You should be asleep. ...So should I."
+  });
+  if (noticeQuits >= 2) noticeQueue.push({ at: 35, text: "You keep leaving in the middle. It doesn't mind. It keeps your place." });
+  if (noticeSessions >= 4) noticeQueue.push({ at: 95, text: "You have come back " + (noticeSessions - 1) + " times now. I stopped asking why a while ago." });
+})();
+let noticeLast = -999;
+function updateNotices() {
+  if (settingCalm || isWhispering || doorCinematicActive) return;
+  if (runTime < noticeLast) noticeLast = -999;
+  for (const n of noticeQueue) {
+    if (n.done || runTime < n.at) continue;
+    if (runTime - noticeLast < 40) return;
+    n.done = true;
+    if (n.ok && !n.ok()) continue;
+    noticeLast = runTime;
+    loreBox.style.color = "#e0e0e0";
+    setLore(typeof n.text === "function" ? n.text() : n.text);
+    return;
+  }
+}
+
+// ===== RTU revisit: the room remembers you =====
+const RTU_VISITS_KEY = "eden_abyss_rtu_visits";
+const RTU_ECHO_KEY = "eden_abyss_rtu_echo_done";
+let rtuVisits = (function () { try { return parseInt(localStorage.getItem(RTU_VISITS_KEY), 10) || 0; } catch (e) { return 0; } })();
+let rtuScene = null;
+
+function rtuSay(text, red) {
+  loreBox.style.color = red ? "#ff5252" : "#e0e0e0";
+  setLore(text);
+}
+
+// The last thing the player wrote in their own Codex notes, if anything
+function rtuPlayerLine() {
+  let raw = "";
+  try { raw = (page2Scratchpad && page2Scratchpad.value) || getSavedPage2Notes() || ""; } catch (e) {}
+  const lines = raw.split("\n").map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return null;
+  let last = lines[lines.length - 1];
+  if (last.length > 70) last = last.slice(0, 67) + "...";
+  return last;
+}
+
+function startRtuScene() {
+  const v = rtuVisits;
+  const calm = Boolean(settingCalm);
+  const sc = { t: 0, board: null, boardHot: 0, phantom: null, steps: [], vanishLine: "" };
+  const personal = () => {
+    const mine = rtuPlayerLine();
+    if (mine) rtuSay("Someone has written in the corner of the board, small and careful: \u201C" + mine + "\u201D. It's your handwriting. I know your handwriting.");
+    else rtuSay("There's a name in the corner of the board, pressed in so hard the marker tore through. You never told anyone your name. ...I'd stop reading it.");
+  };
+  if (v < 2) {
+    sc.steps = [
+      { at: 19, fn: () => {
+        rtuSay("That was a chair. I'm sure it was a chair.", true);
+        if (!calm) { try { AudioEngine.noise(0.35, 900, "bandpass", 0.09, 3, 0, 0); AudioEngine.tone(140, 90, 0.3, 0.04, "triangle", 0.05, false, 0); } catch (e) {} }
+      } },
+      { at: 41, fn: () => { sc.board = "PRESENT: 9"; sc.boardHot = 0; } },
+      { at: 42.4, fn: () => { sc.board = null; } }
+    ];
+  } else if (v === 2) {
+    sc.steps = [
+      { at: 0.2, fn: () => rtuSay("It's the same room. Nothing has been moved. I checked twice, which is once more than I needed to.") },
+      { at: 7, fn: () => { if (!calm) sc.phantom = { desk: 4, gone: false, born: sc.t }; } },
+      { at: 10, fn: () => { if (!calm) rtuSay("Someone is already sitting down. ...No. Don't look. It's only the way the light falls."); } },
+      { at: 15, fn: () => { sc.board = "PRESENT: 9"; } },
+      { at: 22, fn: personal },
+      { at: 34, fn: () => {
+        sc.board = "PRESENT: 10"; sc.boardHot = 5;
+        rtuSay("The board says ten now. I wasn't looking away. I'm certain I wasn't looking away.", true);
+        if (!calm) { try { AudioEngine.tone(110, 52, 1.3, 0.05, "sine", 0, false, 0); } catch (e) {} }
+      } }
+    ];
+    sc.vanishLine = "The seat is still warm. I can't tell you how I know that.";
+  } else {
+    sc.board = "PRESENT: 10";
+    sc.steps = [
+      { at: 0.2, fn: () => rtuSay("It says ten before we've even sat down. Last time it said nine. I'm sure it said nine.") },
+      { at: 4, fn: () => { if (!calm) sc.phantom = { desk: 5, gone: false, born: sc.t }; } },
+      { at: 14, fn: personal },
+      { at: 27, fn: () => {
+        sc.board = "PRESENT: 11"; sc.boardHot = 5;
+        rtuSay("Eleven. Nine of them, and you, and me. That is eleven, isn't it? ...Then who is counting?", true);
+        if (!calm) { try { AudioEngine.tone(98, 46, 1.5, 0.055, "sine", 0, false, 0); } catch (e) {} }
+      } }
+    ];
+    sc.vanishLine = "It stood up when you got close. It made no sound. Chairs always make a sound.";
+  }
+  rtuScene = sc;
+}
+
+function updateRtuScene(dt) {
+  const sc = rtuScene;
+  if (!sc) return;
+  sc.t += dt;
+  for (const st of sc.steps) {
+    if (!st.done && sc.t >= st.at) { st.done = true; try { st.fn(); } catch (e) {} }
+  }
+  if (sc.boardHot > 0) sc.boardHot = Math.max(0, sc.boardHot - dt);
+
+  // From the third visit on, something walks your exact path, six seconds late
+  if (rtuVisits >= 3 && !settingCalm) {
+    if (!sc.trail) sc.trail = [];
+    sc.trail.push({ t: sc.t, x: player.x, y: player.y });
+    while (sc.trail.length > 2 && sc.trail[1].t < sc.t - 6) sc.trail.shift();
+    if (sc.t >= 8) {
+      const e = sc.trail[0];
+      sc.echo = { x: e.x, y: e.y };
+      if (!sc.echoIntro && sc.t >= 9) {
+        sc.echoIntro = true;
+        rtuSay("Something behind you is walking where you walked. It's always six seconds late. ...Keep moving.");
+      }
+      if (!sc.echoCaught && sc.t >= 16 && Math.hypot(e.x - player.x, e.y - player.y) < 12) {
+        sc.echoCaught = true;
+        rtuSay("Don't stop. It catches up with whoever stops.", true);
+        try { AudioEngine.tone(80, 40, 1.4, 0.05, "sine", 0, false, 0); } catch (err) {}
+        if (typeof buzz === "function") buzz([40, 60, 40]);
+      }
+    }
+  }
+
+  const ph = sc.phantom;
+  if (ph && !ph.gone) {
+    const d = rtuStudentDesks[ph.desk];
+    const fx = d.x + d.width / 2, fy = d.y + d.height + 10;
+    if (Math.hypot(player.x + player.size / 2 - fx, player.y + player.size / 2 - fy) < 62) {
+      ph.gone = true;
+      rtuSay(sc.vanishLine);
+      if (!settingCalm) { try { AudioEngine.noise(0.5, 420, "lowpass", 0.05, 1, 0, 0); } catch (e) {} }
+      if (typeof buzz === "function") buzz(30);
+    }
+  }
+}
+
+function drawRtuEcho() {
+  const sc = rtuScene;
+  if (!sc || !sc.echo) return;
+  ctx.fillStyle = "rgba(6, 8, 12, 0.55)";
+  ctx.fillRect(sc.echo.x, sc.echo.y, player.size, player.size);
+  ctx.strokeStyle = "rgba(120, 140, 160, 0.28)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(sc.echo.x + 0.5, sc.echo.y + 0.5, player.size - 1, player.size - 1);
+}
+
+function drawRtuPhantom() {
+  const sc = rtuScene;
+  if (!sc || !sc.phantom) return;
+  const ph = sc.phantom;
+  const d = rtuStudentDesks[ph.desk];
+  const cx = d.x + d.width / 2;
+  const top = d.y + d.height;
+  if (!ph.gone) {
+    const age = Math.min(1, (sc.t - ph.born) / 3);
+    const flick = settingFlicker !== false && Math.sin(sc.t * 7.3) > 0.93 ? 0.5 : 1;
+    const bob = Math.sin(sc.t * 1.6) * 0.6;
+    ctx.fillStyle = "rgba(6, 8, 12, " + (0.82 * age * flick).toFixed(2) + ")";
+    ctx.fillRect(cx - 4, top + 2 + bob, 8, 8);
+    ctx.fillRect(cx - 9, top + 10 + bob, 18, 9);
+  } else {
+    // the chair, still warm
+    const a = 0.16 + Math.sin(sc.t * 2) * 0.04;
+    ctx.fillStyle = "rgba(255, 170, 90, " + a.toFixed(2) + ")";
+    ctx.fillRect(d.x + 15, top + 1, 24, 7);
+  }
+}
+
+// Written into the player's own Codex notes, once, after they walk out of a revisit
+function rtuAfterExit() {
+  let done = false;
+  try { done = localStorage.getItem(RTU_ECHO_KEY) === "true"; } catch (e) {}
+  if (!done) {
+    try {
+      const cur = (page2Scratchpad && page2Scratchpad.value) || getSavedPage2Notes() || "";
+      const next = cur + (cur ? "\n\n" : "") + "i sat in seat 10. i don't remember sitting down.";
+      if (page2Scratchpad) page2Scratchpad.value = next;
+      localStorage.setItem(PAGE2_NOTES_KEY, next);
+      localStorage.setItem(RTU_ECHO_KEY, "true");
+    } catch (e) {}
+  }
+  const line = rtuVisits === 2
+    ? "You're leaving. Good. Don't count the chairs on your way out."
+    : "It doesn't follow you. It waits. It's very good at waiting.";
+  setTimeout(() => { if (!inRtuClassroom) rtuSay(line); }, 900);
+}
+
 function enterRtuClassroom() {
   inRtuClassroom = true;
+  rtuVisits++;
+  try { localStorage.setItem(RTU_VISITS_KEY, String(rtuVisits)); } catch (e) {}
+  rtuScene = null;
   rtuBleedRoomUnlocked = true;
   localStorage.setItem("eden_abyss_rtu_bleed_unlocked", "true");
   hideCodexPickupPopup();
@@ -1462,13 +1695,16 @@ function enterRtuClassroom() {
   loreBox.style.borderLeft = "4px solid #42a5f5";
   loreBox.style.color = "#ff5252";
   loreBox.style.fontStyle = "normal";
-  setLore("I don't know this realm. The air is wrong... and something is watching us. Don't look for it. Go back, quietly, before it decides what to do with us.");
+  if (rtuVisits < 2) setLore("I don't know this realm. The air is wrong... and something is watching us. Don't look for it. Go back, quietly, before it decides what to do with us.");
+  startRtuScene();
   AudioEngine.updateBeds(false, false, 0);
 }
 
 function exitRtuClassroom() {
   if (!inRtuClassroom) return;
   inRtuClassroom = false;
+  const wasRevisit = rtuVisits >= 2;
+  rtuScene = null;
   // The way back is sealed until the password is entered again
   rtuBleedRoomUnlocked = false;
   try { localStorage.removeItem("eden_abyss_rtu_bleed_unlocked"); } catch (err) {}
@@ -1482,6 +1718,7 @@ function exitRtuClassroom() {
   scoreTextTop.style.color = "#ffffff";
   syncEdenRealmDisplay();
   AudioEngine.updateBeds(false, false, 0);
+  if (wasRevisit) rtuAfterExit();
 }
 
 function openRiddleModal() {
@@ -3402,6 +3639,10 @@ function processCommand(cmd) {
     localStorage.removeItem("eden_abyss_codex_obtained");
     localStorage.removeItem("eden_abyss_realm_pages");
     localStorage.removeItem("eden_abyss_rtu_bleed_unlocked");
+    localStorage.removeItem("eden_abyss_rtu_visits");
+    localStorage.removeItem("eden_abyss_rtu_echo_done");
+    localStorage.removeItem("eden_abyss_quits");
+    localStorage.removeItem("eden_abyss_sessions");
     unlocked = {
       eden: false,
       death: false,
@@ -4503,11 +4744,11 @@ function drawRtuClassroom() {
   ctx.lineWidth = 2;
   ctx.strokeRect(rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height);
 
-  // Faint marker writing on whiteboard
-  ctx.fillStyle = "#1565c0";
+  // Faint marker writing on whiteboard (the count changes on revisits)
+  ctx.fillStyle = (rtuScene && rtuScene.board) ? (rtuScene.boardHot > 0 ? "#b71c1c" : "#37474f") : "#1565c0";
   ctx.font = "bold 8px Courier New";
   ctx.textAlign = "center";
-  ctx.fillText("RIZAL TECHNOLOGICAL UNIVERSITY - PASIG", rtuWhiteboard.x + rtuWhiteboard.width / 2, rtuWhiteboard.y + 10);
+  ctx.fillText((rtuScene && rtuScene.board) ? rtuScene.board : "RIZAL TECHNOLOGICAL UNIVERSITY - PASIG", rtuWhiteboard.x + rtuWhiteboard.width / 2, rtuWhiteboard.y + 10);
 
   // Paper note pinned to the wall next to the whiteboard
   {
@@ -4591,6 +4832,8 @@ function drawRtuClassroom() {
     ctx.strokeRect(desk.x, desk.y, desk.width, desk.height);
   }
 
+  drawRtuPhantom();
+  drawRtuEcho();
   drawRtuSecretNote();
 
   // Player in classroom
@@ -4972,6 +5215,7 @@ function updateEmptySheolCinematic(dt) {
 }
 
 function updateClassroom(dt) {
+  updateRtuScene(dt);
   let moveDistance = player.speed * dt;
   let touchedWhiteboard = false;
   let touchedWhiteboardNote = false;
@@ -5117,6 +5361,7 @@ function update(dt) {
       const clock = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       setLore("You have been here " + Math.floor(runTime / 60) + " minutes. It is " + clock + " out there. It noticed.");
     }
+    updateNotices();
   }
 
   if (inRtuClassroom) {
@@ -6187,6 +6432,37 @@ let touchActive = (window.matchMedia && window.matchMedia("(pointer: coarse)").m
 const joyVec = { x: 0, y: 0 };
 let joyPointer = null;
 
+// ---- Customizable joystick state ----
+function loadNum(k, def, lo, hi) { try { const v = parseFloat(localStorage.getItem(k)); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; } catch (e) { return def; } }
+function saveNum(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
+let joySize = loadNum("eden_abyss_joy_size", loadSetting("eden_abyss_big_joy", false) ? 175 : 120, 80, 200);
+let joyOp = loadNum("eden_abyss_joy_op", 1, 0.3, 1);
+let joyRight = loadSetting("eden_abyss_joy_right", false);
+let joyOffX = loadNum("eden_abyss_joy_x", 0, -3000, 3000);
+let joyOffY = loadNum("eden_abyss_joy_y", 0, -3000, 3000);
+let joyEditing = false;
+let joyDrag = null;
+function applyJoyLayout() {
+  const rs = document.documentElement.style;
+  rs.setProperty("--joy", joySize + "px");
+  rs.setProperty("--joy-op", String(joyOp));
+  joyBase.style.setProperty("--joy-x", joyOffX + "px");
+  joyBase.style.setProperty("--joy-y", joyOffY + "px");
+  touchUi.classList.toggle("joy-right", joyRight);
+}
+function clampJoyOnScreen() {
+  if (!joyBase.offsetWidth) return;
+  const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+  const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const r = joyBase.getBoundingClientRect();
+  const sc = (r.width / joyBase.offsetWidth) || 1;
+  let dx = 0, dy = 0;
+  if (r.left < 4) dx = 4 - r.left; else if (r.right > vw - 4) dx = vw - 4 - r.right;
+  if (r.top < 4) dy = 4 - r.top; else if (r.bottom > vh - 4) dy = vh - 4 - r.bottom;
+  if (dx || dy) { joyOffX += dx / sc; joyOffY += dy / sc; applyJoyLayout(); }
+}
+applyJoyLayout();
+
 function inputBlocked() {
   return menuOpen || consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen;
 }
@@ -6207,7 +6483,7 @@ function fitGame() {
   touchUi.style.display = "none";
   const baseH = document.body.scrollHeight + 6;
   touchUi.style.display = touchActive ? "flex" : "none";
-  const touchH = keepTouch ? 150 : 0;
+  const touchH = keepTouch ? Math.max(150, joySize + 36) : 0;
   const maxK = document.fullscreenElement ? 2.4 : 1;
   const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
   const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
@@ -6216,6 +6492,9 @@ function fitGame() {
   document.body.style.zoom = k;
   touchUi.style.zoom = 1 / k;
   touchUi.style.width = landscapePhone ? "auto" : Math.min(vw - 8, 600) + "px";
+  const jRows = document.getElementById("menu-joy-rows");
+  if (jRows) jRows.style.display = touchActive ? "" : "none";
+  clampJoyOnScreen();
 }
 window.addEventListener("resize", fitGame);
 if (window.visualViewport) window.visualViewport.addEventListener("resize", fitGame);
@@ -6247,7 +6526,8 @@ function joyMove(e) {
   if (m > 1) { nx /= m; ny /= m; }
   joyVec.x = nx;
   joyVec.y = ny;
-  joyKnob.style.transform = `translate(${nx * 35}px, ${ny * 35}px)`;
+  const travel = joySize * 0.29;
+  joyKnob.style.transform = `translate(${nx * travel}px, ${ny * travel}px)`;
 }
 function joyRelease() {
   joyPointer = null;
@@ -6256,15 +6536,37 @@ function joyRelease() {
   joyKnob.style.transform = "translate(0px, 0px)";
 }
 joyBase.addEventListener("pointerdown", (e) => {
+  if (joyEditing) {
+    joyDrag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: joyOffX, oy: joyOffY };
+    joyBase.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    return;
+  }
   joyPointer = e.pointerId;
   joyBase.setPointerCapture(e.pointerId);
   unlockAudio();
   joyMove(e);
   e.preventDefault();
 });
-joyBase.addEventListener("pointermove", (e) => { if (e.pointerId === joyPointer) joyMove(e); });
-joyBase.addEventListener("pointerup", (e) => { if (e.pointerId === joyPointer) joyRelease(); });
-joyBase.addEventListener("pointercancel", joyRelease);
+joyBase.addEventListener("pointermove", (e) => {
+  if (joyDrag && e.pointerId === joyDrag.id) {
+    joyOffX = joyDrag.ox + (e.clientX - joyDrag.sx);
+    joyOffY = joyDrag.oy + (e.clientY - joyDrag.sy);
+    applyJoyLayout();
+    clampJoyOnScreen();
+    return;
+  }
+  if (e.pointerId === joyPointer) joyMove(e);
+});
+joyBase.addEventListener("pointerup", (e) => {
+  if (joyDrag && e.pointerId === joyDrag.id) {
+    joyDrag = null;
+    saveNum("eden_abyss_joy_x", joyOffX); saveNum("eden_abyss_joy_y", joyOffY);
+    return;
+  }
+  if (e.pointerId === joyPointer) joyRelease();
+});
+joyBase.addEventListener("pointercancel", () => { joyDrag = null; joyRelease(); });
 
 document.getElementById("tb-pause").addEventListener("click", () => { unlockAudio(); pressKey("Escape"); });
 document.getElementById("tb-codex").addEventListener("click", () => { unlockAudio(); pressKey("c"); });
@@ -6347,6 +6649,7 @@ function eightWay(x, y) {
   return { l: x / m < -0.38, r: x / m > 0.38, u: y / m < -0.38, d: y / m > 0.38 };
 }
 function inputPump() {
+  if (joyEditing && !menuOpen) setJoyEditing(false);
   const gp = readGamepad();
   const vx = Math.abs(gp.x) > Math.abs(joyVec.x) ? gp.x : joyVec.x;
   const vy = Math.abs(gp.y) > Math.abs(joyVec.y) ? gp.y : joyVec.y;
@@ -6379,6 +6682,24 @@ function loop(currentTime) {
 
 // ---- Endings button + vibration setting ----
 document.getElementById("menu-endings-btn").addEventListener("click", () => showMenuScreen("endings"));
+// Realm name fades in on the screen when you start or change realm, then fades out
+(function () {
+  const rt = document.getElementById("realm-text");
+  let hideTimer = null;
+  let last = rt.textContent;
+  function showBanner() {
+    rt.classList.add("show");
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => rt.classList.remove("show"), 3500);
+  }
+  new MutationObserver(() => {
+    if (rt.textContent !== last) { last = rt.textContent; showBanner(); }
+  }).observe(rt, { childList: true, characterData: true, subtree: true });
+  document.getElementById("menu-play-btn").addEventListener("click", showBanner);
+})();
+document.getElementById("menu-quit-btn").addEventListener("click", () => {
+  if (!gameOver && runTime > 20) { try { localStorage.setItem(NOTICE_QUITS_KEY, String((parseInt(localStorage.getItem(NOTICE_QUITS_KEY), 10) || 0) + 1)); } catch (e) {} }
+});
 const menuVibBtn = document.getElementById("menu-vib-btn");
 menuVibBtn.innerText = settingVibe ? "ON" : "OFF";
 if (!navigator.vibrate) document.getElementById("menu-vib-row").style.display = "none";
@@ -6416,13 +6737,60 @@ function applyCalm(on, restore) {
 }
 if (settingCalm) { settingShake = false; settingFlicker = false; menuShakeBtn.innerText = "OFF"; menuFlickerBtn.innerText = "OFF"; menuCalmBtn.innerText = "ON"; }
 menuCalmBtn.addEventListener("click", () => applyCalm(!settingCalm, true));
-const menuJoyBtn = document.getElementById("menu-joy-btn");
-let bigJoy = loadSetting("eden_abyss_big_joy", false);
-document.body.classList.toggle("big-joy", bigJoy);
-menuJoyBtn.innerText = bigJoy ? "ON" : "OFF";
-menuJoyBtn.addEventListener("click", () => {
-  bigJoy = !bigJoy; saveSetting("eden_abyss_big_joy", bigJoy);
-  document.body.classList.toggle("big-joy", bigJoy); menuJoyBtn.innerText = bigJoy ? "ON" : "OFF";
+const joySizeSlider = document.getElementById("menu-joy-size");
+const joyOpSlider = document.getElementById("menu-joy-op");
+const joySideBtn = document.getElementById("menu-joy-side-btn");
+const joyMoveBtn = document.getElementById("menu-joy-move-btn");
+const joyResetBtn = document.getElementById("menu-joy-reset-btn");
+const autoFsBtn = document.getElementById("menu-autofs-btn");
+joySizeSlider.value = joySize;
+joyOpSlider.value = joyOp;
+joySideBtn.innerText = joyRight ? "RIGHT" : "LEFT";
+joySizeSlider.addEventListener("input", () => {
+  joySize = parseInt(joySizeSlider.value, 10) || 120;
+  saveNum("eden_abyss_joy_size", joySize);
+  applyJoyLayout(); fitGame();
+});
+joyOpSlider.addEventListener("input", () => {
+  joyOp = parseFloat(joyOpSlider.value) || 1;
+  saveNum("eden_abyss_joy_op", joyOp);
+  applyJoyLayout();
+});
+joySideBtn.addEventListener("click", () => {
+  joyRight = !joyRight;
+  joyOffX = 0;
+  saveSetting("eden_abyss_joy_right", joyRight); saveNum("eden_abyss_joy_x", 0);
+  joySideBtn.innerText = joyRight ? "RIGHT" : "LEFT";
+  applyJoyLayout(); fitGame();
+});
+function setJoyEditing(on) {
+  joyEditing = on;
+  joyDrag = null;
+  document.body.classList.toggle("joy-editing", on);
+  joyMoveBtn.innerText = on ? "ON" : "OFF";
+  if (on) joyRelease();
+}
+joyMoveBtn.addEventListener("click", () => setJoyEditing(!joyEditing));
+joyResetBtn.addEventListener("click", () => {
+  joySize = 120; joyOp = 1; joyRight = false; joyOffX = 0; joyOffY = 0;
+  saveNum("eden_abyss_joy_size", 120); saveNum("eden_abyss_joy_op", 1);
+  saveSetting("eden_abyss_joy_right", false); saveNum("eden_abyss_joy_x", 0); saveNum("eden_abyss_joy_y", 0);
+  joySizeSlider.value = 120; joyOpSlider.value = 1; joySideBtn.innerText = "LEFT";
+  setJoyEditing(false);
+  applyJoyLayout(); fitGame();
+});
+// Auto fullscreen on PLAY (touch devices only, and only where the browser allows it)
+let autoFs = loadSetting("eden_abyss_auto_fs", true);
+autoFsBtn.innerText = autoFs ? "ON" : "OFF";
+if (!document.fullscreenEnabled) document.getElementById("menu-autofs-row").style.display = "none";
+autoFsBtn.addEventListener("click", () => {
+  autoFs = !autoFs; saveSetting("eden_abyss_auto_fs", autoFs);
+  autoFsBtn.innerText = autoFs ? "ON" : "OFF";
+});
+document.getElementById("menu-play-btn").addEventListener("click", () => {
+  if (autoFs && touchActive && document.fullscreenEnabled && !document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  }
 });
 document.getElementById("col-tab-end").addEventListener("click", () => { collectionTab = "endings"; renderEndingsGallery(); });
 document.getElementById("col-tab-sec").addEventListener("click", () => { collectionTab = "secrets"; renderEndingsGallery(); });
