@@ -754,7 +754,7 @@
       </div>
       <div class="hud-right">
         <div id="sigils-container">
-          <span id="sigils">[----] [----] [---]</span>
+          <span id="sigils" style="display:none;"></span>
           <span id="crown-sigil"></span>
         </div>
       </div>
@@ -939,6 +939,18 @@ Type 'help' for available administrative commands. Press [F1] to close.
 </div>
 
 <script>
+// Fall back to in-memory storage if the browser/embed blocks localStorage (otherwise the script dies on load)
+(function () {
+  try { localStorage.setItem("__t", "1"); localStorage.removeItem("__t"); return; } catch (e) {}
+  const mem = {};
+  const shim = {
+    getItem: (k) => (k in mem ? mem[k] : null),
+    setItem: (k, v) => { mem[k] = String(v); },
+    removeItem: (k) => { delete mem[k]; }
+  };
+  try { Object.defineProperty(window, "localStorage", { value: shim, configurable: true }); } catch (e) {}
+})();
+
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 const scoreTextTop = document.getElementById("score-text-top");
@@ -1189,7 +1201,7 @@ let lastHeartbeatTime = 0;
 
 // Wise Tree & Ciphered Acrostic Puzzle State
 let wiseTreeTouches = 0;
-let wiseTreeRiddleHeard = false;
+let sealClueStep = 0;   // how many of the post-3-endings Wise Tree clues have been heard
 let cipherUnwound = Boolean(savedBadges.cipherDecoded);
 let wiseTreeShockwave = null;
 
@@ -1911,14 +1923,21 @@ function closeRiddleModal() {
   }
 }
 
+const FRUIT_CLUE_KEY = "eden_abyss_fruit_clue";
+const FRUIT_CLUE_TEXT = "\"A crimson fruit will fall from the eastern tree once the leaf, the void and the eye are all remembered. Only one who has answered me may reach for it.\"";
+function fruitClueHeard() { try { return localStorage.getItem(FRUIT_CLUE_KEY) === "true"; } catch (e) { return false; } }
+function markFruitClueHeard() { try { localStorage.setItem(FRUIT_CLUE_KEY, "true"); } catch (e) {} }
+
 function triggerCipherSolvedPayoff() {
   cipherUnwound = true;
   playTrueEndingSound();
   unlockBadge("cipherDecoded");
+  checkForbiddenFruitSpawn();
   setWhisperShake(false);
   loreBox.style.color = "#ffd700";
   loreBox.style.fontStyle = "normal";
-  setLore("\"THE SHEEP CAME ALIVE — The Wise Tree shudders. You refused the written path, and the grove remembers you.\"");
+  markFruitClueHeard();
+  setLore("\"THE SHEEP CAME ALIVE — The Wise Tree shudders. You refused the written path, and the grove remembers you.\" " + FRUIT_CLUE_TEXT);
 }
 
 function normalizeAnswerCode(str) {
@@ -2985,7 +3004,6 @@ function recordEndingTime(key) {
 var collectionTab = "endings";
 var PAPER_IC = ["........",".######.",".#....#.",".######.",".#....#.",".######.",".#..#.#.",".######."];
 var Q_IC = ["..####..",".##..##.","....##..","...##...","...##...","........","...##...","...##..."];
-var GEAR_IC = ["..#..#..",".######.","########","##.##.##","########","########",".######.","..#..#.."];
 function secretItems() {
   const eggLogo = (function () { try { return localStorage.getItem("eden_abyss_egg_logo") === "true"; } catch (e) { return false; } })();
   const bd = (k, n, c) => ({ n: n, c: c, got: Boolean(badges[k]), ic: ENDING_DEFS.find((d) => d.k === k).ic, tag: "BADGE" });
@@ -3141,6 +3159,7 @@ function allBaseEndingsUnlocked() {
 }
 
 function resetAfterTrueEndingChoice() {
+  sealClueStep = 0;
   unlocked = {
     eden: false,
     death: false,
@@ -3169,10 +3188,8 @@ function resetAfterTrueEndingChoice() {
 }
 
 function updateSigilHUD() {
-  const s1 = unlocked.eden ? "<span style='color:#a8e6cf'>[LEAF]</span>" : "[----]";
-  const s2 = unlocked.death ? "<span style='color:#ff5252'>[VOID]</span>" : "[----]";
-  const s3 = unlocked.revelation ? "<span style='color:#ffd700'>[EYE]</span>" : "[---]";
-  sigilsText.innerHTML = `${s1} ${s2} ${s3}`;
+  sigilsText.innerHTML = "";
+  sigilsText.style.display = "none";
 
   if (loopFate.brokeLoop) {
     crownSigil.innerHTML = "<span style='color:#a8e6cf'>[UNBOUND]</span>";
@@ -3336,7 +3353,7 @@ function checkForbiddenFruitSpawn() {
   const freshEndings = JSON.parse(localStorage.getItem("eden_abyss_endings")) || {};
   unlocked = Object.assign(unlocked, freshEndings);
   syncCodexChestState();
-  forbiddenFruit.active = allBaseEndingsUnlocked() && !hasCrownEquipped();
+  forbiddenFruit.active = allBaseEndingsUnlocked() && !hasCrownEquipped() && Boolean(cipherUnwound || badges.cipherDecoded);
   if (!isUpsideDown && !inRtuClassroom && !gameOver) {
     evaluateCorruptedEdenDemonKing();
     if (demonKingTriggerTimer > 0) return;
@@ -3661,7 +3678,8 @@ function buildRealmPageText(pageNum) {
 
   if (pageNum === 4) {
     if (recordedWhispers.length > 0) {
-      return recordedWhispers.map((line) => `  ${line}`).join("\n");
+      return recordedWhispers.map((line) => `  ${line}`).join("\n") +
+        "\n\n  [ scratched in the margin: only the beginnings matter, in the order they were spoken. ]";
     }
     return "* [ No whispers recorded yet. ] *";
   }
@@ -3869,7 +3887,7 @@ function processCommand(cmd) {
     inRtuClassroom = false;
     hideCodexPickupPopup();
     wiseTreeTouches = 0;
-    wiseTreeRiddleHeard = false;
+    sealClueStep = 0;
     cipherUnwound = false;
     wiseTreeShockwave = null;
     hauntedBySheolThisRun = false;
@@ -4250,7 +4268,15 @@ function triggerUpsideDown(trueMode = false) {
   }
 }
 
+const SEAL_CLUES = [
+  "\"You have remembered all three seals. The eastern tree is closed to you now. Deeper than Sheol lies Abaddon, the Pit, and its crimson fruit ripens only for the one who answers me.\"",
+  "\"Think of the sheep written into the pasture, walking the marked ring. What happened to it when it opened its eyes? Say that, and the fruit will fall.\""
+];
+let lastWiseTouchAt = 0;
 function handleWiseTreeTouch() {
+  const nowT = performance.now();
+  if (nowT - lastWiseTouchAt < 700) return;   // one touch per beat, so the clues are readable
+  lastWiseTouchAt = nowT;
   wiseTreeTouches++;
   clearMovementKeys();
 
@@ -4261,6 +4287,12 @@ function handleWiseTreeTouch() {
   if (cipherUnwound || badges.cipherDecoded) {
     cipherUnwound = true;
     loreBox.style.color = "#ffd700";
+    if (!fruitClueHeard() && !hasCrownEquipped()) {
+      markFruitClueHeard();
+      checkForbiddenFruitSpawn();
+      setLore(FRUIT_CLUE_TEXT);
+      return;
+    }
     if (!renNamed) {
       if (rtuVisits > 0 && RTU_NOTES.every((n) => rtuNotesFound[n.key])) {
         setLore(`"${WISE_TREE_RIDDLE_2}"`);
@@ -4277,14 +4309,21 @@ function handleWiseTreeTouch() {
     return;
   }
 
-  if (wiseTreeTouches === 1) {
+  // Once the three base seals are remembered, the tree speaks of Abaddon and of the answer first
+  const afterSeals = allBaseEndingsUnlocked() && !hasCrownEquipped();
+  const step = wiseTreeTouches;
+  if (afterSeals && sealClueStep < SEAL_CLUES.length) {
+    wiseTreeTouches--;   // clue touches don't count toward the riddle hints
+    setLore(SEAL_CLUES[sealClueStep++]);
+  } else if (step === 1) {
     setLore("\"Eight stones anchor the roots of this grove, though six branches cast the shadow below.\"");
-  } else if (wiseTreeTouches === 2) {
+  } else if (step === 2) {
     setLore("\"The dark speaks in an unbroken chain—only twin hollow knots mark where one breath ends and the next begins.\"");
-  } else if (wiseTreeTouches === 3) {
+  } else if (step === 3) {
     setLore("\"Each whisper speaks of a shadow outside itself—do not mistake what the sentence names for what woke up.\"");
+  } else if (step === 4) {
+    setLore("\"Unshift each whisper, then keep only where it begins. Gathered in the order they were spoken, the beginnings say what woke up.\"");
   } else {
-    wiseTreeRiddleHeard = true;
     setLore(`"${WISE_TREE_RIDDLE}"`);
     openRiddleModal();
   }
@@ -4303,6 +4342,13 @@ function handleAnomalyTouch() {
   setWhisperShake(false);
   loreBox.style.color = "#e0e0e0";
   loreBox.style.fontStyle = "normal";
+
+  if (allBaseEndingsUnlocked() && !hasCrownEquipped()) {
+    forbiddenTouches = 0;
+    loreBox.style.color = "#ff8a8a";
+    setLore("The bark is sealed. You have already seen what Sheol has to show. The way down is no longer here. Seek the Wise Tree.");
+    return;
+  }
 
   if (forbiddenTouches === 1) {
     setLore("The bark of this particular tree is unnaturally cold to the touch...");
@@ -6793,7 +6839,6 @@ setInterval(() => {
 
 // Controller
 const gpPrev = {};
-let gpConnected = false;
 function gpEdge(name, down) {
   const was = gpPrev[name];
   gpPrev[name] = down;
@@ -6850,7 +6895,6 @@ function readGamepad() {
   return Math.hypot(x, y) < 0.25 ? { x: 0, y: 0 } : { x, y };
 }
 window.addEventListener("gamepadconnected", () => {
-  gpConnected = true;
   const h = document.querySelector("#game-menu .menu-hint");
   if (h) h.innerText = "🎮 CONTROLLER CONNECTED · A select · B back · START pause";
 });
