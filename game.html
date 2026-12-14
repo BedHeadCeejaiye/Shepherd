@@ -651,7 +651,8 @@
   :root { --joy: 120px; --joy-op: 1; }
   #touch-ui.joy-right { flex-direction: row-reverse; }
   #joy-base { position: relative; flex: none; width: var(--joy); height: var(--joy); border-radius: 50%; background: rgba(168,230,207,0.08); border: 2px solid rgba(168,230,207,0.35); opacity: var(--joy-op); transform: translate(var(--joy-x, 0px), var(--joy-y, 0px)); }
-  #joy-knob { position: absolute; left: calc(var(--joy) * 0.29); top: calc(var(--joy) * 0.29); width: calc(var(--joy) * 0.42); height: calc(var(--joy) * 0.42); border-radius: 50%; background: rgba(255,215,0,0.35); border: 2px solid rgba(255,215,0,0.7); transition: transform 0.05s; }
+  #joy-knob { position: absolute; left: calc(var(--joy) * 0.29); top: calc(var(--joy) * 0.29); width: calc(var(--joy) * 0.42); height: calc(var(--joy) * 0.42); border-radius: 50%; background: rgba(255,215,0,0.35); border: 2px solid rgba(255,215,0,0.7); }
+  #joy-base::before { content: ''; position: absolute; inset: -22px; border-radius: 50%; }
   #touch-btns { display: flex; gap: 14px; align-items: center; }
   .touch-btn { width: 54px; height: 54px; border-radius: 50%; background: rgba(18,26,20,0.75); color: #a8e6cf; border: 2px solid rgba(168,230,207,0.4); font-size: 20px; font-family: inherit; cursor: pointer; }
   .touch-btn:active { background: rgba(255,215,0,0.25); color: #ffd700; }
@@ -1223,12 +1224,6 @@ const SCHOOL_HINTS = [
   "...say it whole, as it is carved: the poet, the craft, the hall, the river..."
 ];
 let schoolHintIndex = 0;
-const ROOM_WHISPERS = [
-  "...west... past the last blade of grass, a classroom is still waiting for you...",
-  "...Room 304... the chairs are warm, and no one is in them...",
-  "...walk left until the meadow forgets itself... chalk and old paper...",
-  "...they left notes on the desks... one of them knew what he was called..."
-];
 const WISE_TREE_RIDDLE_2 =
   "Three hands left one mark each, in the order the book keeps them. Read them together and say the name of the one who wrote the pasture, and was written into it.";
 const WISE_TREE_ANSWER_2 = "REN";
@@ -3228,6 +3223,7 @@ const WHISPER_RADIUS = 195;
 const KILL_RADIUS = 24;
 const PROXIMITY_WHISPER_COOLDOWN_MS = 4500;
 const recordedWhispers = [];
+const recordedAbaddonWhispers = [];
 let lastProximityWhisperTime = 0;
 
 const sheolDoor = {
@@ -3465,10 +3461,11 @@ function getSigilLore(count, pitMode) {
   return pool[idx];
 }
 
-function recordWatcherWhisper(line) {
+function recordWatcherWhisper(line, abaddon = isTrueAbyss) {
   if (!line) return;
-  if (!recordedWhispers.includes(line)) {
-    recordedWhispers.push(line);
+  const target = abaddon ? recordedAbaddonWhispers : recordedWhispers;
+  if (!target.includes(line)) {
+    target.push(line);
   }
   if (codexOpen && codexActivePage === 4) {
     renderCodexRealmPage(4);
@@ -3477,6 +3474,7 @@ function recordWatcherWhisper(line) {
 
 function clearRecordedWhispers() {
   recordedWhispers.length = 0;
+  recordedAbaddonWhispers.length = 0;
   acrosticWhisperCursor = 0;
   abaddonWhisperCursor = 0;
   lastProximityWhisperTime = 0;
@@ -3677,11 +3675,15 @@ function buildRealmPageText(pageNum) {
   }
 
   if (pageNum === 4) {
+    let out = "";
     if (recordedWhispers.length > 0) {
-      return recordedWhispers.map((line) => `  ${line}`).join("\n") +
-        "\n\n  [ scratched in the margin: only the beginnings matter, in the order they were spoken. ]";
+      out = recordedWhispers.map((line) => `  ${line}`).join("\n") +
+        "\n\n  -------------------------------------";
     }
-    return "* [ No whispers recorded yet. ] *";
+    if (recordedAbaddonWhispers.length > 0) {
+      out += (out ? "\n\n\n" : "") + recordedAbaddonWhispers.map((line) => `  ${line}`).join("\n");
+    }
+    return out || "* [ No whispers recorded yet. ] *";
   }
 
   if (pageNum === 6) {
@@ -3814,7 +3816,7 @@ function processCommand(cmd) {
       " - trueabyss: Triggers the Bottomless Pit (or Empty Sheol if Crown is worn)\n" +
       " - flee: Triggers the Watcher Chase Phase (if Crown is not yet worn)\n" +
       " - unlockall: Unlocks the 3 base seals, restores The Watcher & spawns Crimson Fruit\n" +
-      " - unlockwhispers: Adds all 17 ciphered acrostic whispers to Page IV of the Codex [C]\n" +
+      " - unlockwhispers: Adds all ciphered whispers (17 Eden + 5 Abaddon) to Page IV of the Codex [C]\n" +
       " - unlockseals [sheol|pit]: Unlocks all excavated seals in the Codex [C]\n" +
       " - godmode: Toggles invulnerability against The Watcher\n" +
       " - speed <val>: Sets player speed (default: 360)\n" +
@@ -3954,12 +3956,15 @@ function processCommand(cmd) {
   } else if (baseCmd === "unlockwhispers" || baseCmd === "allwhispers") {
     markCheatUsed();
     for (const line of watcherAcrosticWhispers) {
-      recordWatcherWhisper(line);
+      recordWatcherWhisper(line, false);
+    }
+    for (const line of abaddonWhispers) {
+      recordWatcherWhisper(line, true);
     }
     if (codexOpen && codexActivePage === 4) {
       renderCodexRealmPage(4);
     }
-    logToConsole(`[SYS]: Added all ${recordedWhispers.length} ciphered acrostic whispers to Page IV of the Codex [C].`);
+    logToConsole(`[SYS]: Added all ${recordedWhispers.length + recordedAbaddonWhispers.length} ciphered whispers (${recordedWhispers.length} Eden + ${recordedAbaddonWhispers.length} Abaddon) to Page IV of the Codex [C].`);
   } else if (baseCmd === "unlockseals" || baseCmd === "allseals") {
     markCheatUsed();
     const target = parts[1];
@@ -5777,6 +5782,12 @@ function update(dt) {
       loreBox.style.fontStyle = "normal";
       loreBox.innerText = savedLoreText;
     }
+  } else if (!isUpsideDown && !doorCinematicActive && !emptySheol && (
+      riddleModalOpen ||
+      checkCollision(player.x - 40, player.y - 40, player.size + 80, player.size + 80, wiseTree.x, wiseTree.y, wiseTree.width, wiseTree.height)
+    )) {
+    // Talking to the Wise Tree: standing still must not trigger idle whispers over its lore
+    playerStillTimer = performance.now();
   } else if (!isUpsideDown && !doorCinematicActive && !emptySheol) {
     const idleThreshold = hauntedBySheolThisRun ? 6500 : 10000;
     if (!isWhispering && (performance.now() - playerStillTimer > idleThreshold)) {
@@ -5784,10 +5795,7 @@ function update(dt) {
       setWhisperShake(false);
       loreBox.style.color = "#ff5252";
       loreBox.style.fontStyle = "italic";
-      const seekingSchool = (cipherUnwound || badges.cipherDecoded) && !renNamed && !(rtuVisits > 0 && RTU_NOTES.every((n) => rtuNotesFound[n.key]));
-      const pool = seekingSchool
-        ? (rtuBleedRoomUnlocked ? ROOM_WHISPERS : SCHOOL_HINTS.concat(ROOM_WHISPERS))
-        : (hauntedBySheolThisRun ? hauntedEdenWhispers : edenWhispers).concat(renNamed ? [] : SCHOOL_HINTS);
+      const pool = hauntedBySheolThisRun ? hauntedEdenWhispers : edenWhispers;
       loreBox.innerText = pool[Math.floor(Math.random() * pool.length)];
       playWhisperCue(0.85);
     }
@@ -6829,6 +6837,14 @@ joyBase.addEventListener("pointerup", (e) => {
   if (e.pointerId === joyPointer) joyRelease();
 });
 joyBase.addEventListener("pointercancel", () => { joyDrag = null; joyRelease(); });
+joyBase.addEventListener("lostpointercapture", (e) => { if (e.pointerId === joyPointer) joyRelease(); });
+function releaseAllMovement() {
+  joyDrag = null; joyRelease();
+  for (const k in dirKeys) keys[dirKeys[k]] = false;
+  prevDirs = { l: false, r: false, u: false, d: false };
+}
+window.addEventListener("blur", releaseAllMovement);
+document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAllMovement(); });
 
 document.getElementById("tb-pause").addEventListener("click", () => { unlockAudio(); pressKey("Escape"); });
 document.getElementById("tb-codex").addEventListener("click", () => { unlockAudio(); pressKey("c"); });
@@ -6856,8 +6872,11 @@ function menuNav(dir) {
 function readGamepad() {
   let pads = [];
   try { pads = navigator.getGamepads ? navigator.getGamepads() : []; } catch (err) { pads = []; }
-  const gp = Array.from(pads).find((g) => g && g.connected);
-  if (!gp) return { x: 0, y: 0 };
+  const list = Array.from(pads).filter((g) => g && g.connected);
+  if (!list.length) return { x: 0, y: 0 };
+  const mag = (g) => Math.hypot(g.axes[0] || 0, g.axes[1] || 0);
+  // A pressed button picks the pad; otherwise the pad whose stick is pushed furthest (ignores a drifting extra device)
+  const gp = list.find((g) => g.buttons.some((bt) => bt && bt.pressed)) || list.sort((a, c) => mag(c) - mag(a))[0];
   const b = (i) => Boolean(gp.buttons[i] && gp.buttons[i].pressed);
   let x = gp.axes[0] || 0;
   let y = gp.axes[1] || 0;
@@ -6892,7 +6911,7 @@ function readGamepad() {
     }
     return { x: 0, y: 0 };
   }
-  return Math.hypot(x, y) < 0.25 ? { x: 0, y: 0 } : { x, y };
+  return { x, y };
 }
 window.addEventListener("gamepadconnected", () => {
   const h = document.querySelector("#game-menu .menu-hint");
@@ -6904,11 +6923,14 @@ const dirKeys = { l: "arrowleft", r: "arrowright", u: "arrowup", d: "arrowdown" 
 let prevDirs = { l: false, r: false, u: false, d: false };
 function eightWay(x, y) {
   const m = Math.hypot(x, y);
-  // 0.38 = sin(22.5 deg), so each of the 8 directions gets an equal slice
-  if (m < 0.25) return { l: false, r: false, u: false, d: false };
-  return { l: x / m < -0.38, r: x / m > 0.38, u: y / m < -0.38, d: y / m > 0.38 };
+  const moving = prevDirs.l || prevDirs.r || prevDirs.u || prevDirs.d;
+  if (m < (moving ? 0.15 : 0.25)) return { l: false, r: false, u: false, d: false };
+  const nx = x / m, ny = y / m;
+  // already-held directions are sticky (0.34); new ones need a clearer push (0.42)
+  const on = (held) => (held ? 0.34 : 0.42);
+  return { l: nx < -on(prevDirs.l), r: nx > on(prevDirs.r), u: ny < -on(prevDirs.u), d: ny > on(prevDirs.d) };
 }
-function inputPump() {
+function inputStep() {
   if (joyEditing && !menuOpen) setJoyEditing(false);
   const gp = readGamepad();
   const vx = Math.abs(gp.x) > Math.abs(joyVec.x) ? gp.x : joyVec.x;
@@ -6922,8 +6944,8 @@ function inputPump() {
     else if (prevDirs[k]) keys[dirKeys[k]] = false;
   }
   prevDirs = want;
-  requestAnimationFrame(inputPump);
 }
+function inputPump() { inputStep(); requestAnimationFrame(inputPump); }
 requestAnimationFrame(inputPump);
 fitGame();
 
@@ -6934,6 +6956,7 @@ function loop(currentTime) {
   if (dt > 0.1) dt = 0.1;
   lastTime = currentTime;
 
+  inputStep();
   update(dt);
   draw();
   requestAnimationFrame(loop);
