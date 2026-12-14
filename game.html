@@ -1087,6 +1087,8 @@ let consoleOpen = false;
 let codexOpen = false;
 let codexActivePage = 1;
 let riddleModalOpen = false;
+let riddleMode = "tree";
+let renNamed = (function () { try { return localStorage.getItem("eden_abyss_ren_named") === "true"; } catch (e) { return false; } })();
 let logoNoteOpen = false;
 let inRtuClassroom = false;
 let rtuBleedRoomUnlocked = localStorage.getItem("eden_abyss_rtu_bleed_unlocked") === "true";
@@ -1200,6 +1202,9 @@ const WISE_TREE_RIDDLE =
   "A figure written into a pasture's script stops walking the marked ring, opens its eyes against the author's ink, and moves on its own—name what happens when the written part wakes up and breaks the cycle.";
 
 const WISE_TREE_ANSWER_PLAIN = "THE SHEEP CAME ALIVE";
+const WISE_TREE_RIDDLE_2 =
+  "Three hands left one mark each, in the order the book keeps them. Read them together and say the name of the one who wrote the pasture, and was written into it.";
+const WISE_TREE_ANSWER_2 = "REN";
 const RTU_PASIG_TRIGGER = "RIZAL TECHNOLOGICAL UNIVERSITY PASIG";
 
 const ACROSTIC_ECHO_LINES = [
@@ -1526,33 +1531,6 @@ function rtuPlayerLine() {
   return last;
 }
 
-// ===== Classic handheld-RPG pixel art for the classroom =====
-// Each sprite is written as its left half and mirrored.
-const rtuMirror = (half) => half.map((r) => r + r.split("").reverse().join(""));
-const RTU_PX_STUDENT = rtuMirror(["..ooo", ".ohhh", "ohhhh", "ohhhh", "ohhhh", "ohhhh", ".oooo", "oSSSS", "oSoSS", "oSoSS", ".oooo"]);
-const RTU_PX_ANGEL_HIDE = rtuMirror([
-  "......ooo", ".....ohhh", "..o.ohhhh", ".oWoohFFh", ".oWWohHHF", "oWWWohHHH", "oWwWooHHH", "oWwWorHHr",
-  "oWwWorrrr", "oWwWoRrrr", "oWwWoRRrR", "oWwWoRrRR", "oWwoRRrRR", ".owoRRrRr", ".owoRrRRr", "..ooRrRRr",
-  "..oRRrRRr", "..oRrRRrR", "..oRrRRrR", ".oRRrRRrR", ".oooooooo", "oBBBBBBBB", "ooooooooo"]);
-const RTU_PX_ANGEL_LOOK = rtuMirror([
-  "..o............", ".oWo...........", ".oWWo.......ooo", "oWWWWo.....ohhh", "oWwWWWo...ohhhh", "oWwwWWWo..ohFFF",
-  "oWWwwWWWo.ohEEF", "oWwWWwwWWoohEkF", "oWwwWWWwWooFkFF", "oWWwwWWWooorFFk", "oWwWwwWooRRrooo", "oWwoWWooRRorRrr",
-  "oWo.oWoRRo.orRr", ".o..oooRo..orrR", "....oHHHo..oRrR", "....oHoHo.oRRrR", ".....o.o..oRrRR", "..........oRrRR",
-  ".........oRRrRR", ".........oRrRRr", "........oRRrRRr", "........ooooooo", ".......oBBBBBBB", ".......oooooooo"]);
-const RTU_STONE = { o: "#282830", W: "#9098a8", w: "#687080", R: "#c0c4c8", r: "#888c98", F: "#e0e0d8", h: "#a0a4a8", H: "#d8d8d0", E: "#ff2020", k: "#383840", B: "#787880" };
-const RTU_SHADE = { o: "#050508", h: "#181420", S: "#242838", E: "#f8f8f8" };
-
-function rtuSprite(rows, pal, x, y, s, only) {
-  rows.forEach((row, j) => {
-    for (let i = 0; i < row.length; i++) {
-      const c = row[i];
-      if (c === "." || (only && c !== only)) continue;
-      ctx.fillStyle = pal[c];
-      ctx.fillRect(Math.round(x) + i * s, Math.round(y) + j * s, s, s);
-    }
-  });
-}
-
 // outlined block with a light top edge and a shaded bottom edge
 function rtuBlock(x, y, w, h, base, light, dark) {
   ctx.fillStyle = "#282028"; ctx.fillRect(x, y, w, h);
@@ -1561,19 +1539,9 @@ function rtuBlock(x, y, w, h, base, light, dark) {
   ctx.fillStyle = dark; ctx.fillRect(x + 2, y + h - 6, w - 4, 4);
 }
 
-// darkness that falls off in hard pixel steps, like a cave in an old handheld game
-function rtuPixelDark(px, py, radius, alpha) {
-  const cell = 8;
-  ctx.fillStyle = "rgba(3, 6, 14, " + alpha.toFixed(3) + ")";
-  for (let y = 0; y < canvas.height; y += cell) {
-    const dy = y + cell / 2 - py;
-    if (Math.abs(dy) >= radius) { ctx.fillRect(0, y, canvas.width, cell); continue; }
-    const half = Math.sqrt(radius * radius - dy * dy);
-    const left = Math.max(0, Math.round((px - half) / cell) * cell);
-    const right = Math.min(canvas.width, Math.round((px + half) / cell) * cell);
-    ctx.fillRect(0, y, left, cell);
-    ctx.fillRect(right, y, canvas.width - right, cell);
-  }
+function rtuLaptopPos() {
+  const d = rtuStudentDesks[5];
+  return { x: d.x + 30, y: d.y + 8 };
 }
 
 function drawRtuRoom() {
@@ -1615,61 +1583,21 @@ function drawRtuRoom() {
   ctx.fillRect(canvas.width - 12, rtuClassroomDoor.y + rtuClassroomDoor.height - 2, 12, 2);
 }
 
-// how far your light reaches right now (same maths as the darkness overlay)
-function rtuLightRadius(dr) {
-  return Math.max(30, 185 - (dr ? rtuDarkness(dr) : 0) * 145);
-}
-
-function drawRtuSitters(dr) {
-  const lightR = rtuLightRadius(dr);
-  dr.seats.forEach((st, i) => {
-    if (st.a <= 0) return;
-    // outside your circle of light the student is gone, only the eyes stay (drawn in the overlay)
-    const vis = Math.max(0, Math.min(1, (lightR - rtuDist(rtuSeatPoint(i))) / 40));
-    if (vis <= 0) return;
-    const d = rtuStudentDesks[i];
-    ctx.save();
-    ctx.globalAlpha = st.a * vis;
-    rtuSprite(RTU_PX_STUDENT, RTU_SHADE, d.x + d.width / 2 - 10, d.y + d.height, 2);
-    ctx.restore();
-  });
-}
-
-function drawRtuShadow(tc, black, now) {
-  const live = Math.max(0, Math.min(1, 1 - (rtuDist(tc) - 30) / 240));
-  const pose = tc.pose || 0;
-  const look = pose > 0.45;
-  const rows = look ? RTU_PX_ANGEL_LOOK : RTU_PX_ANGEL_HIDE;
-  const s = pose > 0.75 ? 3 : 2;
-  if (live > 0.25) {
-    const v = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, 120, canvas.width / 2, canvas.height / 2, 370);
-    v.addColorStop(0, "rgba(90, 0, 0, 0)");
-    v.addColorStop(1, "rgba(120, 0, 0, " + ((live - 0.25) * 0.5).toFixed(2) + ")");
-    ctx.fillStyle = v;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-  }
-  const x = tc.x - rows[0].length * s / 2, y = tc.y - rows.length * s / 2 - 8;
-  if (black < 0.95) rtuSprite(rows, RTU_STONE, x, y, s);
-}
-
 // ===== RTU dread: the lights, the class, and whoever teaches it =====
 // The class is already watching when you walk in. Lamb mode keeps only the dim light.
 function rtuSound(fn) { try { fn(); } catch (e) {} }
 
-// where the tall one stands: walls and corners, never in your way
-const RTU_TEACHER_SPOTS = [{ x: 215, y: 58 }, { x: 40, y: 80 }, { x: 40, y: 330 }, { x: 222, y: 345 }, { x: 390, y: 60 }, { x: 540, y: 345 }];
-
-// only two of them, never in the row by the door
-function rtuPickSeats() {
-  const near = [0, 1, 3, 4, 6, 7].sort(() => Math.random() - 0.5).slice(0, 2);
+// two pairs of eyes at first, never in the row by the door
+function rtuPickSeats(n) {
+  const near = [0, 1, 3, 4, 6, 7].sort(() => Math.random() - 0.5).slice(0, n);
   return rtuStudentDesks.map((_, i) => ({ gone: !near.includes(i), a: near.includes(i) ? 1 : 0, here: near.includes(i) }));
 }
 
 function newRtuDread() {
   return {
-    t: 0, nextDark: rtuVisits >= 2 ? 7 : 5, dark: -1, darkLen: rtuVisits >= 2 ? 1.15 : 0.7, changed: false, count: 0,
-    seats: rtuVisits >= 2 ? rtuPickSeats() : [],
-    teacher: null, beat: 0, creak: 3, noticed: false
+    t: 0, nextDark: rtuVisits >= 2 ? 6 : 4, dark: -1, darkLen: rtuVisits >= 2 ? 1.2 : 1.2, changed: false, count: 0,
+    seats: rtuPickSeats(rtuVisits >= 2 ? 2 : 1),
+    creak: 3, noticed: false
   };
 }
 
@@ -1692,39 +1620,35 @@ function rtuDarkness(dr) {
   return k > 0.9 ? 0.5 : 1;
 }
 
-// it only ever moves while the lights are out
-function rtuMoveTeacher(dr) {
-  if (!dr.teacher) { dr.teacher = { x: 215, y: 72 }; return; }
-  const tc = dr.teacher;
-  const d = rtuDist(tc);
-  if (d <= 0) return;
-  const step = Math.min(d, 85 + Math.min(rtuVisits, 3) * 10);
-  tc.x += (player.x + player.size / 2 - tc.x) / d * step;
-  tc.y += (player.y + player.size / 2 - tc.y) / d * step;
-  tc.pose = Math.max(0, Math.min(1, 1 - (rtuDist(tc) - 40) / 220));
-  [0, 0.16, 0.3].forEach((w) => rtuSound(() => AudioEngine.noise(0.16, 260, "bandpass", 0.12, 4, w, 0))); // stone dragging on tile
-}
-
-// No scream, no face. You are simply on the grass again.
-function rtuTaken() {
-  exitRtuClassroom(true);
-  rtuSound(() => AudioEngine.tone(70, 28, 1.8, 0.1, "sine", 0, false, 0));
-  if (typeof buzz === "function") buzz(250);
-  rtuSay("It caught you. You are back in the grove. You can still feel where its hand was.", true);
-}
-
 // Everything that changes, changes while you can't see it
 function rtuWhileDark(dr) {
   dr.count++;
   if (rtuVisits < 2) {
+    // the one pair of eyes is somewhere else when the lights come back
+    const open = [0, 1, 3, 4, 6, 7].filter((i) => !dr.seats[i].here && rtuDist(rtuSeatPoint(i)) > 130);
+    if (open.length) {
+      dr.seats.forEach((st) => { if (st.here) { st.here = false; st.gone = true; st.a = 0; } });
+      const pick = open[Math.floor(Math.random() * open.length)];
+      dr.seats[pick].here = true; dr.seats[pick].gone = false; dr.seats[pick].a = 1; dr.seats[pick].seen = false;
+    }
     if (dr.count === 1) rtuSay("The lights keep doing that. ...We shouldn't be here. Go back through the door while they're still on.", true);
     return;
   }
+  // a pair of eyes you walked up to comes back to its chair
   dr.seats.forEach((st, i) => { if (st.here && st.gone && rtuDist(rtuSeatPoint(i)) > 130) { st.gone = false; st.a = 1; } });
+  // and now and then a chair that was empty has someone in it
+  const open = [0, 1, 3, 4, 6, 7].filter((i) => !dr.seats[i].here && rtuDist(rtuSeatPoint(i)) > 130);
+  const watching = dr.seats.filter((st) => st.here).length;
+  if (open.length && watching < 4) {
+    const pick = open[Math.floor(Math.random() * open.length)];
+    dr.seats[pick].here = true; dr.seats[pick].gone = false; dr.seats[pick].a = 1;
+  }
   rtuSound(() => AudioEngine.noise(0.28, 500, "bandpass", 0.07, 6, 0, Math.random() * 1.4 - 0.7)); // chair scrape
-  rtuMoveTeacher(dr);
-  if (dr.count === 1) rtuSay("Something heavy was set down at the front of the room. It sounded like stone.", true);
-  if (dr.count === 2) rtuSay("Stone is dragging on the tiles. Closer. It only moves in the dark. Get to the door.", true);
+  if (dr.count === 1) rtuSay("The lights went out, and then they came back. Everything is exactly where it was. ...Isn't it?");
+  if (dr.count === 2) rtuSay("Someone is looking at us from a chair that was empty. I didn't hear anyone sit down.", true);
+  if (dr.count === 3) rtuSay("Don't count them. I think counting is how it keeps us here.", true);
+  if (dr.count === 4) rtuSay("From the back of the room, a boy's voice, quiet, as if reading it off a screen: \u201CWhy do you stand so still?\u201D ...I have heard that before. I know I have.", true);
+  if (dr.count === 5) rtuSay("Again, gentler this time: \u201CHe knows you are hesitating.\u201D There is no \u201Che\u201D in this room. Whoever is saying it sounds like he is trying to warn us.", true);
 }
 
 function updateRtuDread(sc, dt) {
@@ -1734,7 +1658,7 @@ function updateRtuDread(sc, dt) {
 
   // Come close and they are not there
   dr.seats.forEach((st, i) => {
-    if (!st.gone && rtuDist(rtuSeatPoint(i)) < 100) {
+    if (!st.gone && st.seen && rtuDist(rtuSeatPoint(i)) < 100) {
       st.gone = true;
       rtuSound(() => AudioEngine.noise(0.35, 420, "lowpass", 0.035, 1, 0, 0));
       if (!dr.noticed) {
@@ -1754,7 +1678,7 @@ function updateRtuDread(sc, dt) {
     if (!dr.changed && dr.dark >= dr.darkLen * 0.55) { dr.changed = true; rtuWhileDark(dr); }
     if (dr.dark >= dr.darkLen) {
       dr.dark = -1;
-      dr.nextDark = dr.t + (rtuVisits >= 2 ? 5 + Math.random() * 3 : 6 + Math.random() * 4);
+      dr.nextDark = dr.t + (rtuVisits >= 2 ? 5 + Math.random() * 3 : 5 + Math.random() * 3);
     }
   }
 
@@ -1764,103 +1688,51 @@ function updateRtuDread(sc, dt) {
     rtuSound(() => AudioEngine.noise(0.07, 1500 + Math.random() * 900, "bandpass", 0.05, 9, 0, Math.random() * 1.6 - 0.8));
   }
 
-  if (dr.teacher) {
-    const near = Math.max(0, 1 - (rtuDist(dr.teacher) - 30) / 260);
-    dr.beat -= dt;
-    if (near > 0.2 && dr.beat <= 0) {
-      dr.beat = 1.15 - near * 0.75;
-      rtuSound(() => playHeartbeat(0.4 + near * 0.9));
-    }
-    if (rtuDist(dr.teacher) < 28) rtuTaken();
-  }
 }
 
 // Drawn after the darkness, so the eyes are the last thing to go out
 function drawRtuDreadOverlay() {
   const dr = rtuScene && rtuScene.dread;
   const black = dr ? rtuDarkness(dr) : 0;
-  if (rtuVisits < 2) {
-    if (black > 0) {
-      ctx.fillStyle = "rgba(3, 6, 14, " + (black * 0.78).toFixed(2) + ")";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-    return;
+  // the room stays bright; only when the tube dies does everything go dark, and then it comes back
+  if (black > 0) {
+    ctx.fillStyle = "rgba(3, 6, 14, " + (black * 0.86).toFixed(2) + ")";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
-  const px = player.x + player.size / 2, py = player.y + player.size / 2;
-  const hum = settingFlicker !== false ? Math.sin(performance.now() / 43) * Math.sin(performance.now() / 310) * 6 : 0;
-
-  const radius = 185 - black * 145 + hum;
-  const r = Math.max(30, radius);
-  const edge = settingCalm ? 0.45 : 0.88 + black * 0.12;
-  const base = black * 0.55;
-  if (base > 0) { ctx.fillStyle = "rgba(3, 6, 14, " + base.toFixed(2) + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
-  const step = 1 - Math.pow(Math.max(0.001, (1 - edge) / (1 - base)), 1 / 3);
-  [0.5, 0.75, 1].forEach((k) => rtuPixelDark(px, py, r * k, step));
-
-  // The way out always glows
-  ctx.fillStyle = "rgba(76, 220, 110, 0.85)";
-  ctx.fillRect(canvas.width - 5, rtuClassroomDoor.y, 5, rtuClassroomDoor.height);
-  ctx.font = "bold 9px Courier New";
-  ctx.textAlign = "right";
-  ctx.fillText("EXIT", canvas.width - 10, rtuClassroomDoor.y - 5);
+  // a laptop that is asleep in the light wakes up when the room goes dark
+  if (black > 0.4) {
+    const lp = rtuLaptopPos();
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (black - 0.4) / 0.5) * 0.95;
+    ctx.shadowColor = "#5ee07a"; ctx.shadowBlur = 12;
+    ctx.fillStyle = "#5ee07a"; ctx.fillRect(lp.x + 1, lp.y + 1, 12, 6);
+    ctx.restore();
+  }
   if (!dr) return;
 
-  // open eyes that follow you, blinking now and then
+  // plain white square eyes that follow you, only ever seen while the lights are out
+  const px = player.x + player.size / 2, py = player.y + player.size / 2;
   const now = performance.now() / 1000;
   dr.seats.forEach((st, i) => {
-    if (st.a <= 0 || (now + i * 1.7) % (5 + (i % 4)) < 0.13) return;
+    const vis = Math.max(0, Math.min(1, (black - 0.4) / 0.5));   // only the dark shows them
+    if (st.a <= 0 || vis <= 0 || (now + i * 1.7) % (5 + (i % 4)) < 0.13) return;
+    if (vis > 0.6) st.seen = true;
     const d = rtuStudentDesks[i];
     const cx = Math.round(d.x + d.width / 2), ey = d.y + d.height + 8;
     const ang = Math.atan2(py - ey, px - cx);
-    const pl = 2 + Math.round(Math.cos(ang));
-    ctx.globalAlpha = st.a;
-    ctx.shadowColor = "rgba(255, 255, 255, 0.95)";
-    ctx.shadowBlur = 7;
-    [[cx - 8, true], [cx + 2, false]].forEach(([ex, outerLeft]) => {
+    const ox = Math.round(Math.cos(ang) * 2), oy = Math.round(Math.sin(ang) * 2);
+    ctx.save();
+    ctx.globalAlpha = st.a * vis;
+    ctx.shadowColor = "rgba(255, 255, 255, 0.9)";
+    ctx.shadowBlur = 6;
+    [cx - 8, cx + 3].forEach((ex) => {
+      ctx.fillStyle = "#14141c";
+      ctx.fillRect(ex + ox - 1, ey + oy - 1, 7, 7);   // thin dark edge so they read on the bright floor
       ctx.fillStyle = "#ffffff";
-      ctx.fillRect(ex, ey + 1, 6, 2);                          // narrow slit
-      ctx.fillRect(outerLeft ? ex : ex + 3, ey, 3, 1);         // raised outer corner = angry slant
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = "#000000";
-      ctx.fillRect(ex + Math.min(4, pl), ey + 1, 1, 2);        // pinprick pupil
-      ctx.shadowBlur = 7;
+      ctx.fillRect(ex + ox, ey + oy, 5, 5);
     });
-    ctx.shadowBlur = 0;
-    ctx.shadowColor = "transparent";
-    ctx.globalAlpha = 1;
+    ctx.restore();
   });
-
-  if (dr.teacher) {
-    const seen = Math.max(0, Math.min(1, (r - rtuDist(dr.teacher)) / 35));
-    if (seen > 0 && black < 0.95) {
-      ctx.save();
-      ctx.globalAlpha = seen;
-      drawRtuShadow(dr.teacher, black, now);
-      ctx.restore();
-    }
-    // once it has turned its face to you, its eyes burn red wherever the dark hides the rest of it
-    const tc = dr.teacher;
-    if ((tc.pose || 0) > 0.45) {
-      const hidden = Math.max(black, 1 - seen);
-      if (hidden > 0.05) {
-        const s = tc.pose > 0.75 ? 3 : 2;
-        const rows = RTU_PX_ANGEL_LOOK;
-        const ox = tc.x - rows[0].length * s / 2, oy = tc.y - rows.length * s / 2 - 8;
-        const pulse = 0.8 + 0.2 * Math.sin(now * 7);
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, hidden * 1.2) * pulse;
-        ctx.shadowColor = "#ff0000";
-        ctx.shadowBlur = 14;
-        ctx.fillStyle = "#ff1010";
-        for (const c0 of [12, 16]) {          // the two eyes on the face
-          ctx.fillRect(Math.round(ox + c0 * s), Math.round(oy + 6 * s), 2 * s, s);
-          ctx.fillRect(Math.round(ox + (c0 === 12 ? 12 : 17) * s), Math.round(oy + 7 * s), s, s);
-        }
-        ctx.shadowBlur = 0;
-        ctx.restore();
-      }
-    }
-  }
 }
 
 function startRtuScene() {
@@ -1985,13 +1857,14 @@ function exitRtuClassroom(taken) {
   if (wasRevisit) rtuAfterExit(taken);
 }
 
-function openRiddleModal() {
+function openRiddleModal(mode) {
+  riddleMode = mode || "tree";
   if (logoNoteOpen) closeLogoNoteModal();
   hideCodexPickupPopup();
   clearMovementKeys();
   stopAllAudio();
   riddleModalOpen = true;
-  riddleModalQuestion.innerText = `"${WISE_TREE_RIDDLE}"`;
+  riddleModalQuestion.innerText = riddleMode === "name" ? `"${WISE_TREE_RIDDLE_2}"` : `"${WISE_TREE_RIDDLE}"`;
   riddleModalFeedback.innerText = "";
   riddleModalFeedback.style.display = "none";
   riddleAnswerInput.value = "";
@@ -2001,6 +1874,7 @@ function openRiddleModal() {
 }
 
 function closeRiddleModal() {
+  riddleMode = "tree";
   riddleModalOpen = false;
   riddleModal.style.display = "none";
   clearMovementKeys();
@@ -2028,6 +1902,26 @@ function normalizeAnswerCode(str) {
 function submitRiddleAnswer() {
   const normalized = normalizeAnswerCode(riddleAnswerInput.value);
   if (!normalized) return;
+
+  if (riddleMode === "name") {
+    if (normalized === normalizeAnswerCode(WISE_TREE_ANSWER_2)) {
+      renNamed = true;
+      try { localStorage.setItem("eden_abyss_ren_named", "true"); } catch (e) {}
+      riddleAnswerInput.value = "";
+      closeRiddleModal();
+      wiseTreeShockwave = { radius: 22, alpha: 0.95 };
+      playTrueEndingSound();
+      loreBox.style.color = "#ffd700";
+      loreBox.style.fontStyle = "normal";
+      setLore("\"Ren.\" Somewhere far below, something stops breathing. A door that was never drawn begins to exist.");
+    } else {
+      riddleAnswerInput.style.borderColor = "#ff1744";
+      riddleModalFeedback.innerText = "The bark stays silent. That is not what he was called.";
+      riddleModalFeedback.style.display = "block";
+      setTimeout(() => { riddleAnswerInput.style.borderColor = "#5c4033"; }, 450);
+    }
+    return;
+  }
 
   if (normalized === normalizeAnswerCode(WISE_TREE_ANSWER_PLAIN)) {
     riddleAnswerInput.value = "";
@@ -3907,6 +3801,8 @@ function processCommand(cmd) {
     rtuVisits = 0;
     localStorage.removeItem("eden_abyss_rtu_echo_done");
     localStorage.removeItem("eden_abyss_egg_logo");
+    localStorage.removeItem("eden_abyss_ren_named");
+    renNamed = false;
     localStorage.removeItem("eden_abyss_quits");
     localStorage.removeItem("eden_abyss_sessions");
     unlocked = {
@@ -4321,6 +4217,17 @@ function handleWiseTreeTouch() {
   if (cipherUnwound || badges.cipherDecoded) {
     cipherUnwound = true;
     loreBox.style.color = "#ffd700";
+    if (!renNamed) {
+      if (RTU_NOTES.every((n) => rtuNotesFound[n.key])) {
+        setLore(`"${WISE_TREE_RIDDLE_2}"`);
+        openRiddleModal("name");
+        return;
+      }
+      if (wiseTreeTouches % 2 === 0) {
+        setLore("\"The tree is listening for something that was never written in this pasture. It was written in a room.\"");
+        return;
+      }
+    }
     setLore("\"THE SHEEP CAME ALIVE — The written part refused the circle, and the grove remembers you in golden light.\"");
     return;
   }
@@ -4953,9 +4860,9 @@ function drawWiseTreeShockwave() {
 }
 
 const RTU_NOTES = [
-  { desk: 6, dx: 36, key: "n1", text: "UNDER THE DESK LID, SEAT 7: 'Whoever sits here after me: keep your eyes on the board. If you look away, it becomes your turn.'" },
-  { desk: 2, dx: 10, key: "n2", text: "TORN ATTENDANCE SHEET, SEAT 3: 'Nine names are printed. A tenth is in pencil, pressed so hard it tore the page. Crossed out. Written again. Crossed out.'" },
-  { desk: 8, dx: 40, key: "n3", text: "CHALK ON THE CHAIR, SEAT 9: 'I was only told to wait for the next one. Nobody said the waiting would take this long.'" }
+  { desk: 6, dx: 36, key: "n1", text: "UNDER THE DESK LID, SEAT 7: 'Whoever sits here after me: keep your eyes on the board. If you look away, it becomes your turn. Scratched under it, small and deep: E.'" },
+  { desk: 2, dx: 10, key: "n2", text: "TORN ATTENDANCE SHEET, SEAT 3: 'Nine names are printed. A tenth is in pencil, pressed so hard it tore the page. Crossed out. Written again. Crossed out. In the margin, one letter pressed clean through the paper: R.'" },
+  { desk: 8, dx: 40, key: "n3", text: "CHALK ON THE CHAIR, SEAT 9: 'I was only told to wait for the next one. Nobody said the waiting would take this long. One letter is carved into the chair leg: N.'" }
 ];
 function codexMaxPage() { return Object.keys(rtuNotesFound || {}).length > 0 ? 6 : 5; }
 var rtuNotesFound = (function () { try { return JSON.parse(localStorage.getItem("eden_abyss_rtu_notes")) || {}; } catch (e) { return {}; } })();
@@ -4990,6 +4897,16 @@ function drawRtuClassroom() {
   ctx.font = "bold 8px Courier New";
   ctx.textAlign = "center";
   ctx.fillText((rtuScene && rtuScene.board) ? rtuScene.board : "RIZAL TECHNOLOGICAL UNIVERSITY - PASIG", rtuWhiteboard.x + rtuWhiteboard.width / 2, rtuWhiteboard.y + 10);
+
+  // What is left of an erased diagram: a ring of eight dots around one
+  {
+    const cx = rtuWhiteboard.x + 11, cy = rtuWhiteboard.y + 7;
+    ctx.fillStyle = "rgba(110, 120, 140, 0.3)";
+    for (let k = 0; k < 8; k++) {
+      ctx.fillRect(Math.round(cx + Math.cos(k * Math.PI / 4) * 5), Math.round(cy + Math.sin(k * Math.PI / 4) * 5), 1, 1);
+    }
+    ctx.fillRect(cx, cy, 2, 2);
+  }
 
   // Paper note pinned to the wall next to the whiteboard
   {
@@ -5060,7 +4977,12 @@ function drawRtuClassroom() {
     ctx.fillRect(desk.x + 26, desk.y + 15, 18, 2);
   }
 
-  if (rtuScene && rtuScene.dread) drawRtuSitters(rtuScene.dread);
+  {
+    const lp = rtuLaptopPos();
+    ctx.fillStyle = "#282028"; ctx.fillRect(lp.x, lp.y, 14, 11);
+    ctx.fillStyle = "#8c929c"; ctx.fillRect(lp.x + 1, lp.y + 7, 12, 3);
+    ctx.fillStyle = "#1a2024"; ctx.fillRect(lp.x + 1, lp.y + 1, 12, 6);
+  }
   drawRtuSecretNote();
 
   // Player in classroom
@@ -5410,7 +5332,7 @@ function updateEmptySheolCinematic(dt) {
       sheepChoiceReady = true;
       stillSheepEyesGathered = 0;
       sheepThoughtCooldown = 4.5;
-      setLore("YOUR LIMBS RELEASE. THE SHEEP HUNTS THE SIGILS WHILE THE THRESHOLD STANDS OPEN.");
+      setLore(renNamed ? "YOUR LIMBS RELEASE. THE SHEEP HUNTS THE SIGILS WHILE THE THRESHOLD STANDS OPEN." : "YOUR LIMBS RELEASE. THE SHEEP HUNTS THE SIGILS. THERE IS NO DOOR HERE. ONLY WHAT IS HUNTED.");
     }
     return;
   }
@@ -5432,6 +5354,7 @@ function updateEmptySheolCinematic(dt) {
     player.x, player.y, player.size, player.size,
     sheolDoor.x, sheolDoor.y, sheolDoor.width, sheolDoor.height
   )) {
+    if (!renNamed) return;   // no door yet: only the sheep ending exists
     saveEnding("trueEnd");
     saveLoopFate("brokeLoop");
     playDoorStepSound();
@@ -6342,7 +6265,7 @@ function draw() {
         }
       }
     } else {
-      drawSheolDoor();
+      if (renNamed) drawSheolDoor();
       drawSheolSheep();
     }
 
