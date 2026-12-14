@@ -1202,6 +1202,21 @@ const WISE_TREE_RIDDLE =
   "A figure written into a pasture's script stops walking the marked ring, opens its eyes against the author's ink, and moves on its own—name what happens when the written part wakes up and breaks the cycle.";
 
 const WISE_TREE_ANSWER_PLAIN = "THE SHEEP CAME ALIVE";
+const WISE_TREE_RIDDLE_SCHOOL = "A poet fell at dawn so a sleeping land would wake. His name keeps a door where young hands learn the craft of machines, beside the water that christened its city. Speak all that is written above that door, and where it stands.";
+const SCHOOL_HINTS = [
+  "...the poet faced the morning rifles... his name did not fall with him... Rizal...",
+  "...gears and wire... a hall that teaches the making of things... technological...",
+  "...not a school for children... the taller kind... a university...",
+  "...a river gave the city its name... Pasig... the water still remembers...",
+  "...say it whole, as it is carved: the poet, the craft, the hall, the river..."
+];
+let schoolHintIndex = 0;
+const ROOM_WHISPERS = [
+  "...west... past the last blade of grass, a classroom is still waiting for you...",
+  "...Room 304... the chairs are warm, and no one is in them...",
+  "...walk left until the meadow forgets itself... chalk and old paper...",
+  "...they left notes on the desks... one of them knew what he was called..."
+];
 const WISE_TREE_RIDDLE_2 =
   "Three hands left one mark each, in the order the book keeps them. Read them together and say the name of the one who wrote the pasture, and was written into it.";
 const WISE_TREE_ANSWER_2 = "REN";
@@ -1308,8 +1323,18 @@ function encodeMixedWatcherWhisper(plainText) {
 
 const watcherAcrosticWhispers = ACROSTIC_ECHO_LINES.map(encodeMixedWatcherWhisper);
 let acrosticWhisperCursor = 0;
+// Second set: only the Watcher of Abaddon speaks these
+const abaddonWhispers = [
+  "A POET FACED THE RIFLES, RIZAL",
+  "GEARS AND WIRE, TECHNOLOGICAL",
+  "WHERE THE GROWN LEARN, UNIVERSITY",
+  "THE RIVER NAMED A CITY, PASIG",
+  "SAY IT WHOLE TO THE WISE TREE"
+].map(encodeMixedWatcherWhisper);
+let abaddonWhisperCursor = 0;
 
 function getNextCipheredAcrosticWhisper() {
+  if (isTrueAbyss) return abaddonWhispers[abaddonWhisperCursor++ % abaddonWhispers.length];
   const idx = acrosticWhisperCursor % watcherAcrosticWhispers.length;
   acrosticWhisperCursor++;
   return watcherAcrosticWhispers[idx];
@@ -1864,7 +1889,9 @@ function openRiddleModal(mode) {
   clearMovementKeys();
   stopAllAudio();
   riddleModalOpen = true;
-  riddleModalQuestion.innerText = riddleMode === "name" ? `"${WISE_TREE_RIDDLE_2}"` : `"${WISE_TREE_RIDDLE}"`;
+  const question = riddleMode === "name" ? WISE_TREE_RIDDLE_2 : (riddleMode === "school" ? WISE_TREE_RIDDLE_SCHOOL : WISE_TREE_RIDDLE);
+  riddleModalQuestion.innerText = `"${question}"`;
+  riddleAnswerInput.placeholder = riddleMode === "name" ? "Speak his name..." : (riddleMode === "school" ? "Speak the school and its city..." : "Speak what woke up inside the script...");
   riddleModalFeedback.innerText = "";
   riddleModalFeedback.style.display = "none";
   riddleAnswerInput.value = "";
@@ -1886,13 +1913,12 @@ function closeRiddleModal() {
 
 function triggerCipherSolvedPayoff() {
   cipherUnwound = true;
-  wiseTreeShockwave = { radius: 22, alpha: 0.95 };
   playTrueEndingSound();
   unlockBadge("cipherDecoded");
   setWhisperShake(false);
   loreBox.style.color = "#ffd700";
   loreBox.style.fontStyle = "normal";
-  setLore("\"THE SHEEP CAME ALIVE — Golden light ripples outward from the Wise Tree. You refused the written path, and the grove remembers you in golden light.\"");
+  setLore("\"THE SHEEP CAME ALIVE — The Wise Tree shudders. You refused the written path, and the grove remembers you.\"");
 }
 
 function normalizeAnswerCode(str) {
@@ -1909,7 +1935,6 @@ function submitRiddleAnswer() {
       try { localStorage.setItem("eden_abyss_ren_named", "true"); } catch (e) {}
       riddleAnswerInput.value = "";
       closeRiddleModal();
-      wiseTreeShockwave = { radius: 22, alpha: 0.95 };
       playTrueEndingSound();
       loreBox.style.color = "#ffd700";
       loreBox.style.fontStyle = "normal";
@@ -1923,11 +1948,19 @@ function submitRiddleAnswer() {
     return;
   }
 
-  if (normalized === normalizeAnswerCode(WISE_TREE_ANSWER_PLAIN)) {
+  if (riddleMode === "school" && normalized !== normalizeAnswerCode(RTU_PASIG_TRIGGER)) {
+    riddleAnswerInput.style.borderColor = "#ff1744";
+    riddleModalFeedback.innerText = SCHOOL_HINTS[schoolHintIndex++ % SCHOOL_HINTS.length];
+    riddleModalFeedback.style.display = "block";
+    setTimeout(() => { riddleAnswerInput.style.borderColor = "#5c4033"; }, 450);
+    return;
+  }
+
+  if (riddleMode === "tree" && normalized === normalizeAnswerCode(WISE_TREE_ANSWER_PLAIN)) {
     riddleAnswerInput.value = "";
     closeRiddleModal();
     triggerCipherSolvedPayoff();
-  } else if (normalized === normalizeAnswerCode(RTU_PASIG_TRIGGER)) {
+  } else if (riddleMode === "school" && normalized === normalizeAnswerCode(RTU_PASIG_TRIGGER)) {
     riddleAnswerInput.value = "";
     rtuBleedRoomUnlocked = true;
     localStorage.setItem("eden_abyss_rtu_bleed_unlocked", "true");
@@ -3428,6 +3461,7 @@ function recordWatcherWhisper(line) {
 function clearRecordedWhispers() {
   recordedWhispers.length = 0;
   acrosticWhisperCursor = 0;
+  abaddonWhisperCursor = 0;
   lastProximityWhisperTime = 0;
   if (codexOpen && codexActivePage === 4) {
     renderCodexRealmPage(4);
@@ -3802,6 +3836,8 @@ function processCommand(cmd) {
     localStorage.removeItem("eden_abyss_rtu_echo_done");
     localStorage.removeItem("eden_abyss_egg_logo");
     localStorage.removeItem("eden_abyss_ren_named");
+    localStorage.removeItem("eden_abyss_rtu_notes");
+    rtuNotesFound = {};
     renNamed = false;
     localStorage.removeItem("eden_abyss_quits");
     localStorage.removeItem("eden_abyss_sessions");
@@ -4107,6 +4143,14 @@ function spawnPhantomItem() {
 }
 
 function triggerUpsideDown(trueMode = false) {
+  // The last descent stays shut until he knows the name
+  if (hasCrownEquipped() && !renNamed) {
+    loreBox.style.color = "#ff5252";
+    loreBox.style.fontStyle = "normal";
+    setLore("The roots will not open for a crowned one who has no name to call below.");
+    return;
+  }
+
   stopAllAudio();
   hideCodexPickupPopup();
   inRtuClassroom = false;
@@ -4193,7 +4237,7 @@ function triggerUpsideDown(trueMode = false) {
   loreBox.style.borderLeft = "4px solid #ff0000";
   loreBox.style.color = "#ff9999";
   setLore(enterEmptySheol
-    ? "THE DARKNESS ANSWERS TO YOUR CROWN NOW. A THRESHOLD PULSES IN THE EAST."
+    ? (renNamed ? "THE DARKNESS ANSWERS TO YOUR CROWN NOW. A THRESHOLD PULSES IN THE EAST." : "THE DARKNESS ANSWERS TO YOUR CROWN NOW. THE EAST IS ONLY WALL.")
     : (allowPit
       ? "YOU CONSUMED THE CORE OF KNOWLEDGE. THE ABADDON PAGE IS NOW IN YOUR CODEX."
       : "YOU TOUCHED THE FORBIDDEN ROOT. THE SHEOL PAGE IS NOW IN YOUR CODEX."));
@@ -4218,17 +4262,18 @@ function handleWiseTreeTouch() {
     cipherUnwound = true;
     loreBox.style.color = "#ffd700";
     if (!renNamed) {
-      if (RTU_NOTES.every((n) => rtuNotesFound[n.key])) {
+      if (rtuVisits > 0 && RTU_NOTES.every((n) => rtuNotesFound[n.key])) {
         setLore(`"${WISE_TREE_RIDDLE_2}"`);
         openRiddleModal("name");
-        return;
+      } else if (!rtuBleedRoomUnlocked) {
+        setLore(`"${WISE_TREE_RIDDLE_SCHOOL}"`);
+        openRiddleModal("school");
+      } else {
+        setLore("\"The west forgets where it ends. Past the last blade of grass, chalk dust is still falling. Leave no page unread, for one of them remembers him.\"");
       }
-      if (wiseTreeTouches % 2 === 0) {
-        setLore("\"The tree is listening for something that was never written in this pasture. It was written in a room.\"");
-        return;
-      }
+      return;
     }
-    setLore("\"THE SHEEP CAME ALIVE — The written part refused the circle, and the grove remembers you in golden light.\"");
+    setLore("\"THE SHEEP CAME ALIVE — The written part refused the circle, and the grove remembers you.\"");
     return;
   }
 
@@ -4551,7 +4596,7 @@ function treeSprite(style, tint, luminous) {
 }
 
 function drawTree(x, y, style = "round", rot = 0, isWise = false) {
-  const luminous = Boolean(isWise && (cipherUnwound || badges.cipherDecoded));
+  const luminous = false;
   const paleHaunt = !isUpsideDown && hauntedBySheolThisRun && rot < 0.2 && !luminous ? 0.28 : 0;
   if (luminous) {
     const pulse = (Math.sin(glitchTimer * 0.08) + 1) / 2;
@@ -5310,7 +5355,12 @@ function updateEmptySheolCinematic(dt) {
               "The sheep gathers what once kept me awake—if I claim it, the vigil has meaning and I remain its sovereign, though the door offers quiet beyond every turning.",
               "How strange to stand torn between keeping a crown that keeps the world breathing, or letting the dark go cold so the loop can finally end."
             ];
-            setLore(sheepDecisionThoughts[sheepThoughtIndex % sheepDecisionThoughts.length]);
+            const namelessThoughts = [
+              "The sheep gathers what once kept me awake. If I catch it, the wheel only turns again.",
+              "There is someone under all this whose name I never learned."
+            ];
+            const thoughts = renNamed ? sheepDecisionThoughts : namelessThoughts;
+            setLore(thoughts[sheepThoughtIndex % thoughts.length]);
             sheepThoughtIndex++;
             sheepThoughtCooldown = 6.5;
           }
@@ -5342,10 +5392,17 @@ function updateEmptySheolCinematic(dt) {
       player.x, player.y, player.size, player.size,
       sheolSheep.x, sheolSheep.y, sheolSheep.size, sheolSheep.size
     )) {
-      saveEnding("trueEnd");
-      saveLoopFate("keptLoop");
-      playTrueEndingSound();
+      const knewName = renNamed;
+      if (knewName) {
+        saveEnding("trueEnd");
+        saveLoopFate("keptLoop");
+        playTrueEndingSound();
+      }
       resetAfterTrueEndingChoice();
+      if (!knewName) {
+        loreBox.style.color = "#ff5252";
+        setLore("THE WHEEL TURNS AGAIN. Nothing ended. Someone down there still has no name.");
+      }
       return;
     }
   }
@@ -5681,7 +5738,10 @@ function update(dt) {
       setWhisperShake(false);
       loreBox.style.color = "#ff5252";
       loreBox.style.fontStyle = "italic";
-      const pool = hauntedBySheolThisRun ? hauntedEdenWhispers : edenWhispers;
+      const seekingSchool = (cipherUnwound || badges.cipherDecoded) && !renNamed && !(rtuVisits > 0 && RTU_NOTES.every((n) => rtuNotesFound[n.key]));
+      const pool = seekingSchool
+        ? (rtuBleedRoomUnlocked ? ROOM_WHISPERS : SCHOOL_HINTS.concat(ROOM_WHISPERS))
+        : (hauntedBySheolThisRun ? hauntedEdenWhispers : edenWhispers).concat(renNamed ? [] : SCHOOL_HINTS);
       loreBox.innerText = pool[Math.floor(Math.random() * pool.length)];
       playWhisperCue(0.85);
     }
@@ -5702,9 +5762,13 @@ function update(dt) {
 
   if (!isUpsideDown && forbiddenFruit.active) {
     if (checkCollision(player.x, player.y, player.size, player.size, forbiddenFruit.x, forbiddenFruit.y, forbiddenFruit.size, forbiddenFruit.size)) {
-      forbiddenFruit.active = false;
-      triggerUpsideDown(true);
-      return;
+      if (cipherUnwound || badges.cipherDecoded) {
+        forbiddenFruit.active = false;
+        triggerUpsideDown(true);
+        return;
+      }
+      loreBox.style.color = "#ff5252";
+      setLore("The crimson fruit will not break for one who has not answered the Wise Tree.");
     }
   }
 
