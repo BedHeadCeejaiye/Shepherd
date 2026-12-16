@@ -723,6 +723,19 @@
   #time-toast { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 9999; background: #0d1410; border: 2px solid #ffd700; color: #fff; padding: 8px 14px; font-family: 'Press Start 2P', 'Courier New', monospace; font-size: 9px; line-height: 1.9; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.4s ease; }
   #time-toast.show { opacity: 1; }
   #time-toast b { color: #ffd700; }
+  /* ===== Speedrun split panel + live timer ===== */
+  #time-toast.split { top: 14px; left: auto; right: 14px; transform: none; width: 300px; max-width: calc(100vw - 28px); padding: 0; background: rgba(6,8,10,0.96); border: 1px solid #3a4650; box-shadow: 0 6px 22px rgba(0,0,0,0.6); font-family: Consolas, 'Courier New', monospace; font-size: 12px; line-height: 1.5; text-align: left; letter-spacing: 0; }
+  .sr-head { padding: 6px 10px; text-align: center; font-weight: bold; background: #141b22; border-bottom: 1px solid #3a4650; }
+  .sr-head small { display: block; font-weight: normal; color: #8b98a5; }
+  .sr-row { display: flex; gap: 8px; padding: 2px 10px; color: #c9d1d9; border-bottom: 1px solid #161d24; font-variant-numeric: tabular-nums; }
+  .sr-row span:first-child { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sr-row.now { background: #1d4f8f; color: #fff; }
+  .sr-ahead { color: #3fe06a; } .sr-behind { color: #ff5c5c; } .sr-gold { color: #ffd700; }
+  .sr-big { padding: 4px 10px 0; text-align: right; font-size: 32px; font-weight: bold; font-variant-numeric: tabular-nums; }
+  .sr-big small { font-size: 20px; }
+  .sr-foot { padding: 0 10px 6px; text-align: right; color: #8b98a5; }
+  #live-timer { position: absolute; right: 10px; bottom: 10px; z-index: 3; display: none; pointer-events: none; padding: 2px 8px; background: rgba(6,8,10,0.8); border: 1px solid #3a4650; color: #3fe06a; font: bold 18px Consolas, 'Courier New', monospace; font-variant-numeric: tabular-nums; }
+  #live-timer.done { color: #ffd700; }
   #menu-settings .menu-panel { max-height: 230px; overflow-y: auto; }
   body.joy-editing #joy-base { outline: 2px dashed #ffd700; outline-offset: 4px; background: rgba(255,215,0,0.12); cursor: move; }
   body.joy-editing #joy-knob { display: none; }
@@ -746,6 +759,7 @@
 <div id="game-layout">
   <div id="game-wrapper">
     <canvas id="gameCanvas" width="600" height="400" tabindex="0"></canvas>
+    <div id="live-timer">00:00.00</div>
 
     <div id="hud">
       <div class="hud-left">
@@ -805,6 +819,7 @@
           <div class="menu-row" id="menu-fs-row"><span>FULLSCREEN</span><button class="menu-btn" id="menu-fs-btn" type="button" style="width:90px;padding:5px 0;">OFF</button></div>
           <div class="menu-row"><span>FLICKER EFFECTS</span><button class="menu-btn" id="menu-flicker-btn" type="button" style="width:90px;padding:5px 0;">ON</button></div>
           <div class="menu-row"><span>TEXT SPEED</span><button class="menu-btn" id="menu-speed-btn" type="button" style="width:90px;padding:5px 0;">NORMAL</button></div>
+          <div class="menu-row"><span>SPEEDRUN TIMER</span><button class="menu-btn" id="menu-timer-btn" type="button" style="width:90px;padding:5px 0;">POPUP</button></div>
           <div class="menu-row"><span>LAMB MODE</span><button class="menu-btn" id="menu-calm-btn" type="button" style="width:90px;padding:5px 0;">OFF</button></div>
           <div id="menu-joy-rows">
             <div class="menu-row"><span>JOYSTICK SIZE</span><input type="range" id="menu-joy-size" min="80" max="200" step="5" value="120"></div>
@@ -1274,6 +1289,17 @@ const abaddonWhispers = [
   "SAY IT WHOLE TO THE WISE TREE"
 ].map(encodeMixedWatcherWhisper);
 let abaddonWhisperCursor = 0;
+
+// Lamb mode: the stone key, shown above the whispers so nobody has to rebuild it by hand
+function lambCipherKey() {
+  const pairs = STONE_NUMBERS.map((n, i) =>
+    n + "=" + String.fromCharCode(65 + (STONE_ORDER.charCodeAt(i) - 65 - NUMBER_CIPHER_SHIFT + 26) % 26));
+  const rows = [];
+  for (let i = 0; i < pairs.length; i += 6) rows.push("  " + pairs.slice(i, i + 6).join(" · "));
+  return "  LAMB'S KEY\n" + rows.join("\n") +
+    "\n  Letters: step " + LETTER_CIPHER_SHIFT + " back. 00 is a space." +
+    "\n  Take the first number of each whisper, bottom to top.\n\n  -------------------------------------\n\n";
+}
 
 function getNextCipheredAcrosticWhisper() {
   if (isTrueAbyss) return abaddonWhispers[abaddonWhisperCursor++ % abaddonWhispers.length];
@@ -1832,7 +1858,9 @@ function openRiddleModal(mode) {
   stopAllAudio();
   riddleModalOpen = true;
   const question = riddleMode === "name" ? WISE_TREE_RIDDLE_2 : (riddleMode === "school" ? WISE_TREE_RIDDLE_SCHOOL : WISE_TREE_RIDDLE);
-  riddleModalQuestion.innerText = `"${question}"`;
+  const lambCount = settingCalm && riddleMode === "tree"
+    ? "\n(" + WISE_TREE_ANSWER_PLAIN.split(" ").map((w) => "_ ".repeat(w.length).trim()).join("   /   ") + ")" : "";
+  riddleModalQuestion.innerText = `"${question}"` + lambCount;
   riddleAnswerInput.placeholder = riddleMode === "name" ? "Speak his name..." : (riddleMode === "school" ? "Speak the school and its city..." : "Speak what woke up inside the script...");
   riddleModalFeedback.innerText = "";
   riddleModalFeedback.style.display = "none";
@@ -2926,6 +2954,39 @@ function fmtTime(t) {
   return String(m).padStart(2, "0") + ":" + sec;
 }
 var lastToastAt = 0;
+var toastTimer = null;
+var TIMER_MODES = ["OFF", "POPUP", "LIVE"];
+var timerMode = (function () { try { const v = localStorage.getItem("eden_abyss_setting_timer"); return TIMER_MODES.includes(v) ? v : "POPUP"; } catch (e) { return "POPUP"; } })();
+function fmtSplit(t) {
+  const cs = Math.floor(t * 100);
+  const two = (n) => String(n).padStart(2, "0");
+  return two(Math.floor(cs / 6000)) + ":" + two(Math.floor(cs / 100) % 60) + "." + two(cs % 100);
+}
+function updateLiveTimer() {
+  const el = document.getElementById("live-timer");
+  el.style.display = timerMode === "LIVE" ? "block" : "none";
+  el.textContent = fmtSplit(runTime);
+  el.classList.toggle("done", Boolean(gameOver));
+}
+// LiveSplit-style panel: one split per main ending, unseen ones stay ???
+function splitPanelHtml(key, t, prev, best) {
+  const keys = ["eden", "death", "revelation", "trueEnd"];
+  if (!keys.includes(key)) keys.push(key);
+  const isNew = !prev || t < prev;
+  const tone = !prev ? "sr-gold" : (isNew ? "sr-ahead" : "sr-behind");
+  const delta = prev ? (t < prev ? "-" : "+") + Math.abs(t - prev).toFixed(2) : "";
+  const rows = keys.map((k) => {
+    const def = ENDING_DEFS.find((d) => d.k === k);
+    const now = k === key;
+    return "<div class='sr-row" + (now ? " now" : "") + "'><span>" + (now || best[k] ? def.n : "???") + "</span>" +
+      (now ? "<span class='" + tone + "'>" + delta + "</span>" : "") +
+      "<span>" + (now ? fmtSplit(t) : (best[k] ? fmtSplit(best[k]) : "-")) + "</span></div>";
+  }).join("");
+  const big = fmtSplit(t).split(".");
+  return "<div class='sr-head'>The Shepherd's Pasture<small>All Endings" + (settingCalm ? " - Lamb Mode" : "") + "</small></div>" + rows +
+    "<div class='sr-big " + tone + "'>" + big[0] + "<small>." + big[1] + "</small></div>" +
+    "<div class='sr-foot'>" + (isNew ? (prev ? "NEW PB! was " + fmtSplit(prev) : "FIRST CLEAR") : "PB " + fmtSplit(prev)) + "</div>";
+}
 function recordEndingTime(key) {
   const t = runTime;
   if (t < 0.5 || performance.now() - lastToastAt < 4000) return;
@@ -2934,12 +2995,12 @@ function recordEndingTime(key) {
   const prev = best[key];
   const isNew = !prev || t < prev;
   if (isNew) { best[key] = t; try { localStorage.setItem("eden_abyss_best_times", JSON.stringify(best)); } catch (e) {} }
-  const def = ENDING_DEFS.find((d) => d.k === key);
+  if (timerMode === "OFF") return; // the best time is still saved
   const toast = document.getElementById("time-toast");
-  toast.innerHTML = (def ? def.n : "RUN") + "<br>RUN TIME <b>" + fmtTime(t) + "</b><br>" +
-    (isNew ? (prev ? "NEW BEST! (was " + fmtTime(prev) + ")" : "FIRST TIME RECORDED!") : "BEST " + fmtTime(prev));
-  toast.classList.add("show");
-  setTimeout(() => toast.classList.remove("show"), 6000);
+  toast.innerHTML = splitPanelHtml(key, t, prev, best);
+  toast.classList.add("split", "show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 6000);
 }
 var collectionTab = "endings";
 var PAPER_IC = ["........",".######.",".#....#.",".######.",".#....#.",".######.",".#..#.#.",".######."];
@@ -3016,8 +3077,9 @@ function makeShareCard() {
 }
 function showToast(html) {
   const t = document.getElementById("time-toast");
-  t.innerHTML = html; t.classList.add("show");
-  setTimeout(() => t.classList.remove("show"), 3500);
+  t.innerHTML = html; t.classList.remove("split"); t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 3500);
 }
 function shareCard() {
   makeShareCard().toBlob(async (blob) => {
@@ -3490,6 +3552,11 @@ function buzz(pattern) {
 var TEXT_SPEEDS = ["SLOW", "NORMAL", "FAST", "INSTANT"];
 var textSpeedIdx = (function () { try { const v = parseInt(localStorage.getItem("eden_abyss_text_speed")); return v >= 0 && v <= 3 ? v : 1; } catch (e) { return 1; } })();
 function textSpeedMs() { return [52, 28, 12, 0][textSpeedIdx]; }
+// Lamb mode difficulty: how much gentler the Watcher is (1 = normal)
+const LAMB_WATCHER_SPEED = 0.6;
+const LAMB_FLEE_SPEED = 0.6;
+const LAMB_STUN_BONUS = 2;
+const LAMB_HIT_PAD = 9;
 var settingCalm = (function () { try { return localStorage.getItem("eden_abyss_setting_calm") === "true"; } catch (e) { return false; } })();
 var loreTarget = "";
 var loreTimer = null;
@@ -3631,7 +3698,7 @@ function buildRealmPageText(pageNum) {
     if (pitList.length > 0) {
       out += (out ? "\n\n\n" : "") + pitList.map((line) => `  ${line}`).join("\n");
     }
-    return out ? "  A pressed leaf marks this page. It fell from a very old, very patient tree.\n  Scratched along the stem: V0FUQ0hFUg==\n\n  -------------------------------------\n\n" + out : "* [ No whispers recorded yet. ] *";
+    return out ? "  V0FUQ0hFUg==\n\n  -------------------------------------\n\n" + (settingCalm ? lambCipherKey() : "") + out : "* [ No whispers recorded yet. ] *";
   }
 
   if (pageNum === 7) {
@@ -3663,13 +3730,16 @@ function renderCodexRealmPage(pageNum) {
 }
 
 function setCodexPage(pageNum) {
-  const clamped = Math.max(1, Math.min(codexMaxPage(), pageNum));
+  const order = codexPageOrder();
+  const clamped = order.includes(pageNum) ? pageNum : 1;
+  const position = order.indexOf(clamped);
   codexActivePage = clamped;
   const meta = CODEX_PAGES[clamped - 1];
+  const roman = CODEX_PAGES[position].roman; // numbered by where it sits in the book
 
-  codexPageTitle.innerText = `~ PAGE ${meta.roman}: ${meta.shortTitle} ~`;
-  codexPrevBtn.disabled = clamped <= 1;
-  codexNextBtn.disabled = clamped >= codexMaxPage();
+  codexPageTitle.innerText = `~ PAGE ${roman}: ${meta.shortTitle} ~`;
+  codexPrevBtn.disabled = position <= 0;
+  codexNextBtn.disabled = position >= order.length - 1;
 
   if (clamped === 5) {
     codexPageRealm.style.display = "none";
@@ -3683,7 +3753,9 @@ function setCodexPage(pageNum) {
 }
 
 function stepCodexPage(delta) {
-  setCodexPage(codexActivePage + delta);
+  const order = codexPageOrder();
+  const next = order[order.indexOf(codexActivePage) + delta];
+  if (next) setCodexPage(next);
 }
 
 function renderCodexCurrentPage() {
@@ -4922,7 +4994,15 @@ const RTU_NOTES = [
   { desk: 2, dx: 10, key: "n2", text: "TORN ATTENDANCE SHEET, SEAT 3: 'Nine names are printed. A tenth is in pencil, pressed so hard it tore the page. Crossed out. Written again. Crossed out. In the margin, one letter pressed clean through the paper: R.'" },
   { desk: 8, dx: 40, key: "n3", text: "CHALK ON THE CHAIR, SEAT 9: 'I was only told to wait for the next one. Nobody said the waiting would take this long. One letter is carved into the chair leg: N.'" }
 ];
-function codexMaxPage() { return treeClues.length > 0 ? 7 : (Object.keys(rtuNotesFound || {}).length > 0 ? 6 : 5); }
+// Page ids in reading order: the Tree's Words (7) sits right after Recorded Whispers (4),
+// and the RTU page (6) only exists once you have been inside the classroom
+function codexPageOrder() {
+  const order = [1, 2, 3, 4];
+  if (treeClues.length > 0) order.push(7);
+  order.push(5);
+  if (rtuVisits > 0) order.push(6);
+  return order;
+}
 var rtuNotesFound = (function () { try { return JSON.parse(localStorage.getItem("eden_abyss_rtu_notes")) || {}; } catch (e) { return {}; } })();
 function drawRtuSecretNote() {
   const g = (Math.sin(performance.now() / 500) + 1) / 2;
@@ -5551,6 +5631,7 @@ function update(dt) {
   }
 
   if (!gameOver) runTime += dt;
+  updateLiveTimer();
 
   // A rare, quiet moment: a tree in the healthy grove opens an eye, blinks at you, then acts normal.
   if (!isUpsideDown && !inRtuClassroom && !gameOver && !doorCinematicActive && !isWhispering && !settingCalm) {
@@ -5846,7 +5927,7 @@ function update(dt) {
       setLore(getSigilLore(eyesCollected, isTrueAbyss));
       
       watcher.baseSpeed += isTrueAbyss ? 16 : 20;
-      watcherStunTimer = 36; 
+      watcherStunTimer = 36 * (settingCalm ? LAMB_STUN_BONUS : 1);
       shakeTime = 20;
       glitchTearTimer = 2;
       phantomItem.active = false;
@@ -5924,6 +6005,7 @@ function update(dt) {
         } else {
           dynamicSpeed = 270;
         }
+        if (settingCalm) dynamicSpeed *= LAMB_FLEE_SPEED;
 
         if (watcher.x < 70) fleeX += 1.4;
         if (watcher.x > canvas.width - 90) fleeX -= 1.4;
@@ -5948,14 +6030,14 @@ function update(dt) {
         } else {
           watcherLungeCooldown -= dt;
           if (watcherLungeCooldown <= 0 && watcherStunTimer <= 0) {
-            if (Math.random() < 0.45 && dist < 240) {
+            if (!settingCalm && Math.random() < 0.45 && dist < 240) {
               watcherLungeTimer = 0.28;
               watcherLungeSurge = 1.48;
               watcherLungeCooldown = 1.8 + Math.random() * 1.4;
               playWatcherRattleCue(0.85);
             } else {
               watcherLungeTimer = 0.16;
-              watcherLungeSurge = 0.42;
+              watcherLungeSurge = settingCalm ? 1.0 : 0.42;
               watcherLungeCooldown = 1.3 + Math.random() * 1.1;
             }
           }
@@ -5964,9 +6046,10 @@ function update(dt) {
         if (watcherStunTimer > 0) {
           dynamicSpeed *= 0.25;
         } else {
-          const idleBonus = !didMove ? 1.15 : 1.0;
+          const idleBonus = !didMove && !settingCalm ? 1.15 : 1.0;
           dynamicSpeed *= watcherLungeSurge * idleBonus;
         }
+        if (settingCalm) dynamicSpeed *= LAMB_WATCHER_SPEED;
         watcher.x += (dx / dist) * dynamicSpeed * dt;
         watcher.y += (dy / dist) * dynamicSpeed * dt;
       }
@@ -5990,7 +6073,7 @@ function update(dt) {
       shakeTime = 9999;
     }
 
-    const pad = 4;
+    const pad = settingCalm ? LAMB_HIT_PAD : 4;
     if (!isWatcherFleeing && !godMode && checkCollision(
       player.x, player.y, player.size, player.size,
       watcher.x + pad, watcher.y + pad, watcher.size - pad * 2, watcher.size - pad * 2
@@ -6964,13 +7047,21 @@ menuSpeedBtn.addEventListener("click", () => {
   try { localStorage.setItem("eden_abyss_text_speed", String(textSpeedIdx)); } catch (e) {}
   menuSpeedBtn.innerText = TEXT_SPEEDS[textSpeedIdx];
 });
+const menuTimerBtn = document.getElementById("menu-timer-btn");
+menuTimerBtn.innerText = timerMode;
+menuTimerBtn.addEventListener("click", () => {
+  timerMode = TIMER_MODES[(TIMER_MODES.indexOf(timerMode) + 1) % TIMER_MODES.length];
+  saveSetting("eden_abyss_setting_timer", timerMode);
+  menuTimerBtn.innerText = timerMode;
+  updateLiveTimer();
+});
 const menuCalmBtn = document.getElementById("menu-calm-btn");
 function applyCalm(on, restore) {
   settingCalm = on;
   try { localStorage.setItem("eden_abyss_setting_calm", String(on)); } catch (e) {}
   menuCalmBtn.innerText = on ? "ON" : "OFF";
   if (on) {
-    if (restore) showToast("LAMB MODE ON<br>a gentler grove");
+    if (restore) showToast("LAMB MODE ON<br>a gentler grove, a slower Watcher");
     saveSetting("eden_abyss_prev_shake", settingShake); saveSetting("eden_abyss_prev_flicker", settingFlicker);
     settingShake = false; settingFlicker = false; setWhisperShake(false);
     calmBlink.t = -1;
