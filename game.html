@@ -1804,6 +1804,7 @@ function enterRtuClassroom() {
   try { localStorage.setItem(RTU_VISITS_KEY, String(rtuVisits)); } catch (e) {}
   rtuScene = null;
   rtuLoop = null;
+  rtuTrans = null;
   rtuBleedRoomUnlocked = true;
   localStorage.setItem("eden_abyss_rtu_bleed_unlocked", "true");
   hideCodexPickupPopup();
@@ -5132,6 +5133,7 @@ function drawRtuClassroom() {
   drawPlayerSprite(godMode ? "god" : (hasCrownEquipped() ? "crown" : "normal"));
   drawRtuDreadOverlay();
   drawRtuHint();
+  drawRtuTrans();
 }
 
 function drawGlitchTearOverlay() {
@@ -5571,11 +5573,43 @@ function rtuAskName() {
   openRiddleModal("name");
 }
 
+// Fade to black, swap the room while nothing is visible, name where you landed, fade back
+const RTU_FADE = 0.35, RTU_CARD = 0.9;
+var rtuTrans = null;
+function rtuGo(title, sub, swap) {
+  rtuTrans = { t: 0, title: title, sub: sub, swap: swap };
+  clearMovementKeys();
+}
+function updateRtuTrans(dt) {
+  const tr = rtuTrans;
+  tr.t += dt;
+  if (tr.swap && tr.t >= RTU_FADE) { const swap = tr.swap; tr.swap = null; swap(); }
+  if (tr.t >= RTU_FADE * 2 + RTU_CARD) { rtuTrans = null; clearMovementKeys(); }
+}
+function drawRtuTrans() {
+  const tr = rtuTrans;
+  if (!tr) return;
+  const end = RTU_FADE * 2 + RTU_CARD;
+  const a = Math.max(0, Math.min(1, tr.t / RTU_FADE, (end - tr.t) / RTU_FADE));
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.fillStyle = "#05050a";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#fff3c4";
+  ctx.font = "bold 22px 'Courier New', monospace";
+  ctx.fillText(tr.title, canvas.width / 2, canvas.height / 2 - 6);
+  ctx.fillStyle = "#90caf9";
+  ctx.font = "bold 14px 'Courier New', monospace";
+  ctx.fillText(tr.sub, canvas.width / 2, canvas.height / 2 + 22);
+  ctx.restore();
+}
+
 function rtuLoopStage(stage, line) {
   rtuLoop = { stage: stage, t: 0, still: 0, dark: 0, first: Math.random() < 0.5 ? "W" : "E", said: 0 };
   rtuScene = { t: 0, steps: [], board: stage === 0 ? "PRESENT: 9" : (stage === 2 ? "WAIT FOR THE NEXT ONE" : "EYES ON THE BOARD"), boardHot: 0, dread: null };
   player.x = canvas.width / 2 - player.size / 2;
-  player.y = 345;
+  player.y = 172; // the open aisle: a straight walk to either door
   clearMovementKeys();
   buzz(60);
   try { AudioEngine.tone(98, 49, 1.1, 0.05, "sine", 0, false, 0); } catch (e) {}
@@ -5591,11 +5625,11 @@ function rtuLoopChoose(side) {
   const right = l.stage === 0 ? side === "E" : (l.stage === 1 ? side === l.first : false);
   if (!right) {
     rtuFails[l.stage]++;
-    rtuLoopStage(0, "The same room. You never left it. ...Start again from Seat 3. What did they leave behind?");
+    rtuGo("WRONG DOOR", "back to room 1 of 3", () => rtuLoopStage(0, "The same room. You never left it. ...Start again from Seat 3. What did they leave behind?"));
   } else if (l.stage === 0) {
-    rtuLoopStage(1, "Room 304, again. Two doors, shut. The board is about to say something. Seat 7 had a warning about that.");
+    rtuGo("RIGHT DOOR", "room 2 of 3", () => rtuLoopStage(1, "Room 304, again. Two doors, shut. The board is about to say something. Seat 7 had a warning about that."));
   } else {
-    rtuLoopStage(2, "Room 304, again. Both doors say NEXT. Seat 9 was told something about that.");
+    rtuGo("RIGHT DOOR", "room 3 of 3", () => rtuLoopStage(2, "Room 304, again. Both doors say NEXT. Seat 9 was told something about that."));
   }
 }
 
@@ -5625,7 +5659,7 @@ function updateRtuLoop(dt) {
     const moving = ["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].some((k) => keys[k]);
     l.still = moving ? 0 : l.still + dt;
     if (l.still > 4 && l.said === 0) { l.said = 1; rtuSay("...Someone is on the stairs."); }
-    if (l.still >= RTU_WAIT_SECONDS) rtuLoopSolved();
+    if (l.still >= RTU_WAIT_SECONDS) rtuGo("YOU WAITED", "one door left", rtuLoopSolved);
   }
 }
 
@@ -5657,6 +5691,13 @@ function drawRtuLoop() {
       ctx.fillStyle = "#282028"; ctx.fillText(signs[i], tx, top - 8);
     }
   });
+  if (l.stage === 1 && /THIS WAY/.test(rtuScene.board)) {
+    ctx.font = "bold 44px 'Courier New', monospace";
+    ctx.textAlign = "center";
+    ctx.lineWidth = 6; ctx.strokeStyle = "#f8f8f8";
+    const big = rtuScene.board.charAt(0) === "<" ? "<<<" : ">>>";
+    ctx.strokeText(big, canvas.width / 2, 68); ctx.fillStyle = "#b71c1c"; ctx.fillText(big, canvas.width / 2, 68);
+  }
   // lights out: once in the second room, and slowly as you wait in the third
   let black = 0;
   if (l.stage === 1 && l.dark === 1) black = 0.97;
@@ -5668,6 +5709,7 @@ function drawRtuLoop() {
 }
 
 function updateClassroom(dt) {
+  if (rtuTrans) { updateRtuTrans(dt); return; }
   updateRtuLoop(dt);
   updateRtuScene(dt);
   if (!inRtuClassroom) return; // it took you
@@ -5686,7 +5728,7 @@ function updateClassroom(dt) {
                  player.y + player.size <= rtuClassroomDoor.y + rtuClassroomDoor.height;
   if (atDoor && nextX > canvas.width - player.size && rtuDoorsOpen()) {
     if (rtuLoop) rtuLoopChoose("E");
-    else if (rtuLoopNeeded()) rtuLoopStage(0, "You walked out... into Room 304. Every chair is taken. Two doors. Somewhere on these desks, someone left you a way out.");
+    else if (rtuLoopNeeded()) rtuGo("ROOM 304", "room 1 of 3", () => rtuLoopStage(0, "You walked out... into Room 304. Every chair is taken. Two doors. Somewhere on these desks, someone left you a way out."));
     else if (rtuHintStage() === 3) rtuAskName();
     else exitRtuClassroom();
     return;
