@@ -1775,7 +1775,7 @@ function updateRtuScene(dt) {
     if (!st.done && sc.t >= st.at) { st.done = true; try { st.fn(); } catch (e) {} }
   }
   if (sc.boardHot > 0) sc.boardHot = Math.max(0, sc.boardHot - dt);
-  updateRtuDread(sc, dt);
+  if (!rtuLoop) updateRtuDread(sc, dt);
 
 }
 
@@ -1803,6 +1803,7 @@ function enterRtuClassroom() {
   rtuVisits++;
   try { localStorage.setItem(RTU_VISITS_KEY, String(rtuVisits)); } catch (e) {}
   rtuScene = null;
+  rtuLoop = null;
   rtuBleedRoomUnlocked = true;
   localStorage.setItem("eden_abyss_rtu_bleed_unlocked", "true");
   hideCodexPickupPopup();
@@ -1861,6 +1862,7 @@ function openRiddleModal(mode) {
   const lambCount = settingCalm && riddleMode === "tree"
     ? "\n(" + WISE_TREE_ANSWER_PLAIN.split(" ").map((w) => "_ ".repeat(w.length).trim()).join("   /   ") + ")" : "";
   riddleModalQuestion.innerText = `"${question}"` + lambCount;
+  document.getElementById("riddle-modal-title").innerText = riddleMode === "name" ? "~ THE LOCKED DOOR ~" : "~ THE GROVE'S RIDDLE ~";
   riddleAnswerInput.placeholder = riddleMode === "name" ? "Speak his name..." : (riddleMode === "school" ? "Speak the school and its city..." : "Speak what woke up inside the script...");
   riddleModalFeedback.innerText = "";
   riddleModalFeedback.style.display = "none";
@@ -1916,10 +1918,13 @@ function submitRiddleAnswer() {
       playTrueEndingSound();
       loreBox.style.color = "#ffd700";
       loreBox.style.fontStyle = "normal";
-      setLore("\"Ren.\" Somewhere far below, something stops breathing. A door that was never drawn begins to exist.");
+      if (inRtuClassroom) exitRtuClassroom(true);
+      loreBox.style.color = "#ffd700";
+      setLore("\"Ren.\" The door of Room 304 opens. Somewhere far below, something stops breathing. A door that was never drawn begins to exist.");
     } else {
       riddleAnswerInput.style.borderColor = "#ff1744";
-      riddleModalFeedback.innerText = "The bark stays silent. That is not what he was called.";
+      rtuFails[3]++;
+      riddleModalFeedback.innerText = "The door stays shut. " + (rtuFails[3] >= 2 ? "Hint: " + RTU_HINTS[3][1] : "Hint: " + RTU_HINTS[3][0]);
       riddleModalFeedback.style.display = "block";
       setTimeout(() => { riddleAnswerInput.style.borderColor = "#5c4033"; }, 450);
     }
@@ -3881,6 +3886,7 @@ function processCommand(cmd) {
     localStorage.removeItem("eden_abyss_egg_logo");
     localStorage.removeItem("eden_abyss_ren_named");
     localStorage.removeItem("eden_abyss_rtu_notes");
+    localStorage.removeItem(RTU_LOOP_KEY);
     localStorage.removeItem("eden_abyss_tree_clues");
     treeClues = [];
     rtuNotesFound = {};
@@ -4325,10 +4331,7 @@ function handleWiseTreeTouch() {
       return;
     }
     if (!renNamed) {
-      if (rtuVisits > 0 && RTU_NOTES.every((n) => rtuNotesFound[n.key])) {
-        treeSay(`"${WISE_TREE_RIDDLE_2}"`);
-        openRiddleModal("name");
-      } else if (!rtuBleedRoomUnlocked && !discoveredRealms.abaddon) {
+      if (!rtuBleedRoomUnlocked && !discoveredRealms.abaddon) {
         treeSay(FRUIT_CLUE_TEXT);
       } else if (!rtuBleedRoomUnlocked) {
         treeSay(`"${WISE_TREE_RIDDLE_SCHOOL}"`);
@@ -5122,11 +5125,13 @@ function drawRtuClassroom() {
     ctx.fillStyle = "#1a2024"; ctx.fillRect(lp.x + 1, lp.y + 1, 12, 6);
   }
   drawRtuSecretNote();
+  drawRtuLoop();
 
   // Player in classroom
   drawPlayerWatcherRings(player.x, player.y, player.size);
   drawPlayerSprite(godMode ? "god" : (hasCrownEquipped() ? "crown" : "normal"));
   drawRtuDreadOverlay();
+  drawRtuHint();
 }
 
 function drawGlitchTearOverlay() {
@@ -5515,7 +5520,155 @@ function updateEmptySheolCinematic(dt) {
   }
 }
 
+// ===== Room 304 won't let you leave: one door puzzle per desk note (Seat 3, 7, 9) =====
+const RTU_LOOP_KEY = "eden_abyss_rtu_loop_done";
+const RTU_WAIT_SECONDS = 9;
+var rtuLoop = null;
+
+function rtuLoopDone() { try { return localStorage.getItem(RTU_LOOP_KEY) === "true"; } catch (e) { return false; } }
+function rtuLoopNeeded() { return !renNamed && !rtuLoopDone() && RTU_NOTES.every((n) => rtuNotesFound[n.key]); }
+
+// Chalk hints along the floor: gentle first, plain after a while or a few wrong tries
+var rtuFails = [0, 0, 0, 0];
+var rtuStageClock = { stage: -1, t: 0 };
+const RTU_HINTS = [
+  ["Seat 3 counted a tenth name, in pencil.", "Nine chairs are full. You are here too: take 10."],
+  ["Seat 7: don't trust what changes when you look away.", "Take the side the FIRST arrow pointed to."],
+  ["Seat 9 was told to wait.", "Touch no door. Stop moving and stay still."],
+  ["Each note pressed one letter. Read Seats 3, 7, 9.", "Seat 3's letter, then Seat 7's, then Seat 9's."]
+];
+// 0-2: the three door rooms, 3: the locked door waiting for its password
+function rtuHintStage() {
+  if (rtuLoop) return rtuLoop.stage;
+  return !renNamed && rtuLoopDone() && RTU_NOTES.every((n) => rtuNotesFound[n.key]) ? 3 : -1;
+}
+function rtuHintText() {
+  const st = rtuHintStage();
+  if (st < 0) {
+    const left = renNamed ? 0 : RTU_NOTES.filter((n) => !rtuNotesFound[n.key]).length;
+    return left ? "Glowing notes left to read: " + left : "";
+  }
+  const t = rtuStageClock.stage === st ? rtuStageClock.t : 0;
+  if (rtuFails[st] >= 2 || t > 35) return RTU_HINTS[st][1];
+  if (rtuFails[st] >= 1 || t > 15) return RTU_HINTS[st][0];
+  return "";
+}
+function drawRtuHint() {
+  const text = rtuHintText();
+  if (!text) return;
+  ctx.save();
+  ctx.font = "bold 12px 'Courier New', monospace";
+  ctx.textAlign = "center";
+  const w = ctx.measureText(text).width + 16;
+  ctx.fillStyle = "rgba(20, 30, 28, 0.9)";
+  ctx.fillRect((canvas.width - w) / 2, canvas.height - 27, w, 19);
+  ctx.fillStyle = "#fff3c4";
+  ctx.fillText(text, canvas.width / 2, canvas.height - 13);
+  ctx.restore();
+}
+function rtuAskName() {
+  player.x = canvas.width - player.size - 40; // step off the door so it does not reopen at once
+  openRiddleModal("name");
+}
+
+function rtuLoopStage(stage, line) {
+  rtuLoop = { stage: stage, t: 0, still: 0, dark: 0, first: Math.random() < 0.5 ? "W" : "E", said: 0 };
+  rtuScene = { t: 0, steps: [], board: stage === 0 ? "PRESENT: 9" : (stage === 2 ? "WAIT FOR THE NEXT ONE" : "EYES ON THE BOARD"), boardHot: 0, dread: null };
+  player.x = canvas.width / 2 - player.size / 2;
+  player.y = 345;
+  clearMovementKeys();
+  buzz(60);
+  try { AudioEngine.tone(98, 49, 1.1, 0.05, "sine", 0, false, 0); } catch (e) {}
+  rtuSay(line, true);
+}
+
+function rtuDoorsOpen() {
+  return !(rtuLoop && rtuLoop.stage === 1 && rtuLoop.dark < 2); // stage two stays shut until the lights have blinked
+}
+
+function rtuLoopChoose(side) {
+  const l = rtuLoop;
+  const right = l.stage === 0 ? side === "E" : (l.stage === 1 ? side === l.first : false);
+  if (!right) {
+    rtuFails[l.stage]++;
+    rtuLoopStage(0, "The same room. You never left it. ...Start again from Seat 3. What did they leave behind?");
+  } else if (l.stage === 0) {
+    rtuLoopStage(1, "Room 304, again. Two doors, shut. The board is about to say something. Seat 7 had a warning about that.");
+  } else {
+    rtuLoopStage(2, "Room 304, again. Both doors say NEXT. Seat 9 was told something about that.");
+  }
+}
+
+function rtuLoopSolved() {
+  rtuLoop = null;
+  try { localStorage.setItem(RTU_LOOP_KEY, "true"); } catch (e) {}
+  rtuScene = { t: 0, steps: [], board: "", boardHot: 0, dread: null };
+  try { [392, 523, 659].forEach((f, i) => AudioEngine.tone(f, f, 1.6, 0.045, "sine", i * 0.3, false, 0)); } catch (e) {}
+  rtuSay("A boy at the teacher's desk looks up. \"You waited. Nobody else did.\" Then the chair is empty, and there is only one door. It is locked. ...It wants to know who wrote those notes.");
+}
+
+function updateRtuLoop(dt) {
+  const st = rtuHintStage();
+  if (rtuStageClock.stage !== st) rtuStageClock = { stage: st, t: 0 };
+  rtuStageClock.t += dt;
+  const l = rtuLoop;
+  if (!l) return;
+  l.t += dt;
+  if (l.stage === 1) {
+    const arrow = (side) => (side === "W" ? "<<<  THIS WAY" : "THIS WAY  >>>");
+    if (l.t > 1.5 && l.dark === 0) rtuScene.board = arrow(l.first);
+    if (l.t > 5 && l.dark < 2) {
+      if (l.dark === 0) { l.dark = 1; try { AudioEngine.tone(120, 30, 0.35, 0.06, "square", 0, false, 0); } catch (e) {} }
+      if (l.t > 6.4) { l.dark = 2; rtuScene.board = arrow(l.first === "W" ? "E" : "W"); }
+    }
+  } else if (l.stage === 2) {
+    const moving = ["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].some((k) => keys[k]);
+    l.still = moving ? 0 : l.still + dt;
+    if (l.still > 4 && l.said === 0) { l.said = 1; rtuSay("...Someone is on the stairs."); }
+    if (l.still >= RTU_WAIT_SECONDS) rtuLoopSolved();
+  }
+}
+
+// Sitting figures, the second door and the door signs
+function drawRtuLoop() {
+  const l = rtuLoop;
+  if (!l) return;
+  const top = rtuClassroomDoor.y, h = rtuClassroomDoor.height;
+  for (const d of rtuStudentDesks) {
+    const x = d.x + d.width / 2, y = d.y + d.height + 2;
+    ctx.fillStyle = "#14121c";
+    ctx.fillRect(x - 6, y - 8, 12, 11);
+    ctx.fillRect(x - 9, y + 3, 18, 9);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(x - 4, y - 4, 2, 2); ctx.fillRect(x + 2, y - 4, 2, 2);
+  }
+  const signs = l.stage === 0 ? ["9", "10"] : (l.stage === 2 ? ["NEXT", "NEXT"] : ["", ""]);
+  const open = rtuDoorsOpen();
+  [0, canvas.width - 12].forEach((x, i) => {
+    ctx.fillStyle = open ? "#58b858" : "#805028";
+    ctx.fillRect(x, top, 12, h);
+    ctx.fillStyle = "#282028";
+    ctx.fillRect(x, top, 12, 2); ctx.fillRect(x, top + h - 2, 12, 2);
+    if (signs[i]) {
+      ctx.font = "bold 14px 'Courier New', monospace";
+      ctx.textAlign = i ? "right" : "left";
+      const tx = i ? canvas.width - 16 : 16;
+      ctx.lineWidth = 4; ctx.strokeStyle = "#f8f8f8"; ctx.strokeText(signs[i], tx, top - 8);
+      ctx.fillStyle = "#282028"; ctx.fillText(signs[i], tx, top - 8);
+    }
+  });
+  // lights out: once in the second room, and slowly as you wait in the third
+  let black = 0;
+  if (l.stage === 1 && l.dark === 1) black = 0.97;
+  if (l.stage === 2) black = Math.min(0.7, l.still / RTU_WAIT_SECONDS * 0.7);
+  if (black > 0) {
+    ctx.fillStyle = "rgba(4, 4, 10, " + black + ")";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+}
+
 function updateClassroom(dt) {
+  updateRtuLoop(dt);
   updateRtuScene(dt);
   if (!inRtuClassroom) return; // it took you
   let moveDistance = player.speed * dt;
@@ -5531,13 +5684,21 @@ function updateClassroom(dt) {
   const rtuWallX = canvas.width - 12 - player.size;
   const atDoor = player.y >= rtuClassroomDoor.y &&
                  player.y + player.size <= rtuClassroomDoor.y + rtuClassroomDoor.height;
-  if (atDoor && nextX > canvas.width - player.size) {
-    exitRtuClassroom();
+  if (atDoor && nextX > canvas.width - player.size && rtuDoorsOpen()) {
+    if (rtuLoop) rtuLoopChoose("E");
+    else if (rtuLoopNeeded()) rtuLoopStage(0, "You walked out... into Room 304. Every chair is taken. Two doors. Somewhere on these desks, someone left you a way out.");
+    else if (rtuHintStage() === 3) rtuAskName();
+    else exitRtuClassroom();
+    return;
+  }
+  const atWestDoor = Boolean(rtuLoop) && atDoor && rtuDoorsOpen();
+  if (atWestDoor && nextX < 0) {
+    rtuLoopChoose("W");
     return;
   }
 
-  nextX = Math.max(12, nextX);
-  if (!atDoor) nextX = Math.min(rtuWallX, nextX);
+  if (!atWestDoor) nextX = Math.max(12, nextX);
+  if (!atDoor || !rtuDoorsOpen()) nextX = Math.min(rtuWallX, nextX);
   let collidedX = false;
 
   if (checkCollision(nextX, player.y, player.size, player.size, rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height + 4)) {
@@ -5566,7 +5727,7 @@ function updateClassroom(dt) {
   if (keys["w"] || keys["arrowup"]) nextY -= moveDistance;
   if (keys["s"] || keys["arrowdown"]) nextY += moveDistance;
   nextY = Math.max(20, Math.min(canvas.height - player.size - 12, nextY));
-  if (player.x > rtuWallX) {
+  if (player.x > rtuWallX || player.x < 12) {
     nextY = Math.max(rtuClassroomDoor.y, Math.min(rtuClassroomDoor.y + rtuClassroomDoor.height - player.size, nextY));
   }
 
