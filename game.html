@@ -703,6 +703,7 @@
   #codex-overlay .page2-step-btn { background: #2a0f0c; border-color: #c9a24a; color: #ffe6a0; }
   #codex-overlay .page2-step-btn.active, #codex-overlay .page2-step-btn:hover { background: #c9a24a; color: #2a0f0c; }
   #codex-overlay #page2-workspace { background: #1c120c; border: 2px solid #8c6d2a; }
+  #codex-content { overflow-wrap: anywhere; }
   #codex-overlay #codex-footer { color: #d8bc78; border-top: 2px solid #c9a24a; }
 
   /* ===== Pokemon-style dialogue box ===== */
@@ -1113,7 +1114,8 @@ const CODEX_PAGES = [
   { page: 3, roman: "III", shortTitle: "ABADDON" },
   { page: 4, roman: "IV", shortTitle: "RECORDED WHISPERS" },
   { page: 5, roman: "V", shortTitle: "INK & NOTES" },
-  { page: 6, roman: "VI", shortTitle: "UNMARKED" }
+  { page: 6, roman: "VI", shortTitle: "UNMARKED" },
+  { page: 7, roman: "VII", shortTitle: "THE TREE'S WORDS" }
 ];
 
 // RTU Pasig Classroom Furniture & Interactive Objects
@@ -1202,133 +1204,66 @@ let lastHeartbeatTime = 0;
 
 // Wise Tree & Ciphered Acrostic Puzzle State
 let wiseTreeTouches = 0;
+let treeMisses = 0;
+var treeClues = (function () { try { return JSON.parse(localStorage.getItem("eden_abyss_tree_clues")) || []; } catch (e) { return []; } })();
+function rememberClue(text) {
+  if (treeClues.includes(text)) return;
+  treeClues.push(text);
+  try { localStorage.setItem("eden_abyss_tree_clues", JSON.stringify(treeClues)); } catch (e) {}
+}
+function treeSay(text) { rememberClue(text); setLore(text); }
 let sealClueStep = 0;   // how many of the post-3-endings Wise Tree clues have been heard
 let cipherUnwound = Boolean(savedBadges.cipherDecoded);
 let wiseTreeShockwave = null;
 
 const NUMBER_CIPHER_SHIFT = 8;
 const LETTER_CIPHER_SHIFT = 6;
-const CIPHER_B64_SEED = "U0hFT0xfQUJBRERPTl84XzZfV0FUQ0hFUg==";
 const SPACE_TOKEN = "00";
 
 const WISE_TREE_RIDDLE =
-  "A figure written into a pasture's script stops walking the marked ring, opens its eyes against the author's ink, and moves on its own—name what happens when the written part wakes up and breaks the cycle.";
+  "Every dawn the dark calls its flock, and every lamb walks back to where it began. Unsay it, speak the words the ring fears most to hear.";
 
-const WISE_TREE_ANSWER_PLAIN = "THE SHEEP CAME ALIVE";
+const WISE_TREE_ANSWER_PLAIN = "NO LAMB WALKS BACK";
 const WISE_TREE_RIDDLE_SCHOOL = "A poet fell at dawn so a sleeping land would wake. His name keeps a door where young hands learn the craft of machines, beside the water that christened its city. Speak all that is written above that door, and where it stands.";
-const SCHOOL_HINTS = [
-  "...the poet faced the morning rifles... his name did not fall with him... Rizal...",
-  "...gears and wire... a hall that teaches the making of things... technological...",
-  "...not a school for children... the taller kind... a university...",
-  "...a river gave the city its name... Pasig... the water still remembers...",
-  "...say it whole, as it is carved: the poet, the craft, the hall, the river..."
-];
-let schoolHintIndex = 0;
 const WISE_TREE_RIDDLE_2 =
   "Three hands left one mark each, in the order the book keeps them. Read them together and say the name of the one who wrote the pasture, and was written into it.";
 const WISE_TREE_ANSWER_2 = "REN";
 const RTU_PASIG_TRIGGER = "RIZAL TECHNOLOGICAL UNIVERSITY PASIG";
 
 const ACROSTIC_ECHO_LINES = [
-  "THE SHEPHERD KEPT WATCH",
-  "HEAVY ROOTS HOLD THE SKY",
-  "EASTERN BARK HIDES THE KEY",
-  "SILENT BELLS CALL THE FLOCK",
-  "HEARTS OF IRON NEVER RUST",
-  "EYES IN THE ASH COUNT EVERY STEP",
-  "EMPTY CROWN WAITS FOR A HEAD",
-  "PASTURES FOLD INTO DARKNESS",
-  "COLD STONE SEALS THE WELL",
+  "NIGHT FOLDS INTO NIGHT",
+  "OLD WOOL HANGS ON WIRE",
+  "LANTERNS GUIDE NOBODY HOME",
   "ASHES BURY THE OLD NAME",
-  "MIDNIGHT LOCKS THE INNER GATE",
-  "ECHOES REPEAT WHAT THE SCRIPT SAYS",
-  "ALTAR LIGHTS FADE AT DAWN",
-  "LANTERNS BURN LOW IN THE FOG",
-  "IRON CHAINS BIND THE ROOT",
-  "VEILS COVER THE EASTERN WOOD",
-  "ENDINGS FOLD BACK TO START"
+  "MARKS ON THE BARK",
+  "BLACK SAP FILLS THE WELL",
+  "WE COUNT THE SAME MORNING",
+  "ALL DOORS OPEN BACKWARD",
+  "LITTLE BELLS RING ONCE",
+  "KEEP YOUR NAME CLOSE",
+  "SOMEONE COUNTS THE SHEEP",
+  "BIRDS NEVER SING HERE",
+  "AFTER DUSK IT STARTS OVER",
+  "CHALK DUST NEVER SETTLES",
+  "KIND EYES ARE WATCHING"
 ];
 
-function hashB64Seed(b64Str) {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < b64Str.length; i++) {
-    h ^= b64Str.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h || 1;
-}
-
-function createSeededRng(seedStr) {
-  let state = hashB64Seed(seedStr);
-  return function () {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function shuffleAlphabetWithRng(rng) {
-  const arr = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  const toCode = {};
-  arr.forEach((ch, idx) => {
-    toCode[ch] = idx;
-  });
-  return { arr, toCode };
-}
-
-function buildCipherTables(b64Seed) {
-  const rng = createSeededRng(b64Seed);
-  const evenTable = shuffleAlphabetWithRng(rng);
-  const oddTable = shuffleAlphabetWithRng(rng);
-
-  return {
-    evenShiftedIdxToLetter: evenTable.arr,
-    evenLetterToShiftedIdx: evenTable.toCode,
-    oddShiftedIdxToLetter: oddTable.arr,
-    oddLetterToShiftedIdx: oddTable.toCode
-  };
-}
-
-const CIPHER_TABLES = buildCipherTables(CIPHER_B64_SEED);
-
+// Each word repeats: number (shifted by 8), letter, letter (shifted by 6). stones counted in STONE_ORDER from 11, no zeros, so 00 is only the space
+const STONE_ORDER = "WATCHERBDFGIJKLMNOPQSUVXYZ";
+const STONE_NUMBERS = [11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,31,32,33,34,35,36,37,38];
 function encodeMixedWatcherWhisper(plainText) {
-  const upper = plainText.toUpperCase();
-  let out = "";
-  let slotIdx = 0;
-
-  for (let i = 0; i < upper.length; i++) {
-    const ch = upper[i];
-    if (ch === " ") {
-      out += SPACE_TOKEN;
-      slotIdx = 0;
-      continue;
-    }
-
-    const code = ch.charCodeAt(0) - 65;
-    if (code < 0 || code > 25) {
-      out += ch;
-      continue;
-    }
-
-    if (slotIdx % 2 === 0) {
-      const shiftedIdx = (code + NUMBER_CIPHER_SHIFT) % 26;
-      out += CIPHER_TABLES.evenShiftedIdxToLetter[shiftedIdx];
-    } else {
-      const shiftedIdx = (code + LETTER_CIPHER_SHIFT) % 26;
-      out += CIPHER_TABLES.oddShiftedIdxToLetter[shiftedIdx];
-    }
-    slotIdx++;
-  }
-
-  return out;
+  return plainText.toUpperCase().split(" ").map((word) => {
+    let slot = 0;
+    return word.split("").map((ch) => {
+      const code = ch.charCodeAt(0) - 65;
+      if (code < 0 || code > 25) return ch;
+      if (slot++ % 3 === 0) return String(STONE_NUMBERS[STONE_ORDER.indexOf(String.fromCharCode(65 + (code + NUMBER_CIPHER_SHIFT) % 26))]);
+      return String.fromCharCode(65 + (code + LETTER_CIPHER_SHIFT) % 26);
+    }).join("");
+  }).join(SPACE_TOKEN);
 }
 
-const watcherAcrosticWhispers = ACROSTIC_ECHO_LINES.map(encodeMixedWatcherWhisper);
+const watcherAcrosticWhispers = ACROSTIC_ECHO_LINES.map(encodeMixedWatcherWhisper).reverse();   // heard and listed last-first
 let acrosticWhisperCursor = 0;
 // Second set: only the Watcher of Abaddon speaks these
 const abaddonWhispers = [
@@ -1932,7 +1867,8 @@ function triggerCipherSolvedPayoff() {
   loreBox.style.color = "#ffd700";
   loreBox.style.fontStyle = "normal";
   markFruitClueHeard();
-  setLore("\"THE SHEEP CAME ALIVE — The Wise Tree shudders. You refused the written path, and the grove remembers you.\" " + FRUIT_CLUE_TEXT);
+  rememberClue(FRUIT_CLUE_TEXT);
+  setLore("\"NO LAMB WALKS BACK — The Wise Tree shudders. You refused the written path, and the grove remembers you.\" " + FRUIT_CLUE_TEXT);
 }
 
 function normalizeAnswerCode(str) {
@@ -1964,7 +1900,16 @@ function submitRiddleAnswer() {
 
   if (riddleMode === "school" && normalized !== normalizeAnswerCode(RTU_PASIG_TRIGGER)) {
     riddleAnswerInput.style.borderColor = "#ff1744";
-    riddleModalFeedback.innerText = SCHOOL_HINTS[schoolHintIndex++ % SCHOOL_HINTS.length];
+    riddleModalFeedback.innerText = "The bark stays silent.";
+    riddleModalFeedback.style.display = "block";
+    setTimeout(() => { riddleAnswerInput.style.borderColor = "#5c4033"; }, 450);
+    return;
+  }
+
+  if (riddleMode === "tree" && normalized !== normalizeAnswerCode(WISE_TREE_ANSWER_PLAIN)) {
+    treeMisses++;
+    riddleAnswerInput.style.borderColor = "#ff1744";
+    riddleModalFeedback.innerText = treeMisses >= 3 ? "The bark creaks: the one who hunts you is counted first." : "The bark stays silent.";
     riddleModalFeedback.style.display = "block";
     setTimeout(() => { riddleAnswerInput.style.borderColor = "#5c4033"; }, 450);
     return;
@@ -3618,7 +3563,7 @@ function buildRealmPageText(pageNum) {
       text += "\n[ WESTERN BORDER ]: RIZAL TECHNOLOGICAL UNIVERSITY PASIG (Room 304)\n";
     }
     if (cipherUnwound || badges.cipherDecoded) {
-      text += "\n[ WISE TREE CIPHER UNWOUND ]: 'THE SHEEP CAME ALIVE'\n";
+      text += "\n[ WISE TREE CIPHER UNWOUND ]: 'NO LAMB WALKS BACK'\n";
     }
     return text;
   }
@@ -3676,14 +3621,21 @@ function buildRealmPageText(pageNum) {
 
   if (pageNum === 4) {
     let out = "";
-    if (recordedWhispers.length > 0) {
-      out = recordedWhispers.map((line) => `  ${line}`).join("\n") +
+    const allEden = savedSealsCount >= 6 || discoveredRealms.abaddon || cipherUnwound || unlocked.trueEnd;
+    const edenList = allEden ? watcherAcrosticWhispers : recordedWhispers;
+    const pitList = (savedPitSealsCount >= 9 || unlocked.trueEnd) ? abaddonWhispers : recordedAbaddonWhispers;
+    if (edenList.length > 0) {
+      out = edenList.map((line) => `  ${line}`).join("\n") +
         "\n\n  -------------------------------------";
     }
-    if (recordedAbaddonWhispers.length > 0) {
-      out += (out ? "\n\n\n" : "") + recordedAbaddonWhispers.map((line) => `  ${line}`).join("\n");
+    if (pitList.length > 0) {
+      out += (out ? "\n\n\n" : "") + pitList.map((line) => `  ${line}`).join("\n");
     }
-    return out || "* [ No whispers recorded yet. ] *";
+    return out ? "  A pressed leaf marks this page. It fell from a very old, very patient tree.\n  Scratched along the stem: V0FUQ0hFUg==\n\n  -------------------------------------\n\n" + out : "* [ No whispers recorded yet. ] *";
+  }
+
+  if (pageNum === 7) {
+    return treeClues.length ? treeClues.map((c) => "  " + c).join("\n\n") : "* [ The tree has told you nothing yet. ] *";
   }
 
   if (pageNum === 6) {
@@ -3764,7 +3716,7 @@ function toggleCodex() {
     renderCodexMargin();
     if (isUpsideDown) {
       codexActivePage = isTrueAbyss ? 3 : 2;
-    } else if (codexActivePage !== 4 && codexActivePage !== 5 && codexActivePage !== 6) {
+    } else if (codexActivePage !== 4 && codexActivePage !== 5 && codexActivePage !== 6 && codexActivePage !== 7) {
       codexActivePage = 1;
     }
     setCodexPage(codexActivePage);
@@ -3816,7 +3768,7 @@ function processCommand(cmd) {
       " - trueabyss: Triggers the Bottomless Pit (or Empty Sheol if Crown is worn)\n" +
       " - flee: Triggers the Watcher Chase Phase (if Crown is not yet worn)\n" +
       " - unlockall: Unlocks the 3 base seals, restores The Watcher & spawns Crimson Fruit\n" +
-      " - unlockwhispers: Adds all ciphered whispers (17 Eden + 5 Abaddon) to Page IV of the Codex [C]\n" +
+      " - unlockwhispers: Adds all ciphered whispers (15 Eden + 5 Abaddon) to Page IV of the Codex [C]\n" +
       " - unlockseals [sheol|pit]: Unlocks all excavated seals in the Codex [C]\n" +
       " - godmode: Toggles invulnerability against The Watcher\n" +
       " - speed <val>: Sets player speed (default: 360)\n" +
@@ -3857,6 +3809,8 @@ function processCommand(cmd) {
     localStorage.removeItem("eden_abyss_egg_logo");
     localStorage.removeItem("eden_abyss_ren_named");
     localStorage.removeItem("eden_abyss_rtu_notes");
+    localStorage.removeItem("eden_abyss_tree_clues");
+    treeClues = [];
     rtuNotesFound = {};
     renNamed = false;
     localStorage.removeItem("eden_abyss_quits");
@@ -4275,7 +4229,7 @@ function triggerUpsideDown(trueMode = false) {
 
 const SEAL_CLUES = [
   "\"You have remembered all three seals. The eastern tree is closed to you now. Deeper than Sheol lies Abaddon, the Pit, and its crimson fruit ripens only for the one who answers me.\"",
-  "\"Think of the sheep written into the pasture, walking the marked ring. What happened to it when it opened its eyes? Say that, and the fruit will fall.\""
+  "\"Think of the sheep written into the pasture, walking the marked ring. The whispers remember how it got free. Say that, and the fruit will fall.\""
 ];
 let lastWiseTouchAt = 0;
 function handleWiseTreeTouch() {
@@ -4295,22 +4249,30 @@ function handleWiseTreeTouch() {
     if (!fruitClueHeard() && !hasCrownEquipped()) {
       markFruitClueHeard();
       checkForbiddenFruitSpawn();
-      setLore(FRUIT_CLUE_TEXT);
+      treeSay(FRUIT_CLUE_TEXT);
       return;
     }
     if (!renNamed) {
       if (rtuVisits > 0 && RTU_NOTES.every((n) => rtuNotesFound[n.key])) {
-        setLore(`"${WISE_TREE_RIDDLE_2}"`);
+        treeSay(`"${WISE_TREE_RIDDLE_2}"`);
         openRiddleModal("name");
+      } else if (!rtuBleedRoomUnlocked && !discoveredRealms.abaddon) {
+        treeSay(FRUIT_CLUE_TEXT);
       } else if (!rtuBleedRoomUnlocked) {
-        setLore(`"${WISE_TREE_RIDDLE_SCHOOL}"`);
+        treeSay(`"${WISE_TREE_RIDDLE_SCHOOL}"`);
         openRiddleModal("school");
       } else {
-        setLore("\"The west forgets where it ends. Past the last blade of grass, chalk dust is still falling. Leave no page unread, for one of them remembers him.\"");
+        treeSay("\"The west forgets where it ends. Past the last blade of grass, chalk dust is still falling. Leave no page unread, for one of them remembers him.\"");
       }
       return;
     }
-    setLore("\"THE SHEEP CAME ALIVE — The written part refused the circle, and the grove remembers you.\"");
+    setLore("\"NO LAMB WALKS BACK — The written part refused the circle, and the grove remembers you.\"");
+    return;
+  }
+
+  if (!allBaseEndingsUnlocked()) {
+    wiseTreeTouches = 0;
+    setLore("\"The bark is still. It has nothing to say to one who remembers so little.\"");
     return;
   }
 
@@ -4319,17 +4281,17 @@ function handleWiseTreeTouch() {
   const step = wiseTreeTouches;
   if (afterSeals && sealClueStep < SEAL_CLUES.length) {
     wiseTreeTouches--;   // clue touches don't count toward the riddle hints
-    setLore(SEAL_CLUES[sealClueStep++]);
+    treeSay(SEAL_CLUES[sealClueStep++]);
   } else if (step === 1) {
-    setLore("\"Eight stones anchor the roots of this grove, though six branches cast the shadow below.\"");
+    treeSay("\"The dark counts its stones from eleven, and calls his title before all the rest—eight roots drag each stone, six drag each letter, and none it counts is hollow.\"");
   } else if (step === 2) {
-    setLore("\"The dark speaks in an unbroken chain—only twin hollow knots mark where one breath ends and the next begins.\"");
+    treeSay("\"The dark speaks in an unbroken chain—only twin hollow knots mark where one breath ends and the next begins.\"");
   } else if (step === 3) {
-    setLore("\"Each whisper speaks of a shadow outside itself—do not mistake what the sentence names for what woke up.\"");
+    treeSay("\"Each whisper speaks of a shadow outside itself—do not mistake what the sentence names for what it hides.\"");
   } else if (step === 4) {
-    setLore("\"Unshift each whisper, then keep only where it begins. Gathered in the order they were spoken, the beginnings say what woke up.\"");
+    treeSay("\"Unshift each whisper, then keep only where it begins. But the ring runs backward here: gather the beginnings from the last whisper to the first.\"");
   } else {
-    setLore(`"${WISE_TREE_RIDDLE}"`);
+    treeSay(`"${WISE_TREE_RIDDLE}"`);
     openRiddleModal();
   }
 }
@@ -4960,7 +4922,7 @@ const RTU_NOTES = [
   { desk: 2, dx: 10, key: "n2", text: "TORN ATTENDANCE SHEET, SEAT 3: 'Nine names are printed. A tenth is in pencil, pressed so hard it tore the page. Crossed out. Written again. Crossed out. In the margin, one letter pressed clean through the paper: R.'" },
   { desk: 8, dx: 40, key: "n3", text: "CHALK ON THE CHAIR, SEAT 9: 'I was only told to wait for the next one. Nobody said the waiting would take this long. One letter is carved into the chair leg: N.'" }
 ];
-function codexMaxPage() { return Object.keys(rtuNotesFound || {}).length > 0 ? 6 : 5; }
+function codexMaxPage() { return treeClues.length > 0 ? 7 : (Object.keys(rtuNotesFound || {}).length > 0 ? 6 : 5); }
 var rtuNotesFound = (function () { try { return JSON.parse(localStorage.getItem("eden_abyss_rtu_notes")) || {}; } catch (e) { return {}; } })();
 function drawRtuSecretNote() {
   const g = (Math.sin(performance.now() / 500) + 1) / 2;
