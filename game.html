@@ -3077,7 +3077,8 @@ function secretItems() {
     { n: "DESK NOTE: SEAT 3", c: "#e8dcb8", got: Boolean(rtuNotesFound.n2), ic: Q_IC, tag: "SECRET", mask: true },
     { n: "DESK NOTE: SEAT 7", c: "#e8dcb8", got: Boolean(rtuNotesFound.n1), ic: Q_IC, tag: "SECRET", mask: true },
     { n: "DESK NOTE: SEAT 9", c: "#e8dcb8", got: Boolean(rtuNotesFound.n3), ic: Q_IC, tag: "SECRET", mask: true },
-    { n: "THE LOGO NOTE", c: "#42a5f5", got: eggLogo, ic: eggLogo ? PAPER_IC : Q_IC, tag: eggLogo ? "BADGE" : "SECRET" }
+    { n: "THE LOGO NOTE", c: "#42a5f5", got: eggLogo, ic: eggLogo ? PAPER_IC : Q_IC, tag: eggLogo ? "BADGE" : "SECRET" },
+    { n: "THE FOURTH STONE", c: "#ffd54f", got: fourthStoneFound(), ic: fourthStoneFound() ? PAPER_IC : Q_IC, tag: fourthStoneFound() ? "BADGE" : "SECRET", mask: true }
   ];
   return classroomKnown ? all : all.slice(0, 4);
 }
@@ -3692,6 +3693,9 @@ function buildRealmPageText(pageNum) {
     if (cipherUnwound || badges.cipherDecoded) {
       text += "\n[ WISE TREE CIPHER UNWOUND ]: 'NO LAMB WALKS BACK'\n";
     }
+    if (typeof outskirtsNotes !== "undefined" && outskirtsNotes.length) {
+      text += "\n--- WHAT THE FLOCK SAID ---\n" + outskirtsNotes.map((n) => " * " + n).join("\n") + "\n";
+    }
     return text;
   }
 
@@ -3757,6 +3761,9 @@ function buildRealmPageText(pageNum) {
     }
     if (pitList.length > 0) {
       out += (out ? "\n\n\n" : "") + pitList.map((line) => `  ${line}`).join("\n");
+    }
+    if (typeof wellHeard !== "undefined" && wellHeard.length) {
+      out += (out ? "\n\n\n" : "") + "  -- ROLL CALL, FROM THE WELL --\n" + wellCallsText();
     }
     return out ? "  V0FUQ0hFUg==\n\n  -------------------------------------\n\n" + (settingCalm ? lambCipherKey() : "") + out : "* [ No whispers recorded yet. ] *";
   }
@@ -4459,6 +4466,7 @@ function handleAnomalyTouch() {
 }
 
 function respawnAfterRunEnd() {
+  if (typeof edenReturnHome === "function") edenReturnHome();
   runTime = 0;
   fourthWallDone = false;
   calmBlink.t = -1;
@@ -5886,12 +5894,475 @@ function updateClassroom(dt) {
   glitchTimer += dt * 60;
 }
 
+// ===== Eden Outskirts: connected screens + a wandering flock =====
+// The Meadow (original arena) is screen 0,0. Walk off its north / east / south edge to explore.
+// Away from the Meadow the Meadow's objects are parked off-canvas so none of the old rules can fire.
+PLAYER_PALETTES.npcEwe = { wool: "#fbf1e4", woolD: "#e3cdb0", face: "#6b4a38", eye: "#ffffff", nose: "#e0a3a3" };
+PLAYER_PALETTES.npcRam = { wool: "#d9d2c4", woolD: "#aaa293", face: "#4a382c", eye: "#ffe9a8", nose: "#b88a7a" };
+PLAYER_PALETTES.npcLamb = { wool: "#fffaf0", woolD: "#efdcc0", face: "#8d6b52", eye: "#ffffff", nose: "#f0b8b8" };
+
+const EDEN_OFF = [wiseTree, anomaly, codexChest, item, forbiddenFruit];
+let edenGX = 0, edenGY = 0, edenAway = false;
+let edenHomeTrees = null, edenSaved = [];
+let edenFade = 0;
+const edenBanner = { t: 0, text: "" };
+
+function edenKey(gx, gy) { return gx + "," + gy; }
+function edenDark() { return !settingCalm && (hauntedBySheolThisRun || hasCrownEquipped()); }
+
+function edenNpc(name, x, y, pal, rad, lines, dark, extra) {
+  return Object.assign({ npc: true, name, x, y, hx: x, hy: y, rad, pal, lines, dark, r: 46, cool: 0, i: 0,
+    face: { dir: "down", step: 0, lx: null, ly: null }, tx: x, ty: y, wait: 1 + Math.random() * 2 }, extra || {});
+}
+function edenSpot(x, y, r, lines, dark, extra) { return Object.assign({ npc: false, x, y, r, lines, dark: dark || lines, cool: 0, i: 0 }, extra || {}); }
+
+// A line that starts with "§" is a clue worth keeping: it is written into Codex page I (Eden's Grove) once heard.
+const OUTSKIRTS_NOTES_KEY = "eden_abyss_outskirts_notes";
+let outskirtsNotes = (function () { try { return JSON.parse(localStorage.getItem(OUTSKIRTS_NOTES_KEY)) || []; } catch (e) { return []; } })();
+function outskirtsKeep(line) {
+  if (outskirtsNotes.includes(line)) return;
+  outskirtsNotes.push(line);
+  try { localStorage.setItem(OUTSKIRTS_NOTES_KEY, JSON.stringify(outskirtsNotes)); } catch (e) {}
+}
+
+// The Fold's well calls the roll in the Watcher's own cipher. Same key, same shifts, a new set of words.
+const WELL_CALLS = [
+  "FORTY ENTERED THE FOLD",
+  "ONE LEFT AND THIRTY NINE REMAINED",
+  "NINE SAT AND ONE WROTE",
+  "THE PASTURE WAS WRITTEN AT A DESK",
+  "THE WRITER WAS WRITTEN IN",
+  "A TENTH NAME WAITS IN PENCIL",
+  "THREE SEATS KEPT ONE LETTER EACH",
+  "THE COUNTER ONLY WANTED TO BE COUNTED",
+  "WHEN THE NAME IS WRITTEN THE ROLL IS WHOLE"
+];
+const WELL_CALLS_KEY = "eden_abyss_well_calls";
+let wellHeard = (function () { try { return JSON.parse(localStorage.getItem(WELL_CALLS_KEY)) || []; } catch (e) { return []; } })();
+function wellCallsText() {
+  return wellHeard.slice().sort((a, b) => a - b).map((i) => "  " + encodeMixedWatcherWhisper(WELL_CALLS[i])).join("\n");
+}
+const FOURTH_STONE_KEY = "eden_abyss_fourth_stone";
+function fourthStoneFound() { try { return localStorage.getItem(FOURTH_STONE_KEY) === "true"; } catch (e) { return false; } }
+function edenTrees(list) { return list.map((t) => ({ x: t[0], y: t[1], width: 45, height: 45, style: t[2] || "round" })); }
+
+const EDEN_SCREENS = {
+  "0,0": {
+    name: "EDEN: THE MEADOW", solids: [],
+    talk: [
+      edenNpc("DAISY", 350, 232, "npcEwe", 36, [
+        "Daisy: Gather twenty fruits and you're free. That's what the grove says. Everyone says it.",
+        "Daisy: There's a creek north, an orchard south, and the old fold to the east. Go on. The grass will wait.",
+        "Daisy: If the tree in the corner asks you something, answer it properly. It remembers."
+      ], [
+        "Daisy: Twenty. It said twenty. Why did it say twenty?",
+        "Daisy: Don't stand still. It listens when you stand still.",
+        "Daisy keeps counting under her breath, and the numbers don't match."
+      ], {
+        late: ["Daisy: You unsaid it. The Tree only speaks that way to ones who listen to the dark. Be careful who else is listening."],
+        after: ["Daisy: Somebody was written into the pasture, and now he has a name again. Count us. It's forty. It was always forty."]
+      })
+    ],
+    ground() {}
+  },
+  "0,-1": {
+    name: "CREEK BEND", wash: "rgba(90,150,220,0.07)",
+    trees: edenTrees([[30, 36, "boxy"], [530, 30], [60, 308], [500, 300, "boxy"]]),
+    solids: [{ x: 0, y: 150, w: 260, h: 80, k: "water" }, { x: 340, y: 150, w: 260, h: 80, k: "water" }],
+    talk: [
+      edenNpc("CLOVER", 150, 300, "npcEwe", 40, [
+        "Clover: The water remembers everyone who crossed. It is very polite about it.",
+        "§Clover: Water shows you the truth first, then shows you what it wants. Trust the first ripple. Never the second.",
+        "Clover: Pip says the fruit counts you, not the other way around. Pip says a lot of things.",
+        "Clover: The path east climbs to a pile of stones. Don't take any. They're counted."
+      ], [
+        "Clover does not look at you. \"You smell like somewhere else.\"",
+        "Clover: Don't say its name by the water.",
+        "Clover: Look at the reflection. No, don't. Look at mine."
+      ], {
+        late: ["Clover: The dark speaks in numbers because numbers can't lie. They can only be miscounted."],
+        after: ["Clover: The bridge sign says ONE WAY again. It is the only honest thing left on this side of the water."]
+      }),
+      edenSpot(300, 190, 70, [
+        "A sign on the bridge: ONE WAY. Someone has scratched out ONE and written THIS.",
+        "The planks are warm, as if something just crossed."
+      ], [
+        "The sign now reads: THIS WAY. THIS WAY. THIS WAY.",
+        "Under the bridge, something exhales."
+      ])
+    ],
+    ground(dark) {
+      const t = performance.now() / 260;
+      for (const s of this.solids) {
+        ctx.fillStyle = dark ? "#3a2f26" : "#c8b070"; ctx.fillRect(s.x, s.y - 4, s.w, 4); ctx.fillRect(s.x, s.y + s.h, s.w, 4);
+        ctx.fillStyle = dark ? "#26394a" : "#58a8e0"; ctx.fillRect(s.x, s.y, s.w, s.h);
+        ctx.fillStyle = dark ? "#1b2a38" : "#86ccf4";
+        for (let i = 0; i < s.w; i += 26) for (let j = 0; j < s.h; j += 20) {
+          const o = (Math.floor(t) + i / 26 + j / 20) % 3;
+          ctx.fillRect(s.x + i + o * 4, s.y + j + 6, 10, 2);
+        }
+      }
+      // bridge
+      ctx.fillStyle = "#6e4a26"; ctx.fillRect(258, 144, 84, 92);
+      for (let y = 148; y < 232; y += 9) { ctx.fillStyle = (y / 9) % 2 ? "#b07a42" : "#9c6a38"; ctx.fillRect(264, y, 72, 7); }
+      ctx.fillStyle = "#4a3018"; ctx.fillRect(258, 144, 6, 92); ctx.fillRect(336, 144, 6, 92);
+      if (dark) { // an eye opens in the water, then pretends it never did
+        const o = Math.max(0, Math.sin(t / 6));
+        if (o > 0.15) {
+          ctx.fillStyle = "#e8e8e8"; ctx.beginPath(); ctx.ellipse(130, 192, 16, 8 * o, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ff1744"; ctx.beginPath(); ctx.arc(130 + Math.sin(t / 3) * 4, 192, 4 * o, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+  },
+  "1,-1": {
+    name: "SHEPHERD'S HILL", wash: "rgba(255,210,120,0.07)",
+    trees: edenTrees([[40, 48], [510, 56, "boxy"], [70, 296, "boxy"], [490, 300]]),
+    solids: [{ x: 272, y: 158, w: 56, h: 58, k: "cairn" }],
+    talk: [
+      edenSpot(300, 190, 62, [
+        "§Three stones, stacked by something patient. Tally marks are carved into them, bottom to top: III, VII, IX. A fourth place is left empty.",
+        "The top stone is scratched with a tally. It stops, then starts again, as if somebody lost count on purpose."
+      ], [
+        "The fourth place is no longer empty. You just can't see what sits in it.",
+        "The tally has one more mark than before."
+      ], { cairn: true, after: [
+        "The fourth place holds a stone now, carved with a single word: REN. Under it, in pencil: \"Thank you for waiting.\"",
+        "III, VII, IX, and REN. Three seats and a name. The ring is whole."
+      ] })
+    ],
+    ground(dark) {
+      ctx.fillStyle = dark ? "#6a6048" : "#d4be86";
+      for (let x = 0; x < 262; x += 20) ctx.fillRect(x, 186 + ((x / 20) % 2) * 2, 16, 20);
+      ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(266, 206, 68, 12);
+      const stone = (x, y, w, h) => { ctx.fillStyle = "#161616"; ctx.fillRect(x - 2, y - 2, w + 4, h + 4); ctx.fillStyle = dark ? "#6b6b72" : "#a8aab2"; ctx.fillRect(x, y, w, h); ctx.fillStyle = "#8a8c94"; ctx.fillRect(x, y + h - 5, w, 5); };
+      stone(270, 188, 60, 26); stone(280, 166, 40, 22); stone(288, 150, 24, 16);
+      ctx.font = "bold 11px Courier New"; ctx.textAlign = "center"; ctx.fillStyle = "#26262c";
+      ctx.fillText("III", 300, 206); ctx.fillText("VII", 300, 183); ctx.fillText("IX", 300, 163); ctx.textAlign = "left";
+      if (renNamed && !hasCrownEquipped()) {
+        stone(340, 194, 28, 20);
+        const g = (Math.sin(performance.now() / 500) + 1) / 2;
+        ctx.fillStyle = `rgba(255,224,130,${0.12 + g * 0.18})`; ctx.fillRect(336, 190, 36, 28);
+        ctx.font = "bold 8px Courier New"; ctx.textAlign = "center"; ctx.fillStyle = "#7a5a10"; ctx.fillText("REN", 354, 208); ctx.textAlign = "left";
+      } else {
+        ctx.strokeStyle = dark ? "rgba(255,23,68,0.55)" : "rgba(255,255,255,0.45)"; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.ellipse(350, 204, 12, 7, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
+  },
+  "1,0": {
+    name: "THE RUINED FOLD", wash: "rgba(120,100,70,0.08)",
+    trees: edenTrees([[520, 300, "boxy"]]),
+    solids: [
+      { x: 60, y: 60, w: 160, h: 16, k: "wall" }, { x: 300, y: 60, w: 100, h: 16, k: "wall" },
+      { x: 470, y: 60, w: 16, h: 120, k: "wall" }, { x: 470, y: 232, w: 16, h: 100, k: "wall" },
+      { x: 60, y: 320, w: 120, h: 16, k: "wall" }, { x: 240, y: 320, w: 200, h: 16, k: "wall" },
+      { x: 60, y: 60, w: 16, h: 90, k: "wall" }, { x: 60, y: 212, w: 16, h: 124, k: "wall" },
+      { x: 246, y: 146, w: 60, h: 56, k: "well" }
+    ],
+    talk: [
+      edenNpc("TUP", 180, 240, "npcRam", 34, [
+        "Tup: This was a fold once. Forty sheep. We counted every night and the number was always right.",
+        "Tup: A tree in the meadow asks questions. Be kind to it. It has been waiting a long time.",
+        "§Tup: When the roll is called, don't answer and don't move. Count nine slow breaths and it passes over whoever is still. It never works in the meadow. The grass listens too hard.",
+        "Tup: Some doors open only for those who have seen how it all ends. More than once."
+      ], [
+        "Tup: Forty. Forty. Thirty-nine. Did you count the one that left?",
+        "Tup: The well was dry before. Now it breathes.",
+        "Tup will not turn around. \"It's behind you, isn't it. It's always behind someone.\""
+      ], {
+        late: ["Tup: Whoever wrote the pasture wrote us a shepherd to count us. Then he forgot to write himself out."],
+        after: ["Tup: Forty. Thirty-nine, and one. The count is right again, and I finally slept."]
+      }),
+      edenSpot(276, 174, 58, [
+        "A dry well. Far below, chairs scrape across a floor. A bell rings, once, in a room that isn't here.",
+        "You drop a pebble. It lands on something wooden, and a voice says, \"Seat three.\""
+      ], [
+        "The well is full of dark. Something below is calling roll.",
+        "Your name is in the list. It is not where you left it."
+      ], { well: true, after: [
+        "The well is quiet. For the first time you can hear the bottom, and it sounds like a classroom emptying out."
+      ] })
+    ],
+    ground(dark) {
+      for (let y = 36; y < 364; y += 32) for (let x = 36; x < 484; x += 32) {
+        ctx.fillStyle = ((x + y) / 32) % 2 ? "#b79c6a" : "#ae9362"; ctx.fillRect(x, y, 32, 32);
+      }
+      for (const s of this.solids) {
+        if (s.k === "wall") {
+          ctx.fillStyle = "#161616"; ctx.fillRect(s.x - 2, s.y - 2, s.w + 4, s.h + 4);
+          ctx.fillStyle = dark ? "#5c5c62" : "#9a9aa0"; ctx.fillRect(s.x, s.y, s.w, s.h);
+          ctx.fillStyle = "#7c7c82";
+          for (let i = 0; i < Math.max(s.w, s.h); i += 14) { if (s.w > s.h) ctx.fillRect(s.x + i, s.y + 6, 2, 10); else ctx.fillRect(s.x + 4, s.y + i, 10, 2); }
+          ctx.fillStyle = "#5c8a48"; if (s.w > s.h) ctx.fillRect(s.x + 20, s.y, 24, 3); else ctx.fillRect(s.x, s.y + 14, 3, 20);
+        } else {
+          ctx.fillStyle = "#161616"; ctx.fillRect(s.x - 2, s.y - 2, s.w + 4, s.h + 4);
+          ctx.fillStyle = "#8a8a92"; ctx.fillRect(s.x, s.y, s.w, s.h);
+          ctx.fillStyle = dark ? "#2a0406" : "#07090d"; ctx.fillRect(s.x + 8, s.y + 8, s.w - 16, s.h - 16);
+          if (dark) { ctx.fillStyle = "#ff1744"; ctx.fillRect(s.x + 26, s.y + 24, 4, 3); }
+        }
+      }
+    }
+  },
+  "0,1": {
+    name: "THE ORCHARD", wash: "rgba(255,150,170,0.06)",
+    trees: edenTrees([[60, 100], [160, 100], [260, 100, "boxy"], [360, 100], [460, 100], [110, 250], [210, 250], [310, 250, "boxy"], [410, 250], [510, 250]]),
+    solids: [],
+    talk: [
+      edenNpc("PIP", 300, 190, "npcLamb", 56, [
+        "Pip: I found a fruit that fell all by itself! It was looking at me, so I gave it back.",
+        "§Pip: There are nine of us on the list and one more in pencil. If a door ever asks how many, answer for the one in pencil.",
+        "Pip: The big sheep say don't go west when the board is lit. I don't know what a board is.",
+        "Pip: Do you hear the bell? Nobody rings it. It rings anyway."
+      ], [
+        "Pip: Where did everyone go? They were just here. They were just here.",
+        "Pip: There's a room under the grass, and it has my name on a desk.",
+        "Pip is very quiet today. That is the worst part."
+      ], {
+        late: ["Pip: The dark counts from eleven. It skips ten on purpose. Ten is saved for somebody."],
+        after: ["Pip: The pencil name has ink now. He says thank you, but quietly, like he is still in the room."]
+      })
+    ],
+    ground(dark) {
+      ctx.fillStyle = "rgba(60,96,40,0.30)";
+      ctx.fillRect(30, 138, 540, 12); ctx.fillRect(30, 288, 540, 12);
+      const r = pxRand(11);
+      for (let i = 0; i < 18; i++) {
+        const x = 30 + Math.floor(r() * 540), y = 70 + Math.floor(r() * 250);
+        ctx.fillStyle = dark ? "#4a1418" : "#d83a3a"; ctx.fillRect(x, y, 5, 5);
+        ctx.fillStyle = "#161616"; ctx.fillRect(x + 1, y - 2, 1, 2);
+      }
+    }
+  }
+};
+
+function edenScreenNow() { return EDEN_SCREENS[edenKey(edenGX, edenGY)]; }
+
+function edenSolidHit(x, y) {
+  const sc = edenScreenNow();
+  if (!sc || !sc.solids) return false;
+  for (const s of sc.solids) if (checkCollision(x, y, player.size, player.size, s.x, s.y, s.w, s.h)) return true;
+  return false;
+}
+
+function edenBlocked(x, y, w, h) {
+  for (const t of forestTrees) if (checkCollision(x, y, w, h, t.x, t.y, t.width, t.height)) return true;
+  const sc = edenScreenNow();
+  if (sc && sc.solids) for (const s of sc.solids) if (checkCollision(x, y, w, h, s.x, s.y, s.w, s.h)) return true;
+  if (!edenAway) for (const o of [wiseTree, anomaly, codexChest]) if (checkCollision(x, y, w, h, o.x, o.y, o.width, o.height)) return true;
+  return false;
+}
+
+function edenPlaceFree(px, py) {
+  const s = player.size, W = canvas.width, H = canvas.height;
+  for (let r = 0; r <= 420; r += 6) {
+    const n = r === 0 ? 1 : 24;
+    for (let a = 0; a < n; a++) {
+      const ang = (a / n) * Math.PI * 2;
+      const x = Math.max(0, Math.min(W - s, px + Math.cos(ang) * r));
+      const y = Math.max(0, Math.min(H - s, py + Math.sin(ang) * r));
+      if (!edenBlocked(x, y, s, s)) return { x, y };
+    }
+  }
+  return { x: px, y: py };
+}
+
+function edenStash() {
+  edenHomeTrees = forestTrees.slice();
+  edenSaved = EDEN_OFF.map((o) => [o, o.x, o.y]);
+  for (const o of EDEN_OFF) { o.x = -1000; o.y = -1000; }
+  edenAway = true;
+}
+
+function edenRestore() {
+  if (!edenAway) return;
+  forestTrees.length = 0;
+  if (edenHomeTrees) forestTrees.push(...edenHomeTrees);
+  for (const [o, x, y] of edenSaved) if (o.x < -500) { o.x = x; o.y = y; }
+  edenAway = false;
+}
+
+function edenReturnHome() {
+  edenRestore();
+  edenGX = 0; edenGY = 0; edenFade = 0; edenBanner.t = 0;
+}
+
+function edenGo(gx, gy) {
+  if (gx === 0 && gy === 0) edenRestore();
+  else {
+    if (!edenAway) edenStash();
+    forestTrees.length = 0;
+    forestTrees.push(...EDEN_SCREENS[edenKey(gx, gy)].trees);
+  }
+  edenGX = gx; edenGY = gy;
+  edenFade = 1;
+  edenBanner.t = 2.4; edenBanner.text = EDEN_SCREENS[edenKey(gx, gy)].name;
+  for (const t of EDEN_SCREENS[edenKey(gx, gy)].talk || []) { t.cool = 1.2; if (t.npc) { t.x = t.hx; t.y = t.hy; t.tx = t.hx; t.ty = t.hy; } }
+}
+
+// Called from the movement code with the position the player is trying to reach.
+function edenEdge(axis, v) {
+  if (isUpsideDown || doorCinematicActive || gameOver || isEmptySheolActive() || inRtuClassroom) return false;
+  const W = canvas.width, H = canvas.height, s = player.size;
+  let dx = 0, dy = 0;
+  if (axis === "x") { if (v < 0) dx = -1; else if (v > W - s) dx = 1; }
+  else { if (v < 0) dy = -1; else if (v > H - s) dy = 1; }
+  if (!dx && !dy) return false;
+  const gx = edenGX + dx, gy = edenGY + dy;
+  if (!EDEN_SCREENS[edenKey(gx, gy)]) return false;
+  edenGo(gx, gy);
+  let nx = player.x, ny = player.y;
+  if (dx > 0) nx = 2; if (dx < 0) nx = W - s - 2;
+  if (dy > 0) ny = 2; if (dy < 0) ny = H - s - 2;
+  const p = edenPlaceFree(nx, ny);
+  player.x = p.x; player.y = p.y;
+  buzz(20);
+  return true;
+}
+
+// Until Room 304 is finished the flock can only bleat. Afterwards you understand them, and their names show.
+const BAA_LIGHT = ["\"Baaa...\"", "\"Baa. Baa-baa.\"", "The sheep tilts its head. \"Baaaaa?\"", "\"Ba-a-a...\" It seems to be trying to tell you something.", "\"Baa.\" It waits, as if you should answer."];
+const BAA_DARK = ["\"Baaa...\" It does not blink.", "\"Baa.\" The sound comes from somewhere behind the sheep.", "\"...baaa...\" It is facing the wrong way.", "No sound at all. Only its mouth, moving."];
+function edenFlockMute(t) { return t.npc && !renNamed && !(hasCrownEquipped() && !settingCalm); }
+
+function edenPool(t) {
+  if (t.npc && hasCrownEquipped() && !settingCalm) return ["A tuft of wool, still warm. Nobody stands here now."];
+  if (edenFlockMute(t)) return edenDark() ? BAA_DARK : BAA_LIGHT;
+  if (edenDark() && t.dark) return t.dark;
+  if (renNamed && t.after) return t.after.concat(t.lines, cipherUnwound && t.late ? t.late : []);
+  return cipherUnwound && t.late ? t.lines.concat(t.late) : t.lines;
+}
+
+function edenTalk(t) {
+  loreBox.style.color = "#e0e0e0"; loreBox.style.fontStyle = "normal";
+  // the well calls the roll in cipher once you have seen Sheol's whispers (the first visit is plain)
+  if (t.well && !renNamed && !edenDark() && t.i > 0 && (discoveredRealms.sheol || unlocked.death || unlocked.revelation)) {
+    const k = (t.i++ - 1) % WELL_CALLS.length;
+    if (!wellHeard.includes(k)) { wellHeard.push(k); try { localStorage.setItem(WELL_CALLS_KEY, JSON.stringify(wellHeard)); } catch (e) {} }
+    loreBox.style.color = "#9ad1ff"; loreBox.style.fontStyle = "italic";
+    setLore("The well calls the roll, and the words are not yours: " + encodeMixedWatcherWhisper(WELL_CALLS[k]));
+    if (codexOpen && codexActivePage === 4) renderCodexRealmPage(4);
+    return;
+  }
+  const pool = edenPool(t);
+  const ck = edenFlockMute(t) ? "b" : "i";
+  t[ck] = t[ck] || 0;
+  let line = pool[t[ck]++ % pool.length];
+  if (t.npc && renNamed && !t.understood && !hasCrownEquipped()) {
+    t.understood = true;
+    line = "The baaas settle into words, as if they were always words. " + line;
+  }
+  if (t.cairn && renNamed && !hasCrownEquipped()) {
+    try { localStorage.setItem(FOURTH_STONE_KEY, "true"); } catch (e) {}
+    playTrueEndingSound();
+  }
+  if (line.charAt(0) === "§") { line = line.slice(1); outskirtsKeep(line); }
+  setLore(line);
+}
+
+function updateEdenOutskirts(dt) {
+  if (isUpsideDown || inRtuClassroom || gameOver) return;
+  if (edenFade > 0) edenFade = Math.max(0, edenFade - dt / 0.35);
+  if (edenBanner.t > 0) edenBanner.t -= dt;
+  const sc = edenScreenNow();
+  if (!sc || !sc.talk) return;
+  const pcx = player.x + player.size / 2, pcy = player.y + player.size / 2;
+  const gone = hasCrownEquipped() && !settingCalm;
+  for (const t of sc.talk) {
+    if (t.cool > 0) t.cool -= dt;
+    let near = false;
+    if (t.npc && !gone) {
+      near = Math.hypot(pcx - (t.x + 10), pcy - (t.y + 10)) < t.r;
+      if (near) {
+        const dx = pcx - (t.x + 10), dy = pcy - (t.y + 10);
+        t.face.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down");
+      } else if (!edenDark()) { // wander; the dark ones stand perfectly still
+        t.wait -= dt;
+        if (t.wait <= 0 && Math.hypot(t.tx - t.x, t.ty - t.y) < 3) {
+          t.tx = t.hx + (Math.random() * 2 - 1) * t.rad; t.ty = t.hy + (Math.random() * 2 - 1) * t.rad;
+          t.wait = 1.2 + Math.random() * 3;
+        }
+        const d = Math.hypot(t.tx - t.x, t.ty - t.y);
+        if (d > 3) {
+          const step = Math.min(d, 34 * dt), nx = t.x + (t.tx - t.x) / d * step, ny = t.y + (t.ty - t.y) / d * step;
+          if (!edenBlocked(nx, ny, 20, 20) && !checkCollision(nx, ny, 20, 20, player.x, player.y, player.size, player.size)) { t.x = nx; t.y = ny; }
+          else t.tx = t.x, t.ty = t.y;
+        }
+      }
+    } else if (t.npc && gone) {
+      near = Math.hypot(pcx - (t.hx + 10), pcy - (t.hy + 10)) < 30;
+    } else {
+      near = Math.hypot(pcx - t.x, pcy - t.y) < t.r;
+    }
+    if (near && t.cool <= 0 && !isWhispering) { t.cool = 9; edenTalk(t); }
+  }
+}
+
+function drawEdenNpc(n) {
+  const keep = { x: player.x, y: player.y }, face = Object.assign({}, pxFace);
+  Object.assign(pxFace, n.face);
+  player.x = Math.round(n.x); player.y = Math.round(n.y);
+  drawPlayerSprite(n.pal, true);
+  Object.assign(n.face, pxFace);
+  Object.assign(pxFace, face);
+  player.x = keep.x; player.y = keep.y;
+}
+
+function drawEdenScreenGround() {
+  const sc = edenScreenNow();
+  if (!sc) return;
+  if (sc.ground) sc.ground(edenDark());
+  if (sc.wash) { ctx.fillStyle = sc.wash; ctx.fillRect(-20, -20, 640, 440); }
+}
+
+function drawEdenFlock() {
+  const sc = edenScreenNow();
+  if (!sc || !sc.talk) return;
+  const gone = hasCrownEquipped() && !settingCalm;
+  const pcx = player.x + 10, pcy = player.y + 10;
+  for (const t of sc.talk) {
+    if (!t.npc) continue;
+    if (gone) { // only wool is left where the flock stood
+      ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(t.hx + 2, t.hy + 14, 16, 3);
+      ctx.fillStyle = "#161616"; ctx.fillRect(t.hx + 3, t.hy + 9, 14, 8);
+      ctx.fillStyle = "#e8e4e0"; ctx.fillRect(t.hx + 4, t.hy + 10, 12, 6);
+      ctx.fillStyle = "#bfb5b0"; ctx.fillRect(t.hx + 8, t.hy + 13, 6, 3);
+      continue;
+    }
+    drawEdenNpc(t);
+    if (Math.hypot(pcx - (t.x + 10), pcy - (t.y + 10)) < 90) {
+      if (!renNamed) continue;
+      ctx.font = "bold 9px Courier New"; ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillText(t.name, t.x + 11, t.y - 5);
+      ctx.fillStyle = edenDark() ? "#ff8a80" : "#fff6c8"; ctx.fillText(t.name, t.x + 10, t.y - 6);
+      ctx.textAlign = "left";
+    }
+  }
+}
+
+function drawEdenOutskirtsOverlay() {
+  if (edenBanner.t > 0) {
+    const a = Math.max(0, Math.min(1, edenBanner.t / 0.5, (2.4 - edenBanner.t) / 0.3));
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.font = "bold 13px Courier New"; ctx.textAlign = "center";
+    const w = ctx.measureText(edenBanner.text).width + 28;
+    ctx.fillStyle = "#161616"; ctx.fillRect(300 - w / 2 - 2, 10, w + 4, 28);
+    ctx.fillStyle = edenDark() ? "#3a1014" : "#f8f0d8"; ctx.fillRect(300 - w / 2, 12, w, 24);
+    ctx.fillStyle = edenDark() ? "#ff8a80" : "#3a2a18"; ctx.fillText(edenBanner.text, 300, 29);
+    ctx.textAlign = "left";
+    ctx.restore();
+  }
+  if (edenFade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, edenFade)})`; ctx.fillRect(-20, -20, 640, 440); }
+}
+
 function update(dt) {
   if (menuOpen || consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen) {
     if (!menuOpen) stopAllAudio();
     return;
   }
 
+  if (edenAway && (isUpsideDown || gameOver || inRtuClassroom || doorCinematicActive)) edenReturnHome();
   if (!gameOver) runTime += dt;
   updateLiveTimer();
 
@@ -6010,8 +6481,10 @@ function update(dt) {
     if (keys["a"] || keys["arrowleft"]) nextX -= moveDistance;
     if (keys["d"] || keys["arrowright"]) nextX += moveDistance;
 
+    if (!isUpsideDown && edenEdge("x", nextX)) return;
+
     // Smoothly pass through the left border into the RTU Pasig Classroom once unlocked
-    if (!isUpsideDown && rtuBleedRoomUnlocked && nextX < 0) {
+    if (!isUpsideDown && rtuBleedRoomUnlocked && !edenAway && nextX < 0) {
       enterRtuClassroom();
       return;
     }
@@ -6039,6 +6512,7 @@ function update(dt) {
         touchedChestThisFrame = true;
       }
     }
+    if (!isUpsideDown && edenSolidHit(nextX, player.y)) collidedX = true;
     if (!collidedX) {
       player.x = nextX;
     }
@@ -6046,6 +6520,7 @@ function update(dt) {
     let nextY = player.y;
     if (keys["w"] || keys["arrowup"]) nextY -= moveDistance;
     if (keys["s"] || keys["arrowdown"]) nextY += moveDistance;
+    if (!isUpsideDown && edenEdge("y", nextY)) return;
     nextY = Math.max(0, Math.min(canvas.height - player.size, nextY));
     
     let collidedY = false;
@@ -6069,10 +6544,13 @@ function update(dt) {
         touchedChestThisFrame = true;
       }
     }
+    if (!isUpsideDown && edenSolidHit(player.x, nextY)) collidedY = true;
     if (!collidedY) {
       player.y = nextY;
     }
   }
+
+  updateEdenOutskirts(dt);
 
   const didMove = (Math.abs(player.x - lastPlayerX) > 0.1 || Math.abs(player.y - lastPlayerY) > 0.1);
   if (didMove) {
@@ -6561,6 +7039,7 @@ function draw() {
     const hauntBlend = !isFlickering && hauntedBySheolThisRun && rot < 0.2 ? 0.26 : 0;
 
     drawGrassGround(Math.max(rot, hauntBlend), isFlickering);
+    drawEdenScreenGround();
 
     if (!isFlickering && rot > 0.05) {
       const visiblePatches = Math.ceil(edenRotPatches.length * (rot / 0.75));
@@ -6618,6 +7097,7 @@ function draw() {
     for (const tree of forestTrees) {
       drawTree(tree.x, tree.y, tree.style, rot, false);
     }
+    drawEdenFlock();
 
     drawTree(anomaly.x, anomaly.y, anomaly.style, Math.min(1, rot + 0.25), false);
     drawCalmBlink();
@@ -6635,6 +7115,7 @@ function draw() {
 
     drawEdenMood(isFlickering);
     drawPlayerSprite(godMode ? "god" : (isFlickering ? "flicker" : (hasCrownEquipped() ? "crown" : "normal")));
+    drawEdenOutskirtsOverlay();
 
   } else {
     const emptySheol = isEmptySheolActive();
