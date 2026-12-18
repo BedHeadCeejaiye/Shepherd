@@ -143,6 +143,25 @@
     animation: whisperTremor 0.28s infinite;
   }
 
+  #map-modal {
+    position: absolute;
+    top: 22px;
+    left: 34px;
+    width: 532px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px;
+    box-sizing: border-box;
+    background: radial-gradient(circle, #211c18 0%, #0d0b09 100%);
+    border: 2px solid #8c6623;
+    box-shadow: 0 0 28px rgba(0, 0, 0, 0.88);
+    z-index: 96;
+  }
+  #map-canvas { width: 500px; height: 310px; display: block; background: transparent; border: none; box-shadow: none; border-radius: 0; }
+  #map-status { font-size: 10px; color: #e6d5b8; letter-spacing: 0.5px; text-align: center; line-height: 1.4; }
+
   #logo-note-modal {
     position: absolute;
     top: 52px;
@@ -886,6 +905,11 @@
       </div>
 
       <div class="menu-hint">W A S D / ARROWS to move &nbsp;·&nbsp; ESC to pause</div>
+    </div>
+
+    <div id="map-modal">
+      <canvas id="map-canvas" width="500" height="310"></canvas>
+      <div id="map-status"></div>
     </div>
 
     <div id="codex-pickup-popup">
@@ -2984,6 +3008,7 @@ function claimCodexFromChest() {
 
   if (!codexObtained) {
     codexObtained = true;
+    edenMark("codex");
     localStorage.setItem("eden_abyss_codex_obtained", "true");
     AudioEngine.tone(392.0, 587.33, 0.35, 0.08, "triangle", 0);
     AudioEngine.tone(587.33, 783.99, 0.45, 0.06, "sine", 0.08);
@@ -3407,8 +3432,8 @@ let item = {
 };
 
 const forbiddenFruit = {
-  x: 495,
-  y: 205,
+  x: -1000,
+  y: -1000,
   size: 14,
   active: false
 };
@@ -3434,8 +3459,8 @@ function checkForbiddenFruitSpawn() {
 }
 
 const wiseTree = {
-  x: 60,
-  y: 50,
+  x: -1000, // lives in THE WISE TREE'S GROVE (far north of Eden); see EDEN_SCREENS["0,-2"].place
+  y: -1000,
   width: 45,
   height: 45,
   style: "round"
@@ -3451,12 +3476,17 @@ const forestTrees = [
   { x: 70, y: 290, width: 45, height: 45, style: "round" },
   { x: 190, y: 320, width: 45, height: 45, style: "boxy" },
   { x: 330, y: 300, width: 45, height: 45, style: "round" },
-  { x: 450, y: 280, width: 45, height: 45, style: "boxy" }
+  { x: 450, y: 280, width: 45, height: 45, style: "boxy" },
+  { x: 20, y: 110, width: 45, height: 45, style: "round" },
+  { x: 540, y: 110, width: 45, height: 45, style: "boxy" },
+  { x: 10, y: 335, width: 45, height: 45, style: "round" },
+  { x: 525, y: 335, width: 45, height: 45, style: "round" },
+  { x: 400, y: 350, width: 45, height: 45, style: "boxy" }
 ];
 
 const anomaly = {
-  x: 520,
-  y: 190,
+  x: -1000, // the rotten tree stands at Eden's far east edge; see EDEN_SCREENS["2,0"].place
+  y: -1000,
   width: 45,
   height: 45,
   style: "round"
@@ -3685,7 +3715,7 @@ function buildRealmPageText(pageNum) {
     text += "--- FIELD NOTES ---\n";
     text += "'At first, everything felt gentle and safe—like a warm song playing on repeat until I stopped questioning why the breeze never changed direction.\n";
     text += " Whenever I stood still too long, the pasture seemed to hold its breath, as if the grass itself had eyes waiting for me to step back into motion.\n";
-    text += " Over in the corner, the Wise Tree felt older than the rest of the grove—like a riddle rooted in bark, waiting for me to notice what was written between the lines.'\n";
+    text += " Far to the north, at the very head of the garden, the Wise Tree felt older than the rest of the grove—like a riddle rooted in bark, waiting for me to notice what was written between the lines.'\n";
 
     if (rtuBleedRoomUnlocked) {
       text += "\n[ WESTERN BORDER ]: RIZAL TECHNOLOGICAL UNIVERSITY PASIG (Room 304)\n";
@@ -3696,6 +3726,7 @@ function buildRealmPageText(pageNum) {
     if (typeof outskirtsNotes !== "undefined" && outskirtsNotes.length) {
       text += "\n--- WHAT THE FLOCK SAID ---\n" + outskirtsNotes.map((n) => " * " + n).join("\n") + "\n";
     }
+    text += edenNotesText();
     return text;
   }
 
@@ -3950,6 +3981,10 @@ function processCommand(cmd) {
     localStorage.removeItem("eden_abyss_rtu_notes");
     localStorage.removeItem(RTU_LOOP_KEY);
     localStorage.removeItem("eden_abyss_tree_clues");
+    localStorage.removeItem("eden_abyss_map_obtained");
+    localStorage.removeItem("eden_abyss_map_marks");
+    localStorage.removeItem("eden_abyss_visited_screens");
+    localStorage.removeItem("eden_abyss_children_met");
     treeClues = [];
     rtuNotesFound = {};
     renNamed = false;
@@ -4189,13 +4224,25 @@ window.addEventListener("keydown", (e) => {
     return;
   }
 
-  if (e.key.toLowerCase() === "c" && !menuOpen && !consoleOpen && !riddleModalOpen && !logoNoteOpen) {
+  if (mapOpen && (e.key === "Escape" || e.key.toLowerCase() === "m" || e.key === "Enter")) {
+    e.preventDefault();
+    closeMap();
+    return;
+  }
+
+  if (e.key.toLowerCase() === "m" && !menuOpen && !consoleOpen && !riddleModalOpen && !logoNoteOpen && !codexOpen && !isUpsideDown && !inRtuClassroom && !gameOver) {
+    e.preventDefault();
+    openMap();
+    return;
+  }
+
+  if (e.key.toLowerCase() === "c" && !menuOpen && !consoleOpen && !riddleModalOpen && !logoNoteOpen && !mapOpen) {
     e.preventDefault();
     toggleCodex();
     return;
   }
 
-  if (menuOpen || consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen) return;
+  if (menuOpen || consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen || mapOpen) return;
 
   keys[e.key.toLowerCase()] = true;
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(e.key.toLowerCase())) {
@@ -4376,6 +4423,7 @@ function handleWiseTreeTouch() {
   const nowT = performance.now();
   if (nowT - lastWiseTouchAt < 700) return;   // one touch per beat, so the clues are readable
   lastWiseTouchAt = nowT;
+  edenMark("wise");
   wiseTreeTouches++;
   clearMovementKeys();
 
@@ -4434,6 +4482,7 @@ function handleWiseTreeTouch() {
 }
 
 function handleAnomalyTouch() {
+  edenMark("rotten");
   forbiddenTouches++;
   shakeTime = 12;
 
@@ -4450,7 +4499,7 @@ function handleAnomalyTouch() {
   if (allBaseEndingsUnlocked() && !hasCrownEquipped()) {
     forbiddenTouches = 0;
     loreBox.style.color = "#ff8a8a";
-    setLore("The bark is sealed. You have already seen what Sheol has to show. The way down is no longer here. Seek the Wise Tree.");
+    setLore("The bark is sealed. You have already seen what Sheol has to show. The way down is no longer here. Seek the Wise Tree, at the far north head of the garden.");
     return;
   }
 
@@ -5894,6 +5943,249 @@ function updateClassroom(dt) {
   glitchTimer += dt * 60;
 }
 
+// ===== Eden in bloom: flowers, berry bushes, fallen fruit =====
+const MEADOW_TREES = forestTrees.slice();
+const EDEN_BLOOM = {};
+function edenBloomFor(key) {
+  if (EDEN_BLOOM[key]) return EDEN_BLOOM[key];
+  const sc = EDEN_SCREENS[key] || {};
+  const rects = [];
+  for (const t of (key === "0,0" ? MEADOW_TREES : (sc.trees || []))) rects.push([t.x - 4, t.y - 6, 54, 56]);
+  for (const s of sc.solids || []) rects.push([s.x - 6, s.y - 6, s.w + 12, s.h + 12]);
+  for (const p of sc.place || []) rects.push([p[1] - 6, p[2] - 6, 57, 57]);
+  if (key === "0,0") rects.push([245, 105, 44, 38]);
+  if (key === "1,-1") rects.push([510, 190, 44, 36]);
+  let seed = 17; for (const ch of key) seed = (seed * 33 + ch.charCodeAt(0)) >>> 0;
+  const r = pxRand(seed);
+  const petals = ["#ff8fb3", "#ffffff", "#ffe066", "#b39ddb", "#ff6b6b", "#7ec8ff", "#ffb74d"];
+  const fruits = ["#8e3a8e", "#d8402f", "#e8a020", "#6b2f6b", "#c0392b"];
+  const free = (x, y, w, h) => !rects.some((q) => x < q[0] + q[2] && x + w > q[0] && y < q[1] + q[3] && y + h > q[1]);
+  const list = [];
+  let tries = 0;
+  for (const [k, n] of [["flower", 46], ["tuft", 18], ["fruit", 8]]) {
+    let c = 0;
+    while (c < n && tries < 3000) {
+      tries++;
+      const w = k === "bush" ? 18 : 9, h = k === "bush" ? 14 : 9;
+      const x = 8 + Math.floor(r() * (584 - w)), y = 8 + Math.floor(r() * (384 - h));
+      if (!free(x, y, w, h)) continue;
+      list.push({ k, x, y, c: (k === "fruit" || k === "bush") ? fruits[Math.floor(r() * fruits.length)] : petals[Math.floor(r() * petals.length)] });
+      c++;
+    }
+  }
+  return (EDEN_BLOOM[key] = list);
+}
+function drawEdenBloom() {
+  const list = edenBloomFor(edenKey(edenGX, edenGY));
+  const rot = typeof getEdenRotLevel === "function" ? getEdenRotLevel() : 0;
+  const dark = edenDark();
+  const wilt = dark ? 0.8 : Math.min(0.85, rot * 1.1);
+  const tone = (c) => wilt > 0.02 ? lerpColor(c, dark ? "#3a3a3a" : "#6b5a3a", wilt) : c;
+  const tt = performance.now() / 700;
+  for (const f of list) {
+    const x = f.x, y = f.y;
+    if (f.k === "tuft") {
+      ctx.fillStyle = tone("#3f7f34"); ctx.fillRect(x + 3, y, 1, 6); ctx.fillRect(x + 1, y + 2, 1, 4); ctx.fillRect(x + 5, y + 1, 1, 5);
+    } else if (f.k === "flower") {
+      const sw = Math.round(Math.sin(tt + x * 0.13) * 0.6);
+      ctx.fillStyle = tone("#3f7f34"); ctx.fillRect(x + 4, y + 6, 1, 3);
+      ctx.fillStyle = tone(f.c);
+      ctx.fillRect(x + 3 + sw, y, 3, 2); ctx.fillRect(x + 1 + sw, y + 2, 2, 3); ctx.fillRect(x + 6 + sw, y + 2, 2, 3); ctx.fillRect(x + 3 + sw, y + 5, 3, 1);
+      ctx.fillStyle = tone("#ffd23a"); ctx.fillRect(x + 3 + sw, y + 2, 3, 3);
+    } else if (f.k === "bush") {
+      ctx.fillStyle = "#161616"; ctx.fillRect(x - 1, y + 1, 20, 14);
+      ctx.fillStyle = tone("#3a7d2e"); ctx.fillRect(x, y + 3, 18, 11);
+      ctx.fillStyle = tone("#4c9a3f"); ctx.fillRect(x + 2, y + 1, 14, 5);
+      ctx.fillStyle = tone(f.c); ctx.fillRect(x + 3, y + 6, 3, 3); ctx.fillRect(x + 10, y + 4, 3, 3); ctx.fillRect(x + 13, y + 9, 3, 3); ctx.fillRect(x + 6, y + 10, 3, 3);
+    } else {
+      ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(x, y + 7, 8, 2);
+      ctx.fillStyle = "#161616"; ctx.fillRect(x, y + 1, 8, 7);
+      ctx.fillStyle = tone(f.c); ctx.fillRect(x + 1, y + 2, 6, 5);
+      ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.fillRect(x + 2, y + 3, 2, 1);
+      ctx.fillStyle = tone("#3f9c3a"); ctx.fillRect(x + 4, y, 3, 2);
+    }
+  }
+}
+function edenDrawGold(dark) {
+  const r = pxRand(91);
+  for (let i = 0; i < 16; i++) {
+    const x = 20 + Math.floor(r() * 550), y = 40 + Math.floor(r() * 320), gold = r() < 0.6;
+    if (x > 250 && x < 380 && y > 140 && y < 230) continue;
+    if (gold) { ctx.fillStyle = "#161616"; ctx.fillRect(x - 1, y - 1, 6, 5); ctx.fillStyle = dark ? "#8a7a3a" : "#f0c030"; ctx.fillRect(x, y, 4, 3); ctx.fillStyle = "rgba(255,255,220,0.7)"; ctx.fillRect(x, y, 1, 1); }
+    else { ctx.fillStyle = "#0a0a0c"; ctx.fillRect(x - 1, y - 1, 7, 5); ctx.fillStyle = dark ? "#26262c" : "#3a3a44"; ctx.fillRect(x, y, 5, 3); }
+  }
+}
+function edenDrawMapChest() {
+  const x = 520, y = 200, w = 24, h = 18;
+  ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(x - 1, y + h - 2, w + 2, 4);
+  const lock = mapObtained ? "#1a1008" : "#ffd700", wood = mapObtained ? "#4a3a2a" : "#7a4a24", band = mapObtained ? "#2a1a14" : "#c9a227";
+  const spr = asciiSprite("mapchest" + lock + wood + band,
+    ["..bbbbbb..", ".bttttttb.", "bttttttttb", "bbbbbbbbbb", "bttbggbttb", "bttbggbttb", "bttttttttb", "bbbbbbbbbb"],
+    { b: band, t: wood, g: lock }, "#1a0f08");
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(spr, x - 2, y - 2, w + 4, h + 4); ctx.restore();
+  if (!mapObtained && Math.sin(performance.now() / 300) > 0.6) { ctx.fillStyle = "#fff6b0"; ctx.fillRect(x + 4, y - 6, 2, 2); ctx.fillRect(x + 18, y - 3, 2, 2); }
+}
+
+// ===== The Torn Map: second chest, [M] to read =====
+const MAP_KEY = "eden_abyss_map_obtained", VISIT_KEY = "eden_abyss_visited_screens", MET_KEY = "eden_abyss_children_met";
+const MAP_ROOMS = [
+  { k: "0,-2", n: "WISE TREE'S GROVE", gx: 0, gy: -2 }, { k: "0,-1", n: "THE RIVER", gx: 0, gy: -1 },
+  { k: "1,-1", n: "HAVILAH'S HILL", gx: 1, gy: -1 }, { k: "0,0", n: "THE MEADOW", gx: 0, gy: 0 },
+  { k: "1,0", n: "ABEL'S FOLD", gx: 1, gy: 0 }, { k: "2,0", n: "THE EAST GATE", gx: 2, gy: 0 },
+  { k: "0,1", n: "THE ORCHARD", gx: 0, gy: 1 }
+];
+const MARK_KEY = "eden_abyss_map_marks";
+const MAP_LANDMARKS = [
+  { id: "wise", k: "0,-2", label: "Wise Tree" }, { id: "cairn", k: "1,-1", label: "Cairn" },
+  { id: "chest", k: "1,-1", label: "Map chest" }, { id: "well", k: "1,0", label: "Dry well" },
+  { id: "sword", k: "2,0", label: "Flaming sword" }, { id: "rotten", k: "2,0", label: "Rotten tree" },
+  { id: "codex", k: "0,0", label: "Codex chest" }
+];
+let edenMarks = (function () { try { return JSON.parse(localStorage.getItem(MARK_KEY)) || {}; } catch (e) { return {}; } })();
+function edenMark(id) {
+  if (edenMarks[id]) return;
+  edenMarks[id] = true;
+  try { localStorage.setItem(MARK_KEY, JSON.stringify(edenMarks)); } catch (e) {}
+}
+const CHILDREN = ["DAISY", "CLOVER", "TUP", "PIP", "BRAM", "FERN", "FIG", "SAGE", "LARK"];
+let mapObtained = (function () { try { return localStorage.getItem(MAP_KEY) === "true"; } catch (e) { return false; } })();
+let edenVisited = (function () { try { return JSON.parse(localStorage.getItem(VISIT_KEY)) || {}; } catch (e) { return {}; } })();
+edenVisited["0,0"] = true;
+let childrenMet = (function () { try { return JSON.parse(localStorage.getItem(MET_KEY)) || []; } catch (e) { return []; } })();
+function edenMarkVisited(key) {
+  if (edenVisited[key]) return;
+  edenVisited[key] = true;
+  try { localStorage.setItem(VISIT_KEY, JSON.stringify(edenVisited)); } catch (e) {}
+}
+function edenMeetChild(name) {
+  if (!CHILDREN.includes(name) || childrenMet.includes(name)) return;
+  childrenMet.push(name);
+  try { localStorage.setItem(MET_KEY, JSON.stringify(childrenMet)); } catch (e) {}
+}
+function edenBannerText(gx, gy) {
+  const base = EDEN_SCREENS[edenKey(gx, gy)].name;
+  return mapObtained ? base + "  [" + MAP_ROOMS.filter((m) => edenVisited[m.k]).length + "/" + MAP_ROOMS.length + "]" : base;
+}
+function claimMapChest() {
+  if (mapObtained) {
+    AudioEngine.tone(220, 196, 0.2, 0.05, "triangle", 0);
+    setLore("The chest is empty now, except for a pressed flower and the faint outline of where a folded page lay. Press [M] to read the map.");
+    return;
+  }
+  mapObtained = true;
+  edenMark("chest");
+  try { localStorage.setItem(MAP_KEY, "true"); } catch (e) {}
+  AudioEngine.tone(392.0, 587.33, 0.35, 0.08, "triangle", 0);
+  AudioEngine.tone(587.33, 783.99, 0.45, 0.06, "sine", 0.08);
+  loreBox.style.color = "#ffd700";
+  setLore("The gold clasp gives. Inside lies a TORN MAP, folded small and pressed flat. Press [M] to read it whenever you wish. It is blank, but it fills in as you walk, and it marks what you touch.");
+  setTimeout(() => { if (!mapOpen && !menuOpen && !consoleOpen && !codexOpen && !riddleModalOpen && !isUpsideDown && !inRtuClassroom) openMap(); }, 1400);
+}
+
+const mapModal = document.getElementById("map-modal");
+const mapCanvas = document.getElementById("map-canvas");
+const mapCtx = mapCanvas.getContext("2d");
+const mapStatus = document.getElementById("map-status");
+let mapOpen = false, mapTimer = null;
+function openMap() {
+  if (!mapObtained) { setLore("You carry no map. Somewhere in the garden, a chest may still hold one."); return; }
+  mapOpen = true;
+  clearMovementKeys();
+  mapModal.style.display = "flex";
+  drawEdenMap();
+  mapTimer = setInterval(drawEdenMap, 300);
+  AudioEngine.tone(330, 262, 0.12, 0.04, "triangle", 0);
+}
+function closeMap() {
+  mapOpen = false;
+  mapModal.style.display = "none";
+  if (mapTimer) { clearInterval(mapTimer); mapTimer = null; }
+}
+
+function drawEdenMap() {
+  const g = mapCtx, W = 500, H = 310;
+  g.clearRect(0, 0, W, H);
+  const bg = g.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, 320);
+  bg.addColorStop(0, "#211c18"); bg.addColorStop(1, "#0d0b09");
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.textAlign = "center"; g.font = "bold 12px Courier New"; g.fillStyle = "#f0c45a";
+  g.fillText("~ MAP OF EDEN ~", W / 2, 20);
+
+  const cw = 100, ch = 46, gap = 20, ox = 78, oy = 40;
+  const cell = (gx, gy) => ({ x: ox + gx * (cw + gap), y: oy + (gy + 2) * (ch + gap) });
+  const ink = "#d4a373", paper = "#e6d5b8";
+  const seen = (m) => edenVisited[m.k];
+  const here = edenAway ? edenKey(edenGX, edenGY) : "0,0";
+
+  // paths between rooms you have walked
+  g.strokeStyle = "rgba(212,163,115,0.55)"; g.lineWidth = 2; g.setLineDash([4, 4]);
+  for (const a of MAP_ROOMS) for (const c of MAP_ROOMS) {
+    if (!seen(a) || !seen(c)) continue;
+    const dx = c.gx - a.gx, dy = c.gy - a.gy;
+    if (!((dx === 1 && dy === 0) || (dx === 0 && dy === 1))) continue;
+    const p = cell(a.gx, a.gy), q = cell(c.gx, c.gy);
+    g.beginPath();
+    if (dx) { g.moveTo(p.x + cw, p.y + ch / 2); g.lineTo(q.x, q.y + ch / 2); } else { g.moveTo(p.x + cw / 2, p.y + ch); g.lineTo(q.x + cw / 2, q.y); }
+    g.stroke();
+  }
+  g.setLineDash([]);
+
+  // rooms appear only once you have walked them, drawn a little wobbly, as if by hand
+  for (const m of MAP_ROOMS) {
+    if (!seen(m)) continue;
+    const c = cell(m.gx, m.gy), r = pxRand(m.gx * 7 + m.gy * 13 + 40), j = () => (r() - 0.5) * 3;
+    g.beginPath();
+    g.moveTo(c.x + j(), c.y + j()); g.lineTo(c.x + cw + j(), c.y + j()); g.lineTo(c.x + cw + j(), c.y + ch + j()); g.lineTo(c.x + j(), c.y + ch + j()); g.closePath();
+    g.fillStyle = m.k === here ? "rgba(240,196,90,0.16)" : "rgba(212,163,115,0.07)"; g.fill();
+    g.strokeStyle = ink; g.lineWidth = 2; g.stroke();
+    g.fillStyle = paper; g.font = "bold 8px Courier New"; g.textAlign = "center";
+    g.fillText(m.n, c.x + cw / 2, c.y + ch - 6);
+    if (m.k === here) { g.fillStyle = "#f0c45a"; g.beginPath(); g.moveTo(c.x + cw - 9, c.y + 5); g.lineTo(c.x + cw - 4, c.y + 10); g.lineTo(c.x + cw - 9, c.y + 15); g.lineTo(c.x + cw - 14, c.y + 10); g.closePath(); g.fill(); }
+  }
+
+  // landmarks appear only once you have touched, opened or heard them
+  const slot = {};
+  for (const L of MAP_LANDMARKS) {
+    const m = MAP_ROOMS.find((q) => q.k === L.k);
+    if (!edenMarks[L.id] || !seen(m)) continue;
+    const c = cell(m.gx, m.gy), s = slot[L.k] = (slot[L.k] || 0) + 1;
+    const ix = c.x + 14, iy = c.y + 4 + s * 11;
+    if (L.id === "wise") { g.fillStyle = "#f0c45a"; g.beginPath(); g.arc(ix, iy - 2, 4, 0, Math.PI * 2); g.fill(); g.fillRect(ix - 1, iy + 1, 2, 4); }
+    else if (L.id === "rotten") { g.fillStyle = "#7a4a4a"; g.beginPath(); g.arc(ix, iy - 2, 4, 0, Math.PI * 2); g.fill(); g.fillRect(ix - 1, iy + 1, 2, 4); g.fillStyle = "#ff1744"; g.fillRect(ix + 1, iy - 3, 2, 2); }
+    else if (L.id === "well") { g.strokeStyle = ink; g.lineWidth = 1; g.strokeRect(ix - 4, iy - 5, 8, 8); g.fillStyle = "#0d0b09"; g.fillRect(ix - 2, iy - 3, 4, 4); }
+    else if (L.id === "cairn") { g.fillStyle = ink; g.fillRect(ix - 5, iy + 1, 10, 3); g.fillRect(ix - 3, iy - 2, 6, 3); g.fillRect(ix - 1, iy - 5, 3, 3); }
+    else if (L.id === "sword") { g.fillStyle = "#ff9a3c"; g.fillRect(ix - 1, iy - 6, 2, 10); g.fillRect(ix - 4, iy + 1, 8, 2); }
+    else { g.strokeStyle = "#f0c45a"; g.lineWidth = 1; g.strokeRect(ix - 4, iy - 4, 8, 6); g.fillStyle = "#f0c45a"; g.fillRect(ix - 1, iy - 2, 2, 2); }
+    g.fillStyle = paper; g.font = "7px Courier New"; g.textAlign = "left"; g.fillText(L.label, ix + 9, iy + 1);
+  }
+
+  const seenN = MAP_ROOMS.filter(seen).length;
+  mapStatus.innerText = "ROOMS DRAWN: " + seenN + "/" + MAP_ROOMS.length + "   ·   [M] close";
+}
+
+// ===== Codex page I: notes on the garden =====
+function edenNotesText() {
+  const N = [
+    ["0,0", "[Genesis 2:8] 'The LORD God planted a garden eastward in Eden.' The Meadow is where the flock was set down. Every other place is a room of the same garden."],
+    ["0,-1", "[Genesis 2:10] 'A river went out of Eden to water the garden; from thence it was parted, and became four heads.' Pishon, Gihon, Hiddekel, Euphrates. The old Creek is the river."],
+    ["1,-1", "[Genesis 2:11-12] 'The gold of that land is good: there is bdellium and the onyx stone.' Shepherd's Hill is Havilah's ground, and the cairn is counting something gold cannot buy."],
+    ["0,1", "[Genesis 2:9] 'Every tree that is pleasant to the sight, and good for food.' The Orchard is that promise, kept a little too literally."],
+    ["1,0", "[Genesis 4:2] 'Abel was a keeper of sheep.' East of the garden the first fold was built. It is also where the first count was lost."],
+    ["2,0", "[Genesis 3:24] 'Cherubims, and a flaming sword which turned every way, to keep the way of the tree of life.' The rotten tree stands at the garden's far east edge, where the sword never stops turning. Seal I is this place."],
+    ["0,-2", "[Genesis 2:9] 'The tree of life also in the midst of the garden.' The Wise Tree has been carried to the far north, the head of the garden, where the river begins."]
+  ];
+  let t = "\n--- NOTES ON THE GARDEN ---\n";
+  for (const [k, note] of N) t += " * " + (edenVisited[k] ? note : "[ a place you have not walked yet ]") + "\n";
+  if (mapObtained) {
+    t += "\n[ THE TORN MAP ]: Found in the gold-clasped chest on Havilah's Hill. Press [M] to read it. It starts blank. Rooms are drawn in as you walk them, and landmarks are marked only once you have touched or opened them.\n";
+  }
+  if (renNamed) {
+    t += "\n[ THE NINE ]: The flock are the missing children of Room 304 at RTU Pasig. Nine seats, nine names on the roll, one in pencil.\n";
+    t += CHILDREN.map((n) => "   - " + n + (childrenMet.includes(n) ? "  (heard)" : "  (not yet found)")).join("\n") + "\n";
+  }
+  return t;
+}
+
 // ===== Eden Outskirts: connected screens + a wandering flock =====
 // The Meadow (original arena) is screen 0,0. Walk off its north / east / south edge to explore.
 // Away from the Meadow the Meadow's objects are parked off-canvas so none of the old rules can fire.
@@ -5902,6 +6194,12 @@ PLAYER_PALETTES.npcRam = { wool: "#d9d2c4", woolD: "#aaa293", face: "#4a382c", e
 PLAYER_PALETTES.npcLamb = { wool: "#fffaf0", woolD: "#efdcc0", face: "#8d6b52", eye: "#ffffff", nose: "#f0b8b8" };
 
 const EDEN_OFF = [wiseTree, anomaly, codexChest, item, forbiddenFruit];
+// These three never live in the Meadow any more: each is placed by the screen that owns it (screen.place).
+const EDEN_PARKED = [wiseTree, anomaly, forbiddenFruit];
+function edenPlaceObjects(sc) {
+  for (const o of EDEN_PARKED) { o.x = -1000; o.y = -1000; }
+  if (sc && sc.place) for (const [o, x, y] of sc.place) { o.x = x; o.y = y; }
+}
 let edenGX = 0, edenGY = 0, edenAway = false;
 let edenHomeTrees = null, edenSaved = [];
 let edenFade = 0;
@@ -5947,33 +6245,115 @@ function fourthStoneFound() { try { return localStorage.getItem(FOURTH_STONE_KEY
 function edenTrees(list) { return list.map((t) => ({ x: t[0], y: t[1], width: 45, height: 45, style: t[2] || "round" })); }
 
 const EDEN_SCREENS = {
+  "0,-2": {
+    name: "EDEN: THE WISE TREE'S GROVE", wash: "rgba(255,225,130,0.06)",
+    place: [[wiseTree, 278, 40]],
+    trees: edenTrees([[20, 30], [95, 75, "boxy"], [170, 35], [395, 40, "boxy"], [470, 75], [535, 30], [25, 170, "boxy"], [545, 165], [60, 300], [150, 335, "boxy"], [440, 325], [530, 290, "boxy"]]),
+    solids: [],
+    talk: [
+      edenNpc("FERN", 180, 200, "npcLamb", 50, [
+        "Fern: The tree at the head of the garden is the oldest thing here. The shepherds call it the Tree of Life. The flock only calls it Wise.",
+        "§Fern: Everything in the garden flows down from here: the river, the roots, the questions. If you want an answer, you climb to the source.",
+        "Fern: The tree in the east is the one that goes bad. Keep the two apart in your head. They look like cousins and they are not."
+      ], [
+        "Fern: It is looking at me from the north. Not the tree. Whatever the tree was holding back.",
+        "Fern will not step into the light the tree casts."
+      ], {
+        after: ["Fern: Fern. That is a plant, isn't it. I had a surname once, and a student number, and a seat. I would trade the grass for them."]
+      }),
+      edenSpot(150, 130, 52, [
+        "A ring of pale stones, worn smooth. Cut into the rim: THE RIVER BEGINS HERE AND PARTS INTO FOUR. You can hear it somewhere under your feet.",
+        "§Four grooves run out of the ring toward the south. Only one of them still holds water."
+      ], [
+        "The grooves are dry. Something underneath is drinking.",
+        "The pale stones are warm. The grass around them is not."
+      ])
+    ],
+    ground(dark) {
+      const g = ctx.createRadialGradient(300, 70, 10, 300, 70, 150);
+      g.addColorStop(0, dark ? "rgba(255,23,68,0.10)" : "rgba(255,230,140,0.30)");
+      g.addColorStop(1, "rgba(255,230,140,0)");
+      ctx.fillStyle = g; ctx.fillRect(130, 0, 340, 240);
+      for (let y = 100; y < 400; y += 22) { ctx.fillStyle = dark ? "#55524a" : "#d8d2b8"; ctx.fillRect(292 + ((y / 22) % 2) * 6, y, 16, 10); }
+      ctx.strokeStyle = dark ? "#55524a" : "#d8d2b8"; ctx.lineWidth = 6; ctx.setLineDash([9, 5]);
+      ctx.beginPath(); ctx.arc(150, 130, 22, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+    }
+  },
+  "2,0": {
+    name: "EDEN: THE EASTERN GATE", wash: "rgba(180,70,40,0.08)",
+    place: [[anomaly, 530, 175], [forbiddenFruit, 505, 190]],
+    trees: edenTrees([[30, 45], [120, 60, "boxy"], [40, 325], [150, 335, "boxy"], [300, 45], [330, 335, "boxy"], [555, 40], [555, 330]]),
+    solids: [{ x: 436, y: 104, w: 34, h: 56, k: "pillar" }, { x: 436, y: 250, w: 34, h: 56, k: "pillar" }],
+    talk: [
+      edenNpc("LARK", 300, 250, "npcLamb", 50, [
+        "Lark: See the sword? It turns every way. It is not there to hurt you. It keeps the way, and the way is not for us.",
+        "Lark: The tree at the edge went rotten the day the garden closed. Don't eat what falls from it. Don't even look at it fondly.",
+        "Lark: East of here the world just stops being finished."
+      ], [
+        "Lark: The sword stopped turning. That is worse.",
+        "Lark faces the gate, ears flat."
+      ], {
+        after: ["Lark: I tried to leave class early once, before the bell. Maybe this is where early leads. Don't leave anything unfinished, you."]
+      }),
+      edenSpot(452, 205, 46, [
+        "Two stone cherubim flank the gap. Between them a flaming sword turns, slowly, every way at once. Cut into the left pillar: TO KEEP THE WAY OF THE TREE OF LIFE.",
+        "§The pillars face inward, not outward. Whatever they were built to keep out was never the flock. The Wise Tree stands at the other end of the garden, far to the north."
+      ], [
+        "The sword has stopped. Both pillars are looking at you.",
+        "Where the flames were, a number is burning: eleven."
+      ], { sword: true })
+    ],
+    ground(dark) {
+      const r = pxRand(5);
+      for (let y = 70; y < 340; y += 20) for (let x = 380; x < 600; x += 20) {
+        if (r() < 0.55) { ctx.fillStyle = dark ? "rgba(70,40,30,0.4)" : "rgba(214,176,110,0.55)"; ctx.fillRect(x, y, 20, 20); }
+      }
+      ctx.fillStyle = "rgba(30,10,10,0.35)"; ctx.beginPath(); ctx.ellipse(552, 218, 42, 14, 0, 0, Math.PI * 2); ctx.fill();
+      for (const s of this.solids) {
+        ctx.fillStyle = "#161616"; ctx.fillRect(s.x - 2, s.y - 2, s.w + 4, s.h + 4);
+        ctx.fillStyle = dark ? "#5a5a62" : "#b8b4aa"; ctx.fillRect(s.x, s.y, s.w, s.h);
+        ctx.fillStyle = dark ? "#3c3c44" : "#8e8a80"; ctx.fillRect(s.x, s.y + s.h - 10, s.w, 10);
+        ctx.fillStyle = dark ? "#2c2c34" : "#d8d2c4"; ctx.fillRect(s.x + 3, s.y + 8, 7, 28); ctx.fillRect(s.x + s.w - 10, s.y + 8, 7, 28);
+        ctx.fillStyle = dark ? "#ff1744" : "#3a2a18"; ctx.fillRect(s.x + 11, s.y + 12, 4, 3); ctx.fillRect(s.x + 19, s.y + 12, 4, 3);
+      }
+      const t = performance.now() / 1000, fl = 0.25 + 0.1 * Math.sin(t * 9);
+      ctx.save(); ctx.translate(452, 205); ctx.rotate(t * 2.4);
+      ctx.fillStyle = dark ? "rgba(255,23,68,0.10)" : "rgba(255,120,30," + fl.toFixed(2) + ")"; ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#161616"; ctx.fillRect(-4, -30, 8, 56);
+      ctx.fillStyle = dark ? "#9a9aa6" : "#ffe9a8"; ctx.fillRect(-2, -28, 4, 52);
+      ctx.fillStyle = "#ffb300"; ctx.fillRect(-9, 22, 18, 3);
+      ctx.fillStyle = dark ? "#ff1744" : "#ff7a1a"; ctx.fillRect(-3, -36, 6, 7);
+      ctx.restore();
+    }
+  },
   "0,0": {
     name: "EDEN: THE MEADOW", solids: [],
     talk: [
       edenNpc("DAISY", 350, 232, "npcEwe", 36, [
         "Daisy: Gather twenty fruits and you're free. That's what the grove says. Everyone says it.",
-        "Daisy: There's a creek north, an orchard south, and the old fold to the east. Go on. The grass will wait.",
-        "Daisy: If the tree in the corner asks you something, answer it properly. It remembers."
+        "Daisy: There's a river north, an orchard south, and the old fold to the east. Walk far enough north and you'll find the tree. Walk far enough east and you'll wish you hadn't.",
+        "Daisy: If the Wise Tree asks you something, answer it properly. It remembers."
       ], [
         "Daisy: Twenty. It said twenty. Why did it say twenty?",
         "Daisy: Don't stand still. It listens when you stand still.",
         "Daisy keeps counting under her breath, and the numbers don't match."
       ], {
         late: ["Daisy: You unsaid it. The Tree only speaks that way to ones who listen to the dark. Be careful who else is listening."],
-        after: ["Daisy: Somebody was written into the pasture, and now he has a name again. Count us. It's forty. It was always forty."]
+        after: ["Daisy: You have seen the board in Room 304. Daisy is not the name beside my seat. The grove only had flowers to call us by.", "Daisy: Somebody was written into the pasture, and now he has a name again. Count us. It's forty. It was always forty."]
       })
     ],
     ground() {}
   },
   "0,-1": {
-    name: "CREEK BEND", wash: "rgba(90,150,220,0.07)",
-    trees: edenTrees([[30, 36, "boxy"], [530, 30], [60, 308], [500, 300, "boxy"]]),
+    name: "EDEN: THE RIVER", wash: "rgba(90,150,220,0.07)",
+    trees: edenTrees([[30, 36, "boxy"], [530, 30], [60, 308], [500, 300, "boxy"], [140, 40], [420, 36, "boxy"], [200, 330], [390, 335, "boxy"]]),
     solids: [{ x: 0, y: 150, w: 260, h: 80, k: "water" }, { x: 340, y: 150, w: 260, h: 80, k: "water" }],
     talk: [
       edenNpc("CLOVER", 150, 300, "npcEwe", 40, [
         "Clover: The water remembers everyone who crossed. It is very polite about it.",
         "§Clover: Water shows you the truth first, then shows you what it wants. Trust the first ripple. Never the second.",
         "Clover: Pip says the fruit counts you, not the other way around. Pip says a lot of things.",
+        "§Clover: One river leaves the garden and parts into four heads: Pishon, Gihon, Hiddekel, Euphrates. Only the first one runs over gold.",
         "Clover: The path east climbs to a pile of stones. Don't take any. They're counted."
       ], [
         "Clover does not look at you. \"You smell like somewhere else.\"",
@@ -5981,7 +6361,7 @@ const EDEN_SCREENS = {
         "Clover: Look at the reflection. No, don't. Look at mine."
       ], {
         late: ["Clover: The dark speaks in numbers because numbers can't lie. They can only be miscounted."],
-        after: ["Clover: The bridge sign says ONE WAY again. It is the only honest thing left on this side of the water."]
+        after: ["Clover: Before the wool I had a laptop bag and a ride home waiting. Nobody waits at the water for me now. I still look.", "Clover: The bridge sign says ONE WAY again. It is the only honest thing left on this side of the water."]
       }),
       edenSpot(300, 190, 70, [
         "A sign on the bridge: ONE WAY. Someone has scratched out ONE and written THIS.",
@@ -6016,10 +6396,24 @@ const EDEN_SCREENS = {
     }
   },
   "1,-1": {
-    name: "SHEPHERD'S HILL", wash: "rgba(255,210,120,0.07)",
-    trees: edenTrees([[40, 48], [510, 56, "boxy"], [70, 296, "boxy"], [490, 300]]),
-    solids: [{ x: 272, y: 158, w: 56, h: 58, k: "cairn" }],
+    name: "EDEN: HAVILAH'S HILL", wash: "rgba(255,210,120,0.07)",
+    trees: edenTrees([[40, 48], [510, 56, "boxy"], [70, 296, "boxy"], [490, 300], [150, 40, "boxy"], [395, 40], [160, 335], [410, 325, "boxy"], [550, 110]]),
+    solids: [{ x: 272, y: 158, w: 56, h: 58, k: "cairn" }, { x: 520, y: 200, w: 24, h: 18, k: "mapchest" }],
     talk: [
+      edenNpc("BRAM", 180, 262, "npcRam", 34, [
+        "Bram: Gold in the dirt, onyx in the stone. The old book says the gold of this land is good. I have never been tempted. Sheep cannot spend it.",
+        "§Bram: There is a chest at the far end of the hill, past the flat stones. It holds something torn. Torn things are honest: they show you what is missing.",
+        "Bram: Three stones and a fourth place. Somebody always forgets the fourth."
+      ], [
+        "Bram: The gold is cold today. So is the chest. So am I.",
+        "Bram: Don't open it while it's watching."
+      ], {
+        after: ["Bram: I sat by the window in Room 304. I remember the sun crossing the desks. Then I remember wool. Nobody told me the sun would be the thing I'd miss."]
+      }),
+      edenSpot(532, 209, 46, [
+        "A small chest with a gold clasp sits at the end of the path. The lid is warm, the way a hand is warm.",
+        "The chest is empty now, except for a pressed flower and the faint outline of where a folded page lay."
+      ], null, { mapChest: true }),
       edenSpot(300, 190, 62, [
         "§Three stones, stacked by something patient. Tally marks are carved into them, bottom to top: III, VII, IX. A fourth place is left empty.",
         "The top stone is scratched with a tally. It stops, then starts again, as if somebody lost count on purpose."
@@ -6048,11 +6442,12 @@ const EDEN_SCREENS = {
         ctx.strokeStyle = dark ? "rgba(255,23,68,0.55)" : "rgba(255,255,255,0.45)"; ctx.setLineDash([4, 4]);
         ctx.beginPath(); ctx.ellipse(350, 204, 12, 7, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
       }
+      edenDrawGold(dark); edenDrawMapChest();
     }
   },
   "1,0": {
-    name: "THE RUINED FOLD", wash: "rgba(120,100,70,0.08)",
-    trees: edenTrees([[520, 300, "boxy"]]),
+    name: "EDEN: THE RUINED FOLD OF ABEL", wash: "rgba(120,100,70,0.08)",
+    trees: edenTrees([[520, 300, "boxy"], [520, 30, "boxy"], [15, 20], [20, 335], [105, 345, "boxy"], [545, 110]]),
     solids: [
       { x: 60, y: 60, w: 160, h: 16, k: "wall" }, { x: 300, y: 60, w: 100, h: 16, k: "wall" },
       { x: 470, y: 60, w: 16, h: 120, k: "wall" }, { x: 470, y: 232, w: 16, h: 100, k: "wall" },
@@ -6063,7 +6458,7 @@ const EDEN_SCREENS = {
     talk: [
       edenNpc("TUP", 180, 240, "npcRam", 34, [
         "Tup: This was a fold once. Forty sheep. We counted every night and the number was always right.",
-        "Tup: A tree in the meadow asks questions. Be kind to it. It has been waiting a long time.",
+        "Tup: A tree at the far north of the garden asks questions. Be kind to it. It has been waiting a long time.",
         "§Tup: When the roll is called, don't answer and don't move. Count nine slow breaths and it passes over whoever is still. It never works in the meadow. The grass listens too hard.",
         "Tup: Some doors open only for those who have seen how it all ends. More than once."
       ], [
@@ -6072,7 +6467,17 @@ const EDEN_SCREENS = {
         "Tup will not turn around. \"It's behind you, isn't it. It's always behind someone.\""
       ], {
         late: ["Tup: Whoever wrote the pasture wrote us a shepherd to count us. Then he forgot to write himself out."],
-        after: ["Tup: Forty. Thirty-nine, and one. The count is right again, and I finally slept."]
+        after: ["Tup: I was the loud one in the back row. Now I am the loud one in the fold. Some things carry over.", "Tup: Forty. Thirty-nine, and one. The count is right again, and I finally slept."]
+      }),
+      edenNpc("SAGE", 390, 130, "npcRam", 30, [
+        "Sage: They say a man kept sheep here, east of the garden, before the first fold fell. We only kept the ruin.",
+        "Sage: The east wall has a gap. Past it the ground is scorched and a sword turns in the air. Walk toward the tree, not the blade.",
+        "§Sage: Nine missing from one classroom, and the garden holds only seven rooms. Count where each of us stands. That is the map's real riddle."
+      ], [
+        "Sage: I counted the wall stones. There is one more than yesterday.",
+        "Sage keeps looking at the well, then at you, then at the well."
+      ], {
+        after: ["Sage: We are the nine from Room 304 that the roll stopped counting. The grove is not a prison. It is an unfinished attendance sheet."]
       }),
       edenSpot(276, 174, 58, [
         "A dry well. Far below, chairs scrape across a floor. A bell rings, once, in a room that isn't here.",
@@ -6105,10 +6510,20 @@ const EDEN_SCREENS = {
     }
   },
   "0,1": {
-    name: "THE ORCHARD", wash: "rgba(255,150,170,0.06)",
-    trees: edenTrees([[60, 100], [160, 100], [260, 100, "boxy"], [360, 100], [460, 100], [110, 250], [210, 250], [310, 250, "boxy"], [410, 250], [510, 250]]),
+    name: "EDEN: THE ORCHARD", wash: "rgba(255,150,170,0.06)",
+    trees: edenTrees([[60, 100], [160, 100], [260, 100, "boxy"], [360, 100], [460, 100], [110, 250], [210, 250], [310, 250, "boxy"], [410, 250], [510, 250], [20, 20], [540, 25, "boxy"], [110, 335], [220, 340, "boxy"], [330, 335], [440, 340, "boxy"], [20, 180], [550, 175]]),
     solids: [],
     talk: [
+      edenNpc("FIG", 480, 185, "npcLamb", 40, [
+        "Fig: Every tree here is pleasant to look at and good to eat. Every tree except the one at the eastern edge.",
+        "§Fig: Nine names on the roll, nine of us in the garden. The tenth is in pencil. The pencil one is how the roll gets to be whole.",
+        "Fig: Pip eats the windfalls. I count them. We both pretend that is a different job."
+      ], [
+        "Fig: The fruit is counting us now.",
+        "Fig has stopped eating. That has never happened."
+      ], {
+        after: ["Fig: My face was on a poster once. MISSING: last seen leaving class. The poster is wrong. I did not leave. I was kept."]
+      }),
       edenNpc("PIP", 300, 190, "npcLamb", 56, [
         "Pip: I found a fruit that fell all by itself! It was looking at me, so I gave it back.",
         "§Pip: There are nine of us on the list and one more in pencil. If a door ever asks how many, answer for the one in pencil.",
@@ -6120,7 +6535,7 @@ const EDEN_SCREENS = {
         "Pip is very quiet today. That is the worst part."
       ], {
         late: ["Pip: The dark counts from eleven. It skips ten on purpose. Ten is saved for somebody."],
-        after: ["Pip: The pencil name has ink now. He says thank you, but quietly, like he is still in the room."]
+        after: ["Pip: I was the youngest in the class. They said I would only be gone until the bell. That was a very long bell ago.", "Pip: The pencil name has ink now. He says thank you, but quietly, like he is still in the room."]
       })
     ],
     ground(dark) {
@@ -6149,7 +6564,7 @@ function edenBlocked(x, y, w, h) {
   for (const t of forestTrees) if (checkCollision(x, y, w, h, t.x, t.y, t.width, t.height)) return true;
   const sc = edenScreenNow();
   if (sc && sc.solids) for (const s of sc.solids) if (checkCollision(x, y, w, h, s.x, s.y, s.w, s.h)) return true;
-  if (!edenAway) for (const o of [wiseTree, anomaly, codexChest]) if (checkCollision(x, y, w, h, o.x, o.y, o.width, o.height)) return true;
+  for (const o of (edenAway ? [wiseTree, anomaly] : [wiseTree, anomaly, codexChest])) if (checkCollision(x, y, w, h, o.x, o.y, o.width, o.height)) return true;
   return false;
 }
 
@@ -6176,6 +6591,7 @@ function edenStash() {
 
 function edenRestore() {
   if (!edenAway) return;
+  for (const o of EDEN_PARKED) { o.x = -1000; o.y = -1000; }
   forestTrees.length = 0;
   if (edenHomeTrees) forestTrees.push(...edenHomeTrees);
   for (const [o, x, y] of edenSaved) if (o.x < -500) { o.x = x; o.y = y; }
@@ -6193,10 +6609,12 @@ function edenGo(gx, gy) {
     if (!edenAway) edenStash();
     forestTrees.length = 0;
     forestTrees.push(...EDEN_SCREENS[edenKey(gx, gy)].trees);
+    edenPlaceObjects(EDEN_SCREENS[edenKey(gx, gy)]);
   }
   edenGX = gx; edenGY = gy;
   edenFade = 1;
-  edenBanner.t = 2.4; edenBanner.text = EDEN_SCREENS[edenKey(gx, gy)].name;
+  edenMarkVisited(edenKey(gx, gy));
+  edenBanner.t = 2.4; edenBanner.text = edenBannerText(gx, gy);
   for (const t of EDEN_SCREENS[edenKey(gx, gy)].talk || []) { t.cool = 1.2; if (t.npc) { t.x = t.hx; t.y = t.hy; t.tx = t.hx; t.ty = t.hy; } }
 }
 
@@ -6235,6 +6653,9 @@ function edenPool(t) {
 
 function edenTalk(t) {
   loreBox.style.color = "#e0e0e0"; loreBox.style.fontStyle = "normal";
+  if (t.mapChest) { claimMapChest(); return; }
+  if (t.well) edenMark("well"); if (t.cairn) edenMark("cairn"); if (t.sword) edenMark("sword");
+  if (t.npc && !edenFlockMute(t)) edenMeetChild(t.name);
   // the well calls the roll in cipher once you have seen Sheol's whispers (the first visit is plain)
   if (t.well && !renNamed && !edenDark() && t.i > 0 && (discoveredRealms.sheol || unlocked.death || unlocked.revelation)) {
     const k = (t.i++ - 1) % WELL_CALLS.length;
@@ -6311,6 +6732,7 @@ function drawEdenNpc(n) {
 function drawEdenScreenGround() {
   const sc = edenScreenNow();
   if (!sc) return;
+  drawEdenBloom();
   if (sc.ground) sc.ground(edenDark());
   if (sc.wash) { ctx.fillStyle = sc.wash; ctx.fillRect(-20, -20, 640, 440); }
 }
@@ -6357,7 +6779,7 @@ function drawEdenOutskirtsOverlay() {
 }
 
 function update(dt) {
-  if (menuOpen || consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen) {
+  if (menuOpen || consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen || mapOpen) {
     if (!menuOpen) stopAllAudio();
     return;
   }
@@ -7080,7 +7502,7 @@ function draw() {
     }
 
     if (isFlickering && !hasCrownEquipped()) {
-      drawWatcher(anomaly.x - 15, anomaly.y - 10, 28);
+      drawWatcher(anomaly.x < -500 ? 505 : anomaly.x - 15, anomaly.x < -500 ? 180 : anomaly.y - 10, 28);
     }
 
     drawCodexChest(rot);
@@ -7524,7 +7946,7 @@ function clampJoyOnScreen() {
 applyJoyLayout();
 
 function inputBlocked() {
-  return menuOpen || consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen;
+  return menuOpen || consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen || mapOpen;
 }
 
 function pressKey(key) {
