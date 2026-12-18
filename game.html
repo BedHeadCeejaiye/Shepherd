@@ -709,6 +709,9 @@
 
   /* ===== Pokemon-style dialogue box ===== */
   #lore-box { width: 560px !important; background: #f8f8f8 !important; color: #181818 !important; border: 4px solid #202020 !important; border-radius: 6px; box-shadow: inset 0 0 0 3px #f8f8f8, inset 0 0 0 5px #707070; padding: 12px 16px !important; position: relative; font-style: normal !important; min-height: 48px; }
+  /* Colorblind mode: shift red/green apart on the game view and give red lore text a blue tone */
+  body.cb #gameCanvas, body.cb #hud, body.cb #live-timer { filter: url(#cb-filter); }
+  body.cb #lore-box.whisper-shaking, body.cb #lore-box[style*="rgb(255, 82, 82)"], body.cb #lore-box[style*="rgb(255, 138, 138)"], body.cb #lore-box[style*="rgb(255, 153, 153)"] { color: #0d47a1 !important; font-weight: bold; }
   #lore-box.whisper-shaking, #lore-box[style*="rgb(255, 82, 82)"], #lore-box[style*="rgb(255, 138, 138)"], #lore-box[style*="rgb(255, 153, 153)"] { color: #b00020 !important; }
   #lore-box[style*="rgb(255, 215, 0)"] { color: #7a5c00 !important; }
   #lore-box.lore-done::after { content: "\25BC"; position: absolute; right: 10px; bottom: 6px; font-size: 8px; animation: loreArrow 0.8s steps(2) infinite; }
@@ -756,6 +759,11 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="cb-filter" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values="1 0 0 0 0   0.6 1 0 0 0   0.8 -1.2 1 0 0   0 0 0 1 0"/>
+  </filter>
+</svg>
 
 <div id="game-layout">
   <div id="game-wrapper">
@@ -812,15 +820,32 @@
         <button class="menu-btn" type="button" data-menu-back>BACK</button>
       </div>
 
+      <div class="menu-screen" id="menu-controls">
+        <div class="menu-panel">
+          <b>L STICK / D-PAD</b> &nbsp; Move · move through menus<br>
+          <b>A</b> &nbsp; Select · press a menu button · continue a note · restart after a run<br>
+          <b>B</b> &nbsp; Back · close a pop-up<br>
+          <b>Y</b> &nbsp; Open or close the Codex<br>
+          <b>START</b> &nbsp; Pause<br>
+          <b>LEFT / RIGHT</b> &nbsp; On a volume slider, turn it down or up<br>
+          <i style="color:#8fa89b;">Xbox-style layout. On PlayStation pads: Cross = A, Circle = B, Triangle = Y, Options = START.</i>
+        </div>
+        <button class="menu-btn" type="button" data-menu-to="settings">BACK</button>
+      </div>
+
       <div class="menu-screen" id="menu-settings">
         <div class="menu-panel">
           <div class="menu-row"><span>VOLUME</span><input type="range" id="menu-volume" min="0" max="1" step="0.05" value="0.40"></div>
+          <div class="menu-row"><span>MUSIC</span><input type="range" id="menu-music-vol" min="0" max="1" step="0.05" value="1"></div>
+          <div class="menu-row"><span>SOUND FX</span><input type="range" id="menu-sfx-vol" min="0" max="1" step="0.05" value="1"></div>
           <div class="menu-row"><span>MUTE</span><button class="menu-btn" id="menu-mute-btn" type="button" style="width:90px;padding:5px 0;">OFF</button></div>
           <div class="menu-row"><span>SCREEN SHAKE</span><button class="menu-btn" id="menu-shake-btn" type="button" style="width:90px;padding:5px 0;">ON</button></div>
           <div class="menu-row" id="menu-fs-row"><span>FULLSCREEN</span><button class="menu-btn" id="menu-fs-btn" type="button" style="width:90px;padding:5px 0;">OFF</button></div>
           <div class="menu-row"><span>FLICKER EFFECTS</span><button class="menu-btn" id="menu-flicker-btn" type="button" style="width:90px;padding:5px 0;">ON</button></div>
           <div class="menu-row"><span>TEXT SPEED</span><button class="menu-btn" id="menu-speed-btn" type="button" style="width:90px;padding:5px 0;">NORMAL</button></div>
           <div class="menu-row"><span>SPEEDRUN TIMER</span><button class="menu-btn" id="menu-timer-btn" type="button" style="width:90px;padding:5px 0;">POPUP</button></div>
+          <div class="menu-row"><span>COLORBLIND MODE</span><button class="menu-btn" id="menu-cb-btn" type="button" style="width:90px;padding:5px 0;">OFF</button></div>
+          <div class="menu-row"><span>CONTROLLER</span><button class="menu-btn" id="menu-controls-btn" type="button" style="width:90px;padding:5px 0;">BUTTONS</button></div>
           <div class="menu-row"><span>LAMB MODE</span><button class="menu-btn" id="menu-calm-btn" type="button" style="width:90px;padding:5px 0;">OFF</button></div>
           <div id="menu-joy-rows">
             <div class="menu-row"><span>JOYSTICK SIZE</span><input type="range" id="menu-joy-size" min="80" max="200" step="5" value="120"></div>
@@ -2200,6 +2225,10 @@ function getEdenRotLevel() {
 const AudioEngine = (() => {
   let ctx = null;
   let masterGain = null;
+  let musicBus = null;   // ambience beds
+  let sfxBus = null;     // one-shot sounds
+  let musicLevel = 1;
+  let sfxLevel = 1;
   let compressor = null;
   let distortionCurve = null;
   let noiseBuffer = null;
@@ -2281,6 +2310,12 @@ const AudioEngine = (() => {
 
       masterGain.connect(compressor);
       compressor.connect(ctx.destination);
+      musicBus = ctx.createGain();
+      musicBus.gain.setValueAtTime(musicLevel, ctx.currentTime);
+      musicBus.connect(masterGain);
+      sfxBus = ctx.createGain();
+      sfxBus.gain.setValueAtTime(sfxLevel, ctx.currentTime);
+      sfxBus.connect(masterGain);
 
       noiseBuffer = buildNoiseBuffer(ctx);
       distortionCurve = makeDistortionCurve(55);
@@ -2306,7 +2341,7 @@ const AudioEngine = (() => {
     edenBreezeSrc.loop = true;
     edenBreezeSrc.connect(edenBreezeFilter);
     edenBreezeFilter.connect(edenBreezeGain);
-    edenBreezeGain.connect(masterGain);
+    edenBreezeGain.connect(musicBus);
     edenBreezeSrc.start();
 
     edenRotGain = ctx.createGain();
@@ -2315,7 +2350,7 @@ const AudioEngine = (() => {
     edenRotOsc.type = "sine";
     edenRotOsc.frequency.setValueAtTime(34.65, now);
     edenRotOsc.connect(edenRotGain);
-    edenRotGain.connect(masterGain);
+    edenRotGain.connect(musicBus);
     edenRotOsc.start();
 
     droneGain = ctx.createGain();
@@ -2350,7 +2385,7 @@ const AudioEngine = (() => {
     droneOscB.connect(droneFilter);
     droneSubOsc.connect(droneFilter);
     droneFilter.connect(droneGain);
-    droneGain.connect(masterGain);
+    droneGain.connect(musicBus);
 
     droneOscA.start();
     droneOscB.start();
@@ -2368,7 +2403,7 @@ const AudioEngine = (() => {
     abyssWindSrc.loop = true;
     abyssWindSrc.connect(abyssWindFilter);
     abyssWindFilter.connect(abyssWindGain);
-    abyssWindGain.connect(masterGain);
+    abyssWindGain.connect(musicBus);
     abyssWindSrc.start();
 
     proximityStaticGain = ctx.createGain();
@@ -2390,7 +2425,7 @@ const AudioEngine = (() => {
     } else {
       proximityStaticFilter.connect(proximityStaticGain);
     }
-    proximityStaticGain.connect(masterGain);
+    proximityStaticGain.connect(musicBus);
     proximityStaticSrc.start();
   }
 
@@ -2417,6 +2452,17 @@ const AudioEngine = (() => {
       unlock();
       updateBeds(isUpsideDown, isTrueAbyss, 0);
     }
+  }
+
+  function setMusicLevel(v) {
+    musicLevel = Math.max(0, Math.min(1, Number(v)));
+    if (isNaN(musicLevel)) musicLevel = 1;
+    if (musicBus && ctx) musicBus.gain.setTargetAtTime(musicLevel, ctx.currentTime, 0.03);
+  }
+  function setSfxLevel(v) {
+    sfxLevel = Math.max(0, Math.min(1, Number(v)));
+    if (isNaN(sfxLevel)) sfxLevel = 1;
+    if (sfxBus && ctx) sfxBus.gain.setTargetAtTime(sfxLevel, ctx.currentTime, 0.03);
   }
 
   function clearOneShots() {
@@ -2571,7 +2617,7 @@ const AudioEngine = (() => {
     }
 
     tail.connect(gain);
-    gain.connect(masterGain);
+    gain.connect(sfxBus);
     osc.start(start);
     osc.stop(start + duration + 0.03);
 
@@ -2617,7 +2663,7 @@ const AudioEngine = (() => {
       tail = panner;
     }
     tail.connect(gain);
-    gain.connect(masterGain);
+    gain.connect(sfxBus);
 
     const offset = Math.random() * Math.max(0.1, noiseBuffer.duration - duration - 0.1);
     src.start(start, offset, duration + 0.05);
@@ -2681,7 +2727,7 @@ const AudioEngine = (() => {
       tail = panner;
     }
     tail.connect(gain);
-    gain.connect(masterGain);
+    gain.connect(sfxBus);
 
     src.start(start);
     src.stop(start + duration + 0.03);
@@ -2723,7 +2769,7 @@ const AudioEngine = (() => {
       humOscA.connect(humGain);
       humOscB.connect(mix);
       mix.connect(humGain);
-      humGain.connect(masterGain);
+      humGain.connect(musicBus);
       humOscA.start();
       humOscB.start();
       lfo.start();
@@ -2739,6 +2785,8 @@ const AudioEngine = (() => {
     unlock,
     menuHum,
     setVolume,
+    setMusicLevel,
+    setSfxLevel,
     stopAll,
     updateBeds,
     tone,
@@ -6771,7 +6819,7 @@ function draw() {
 let menuOpen = true;
 let menuStarted = false;
 const gameMenu = document.getElementById("game-menu");
-const menuScreens = { endings: "menu-endings", main: "menu-main", howto: "menu-howto", settings: "menu-settings", credits: "menu-credits", confirm: "menu-confirm" };
+const menuScreens = { endings: "menu-endings", main: "menu-main", howto: "menu-howto", settings: "menu-settings", credits: "menu-credits", confirm: "menu-confirm", controls: "menu-controls" };
 let menuIsPause = false;
 var settingShake = true;
 var settingFlicker = true;
@@ -6836,6 +6884,8 @@ document.getElementById("menu-howto-btn").addEventListener("click", () => showMe
 document.getElementById("menu-settings-btn").addEventListener("click", () => showMenuScreen("settings"));
 document.getElementById("menu-quit-btn").addEventListener("click", () => openMenu(false));
 document.querySelectorAll("[data-menu-back]").forEach((b) => b.addEventListener("click", () => showMenuScreen("main")));
+document.querySelectorAll("[data-menu-to]").forEach((b) => b.addEventListener("click", () => showMenuScreen(b.getAttribute("data-menu-to"))));
+document.getElementById("menu-controls-btn").addEventListener("click", () => showMenuScreen("controls"));
 menuVolume.value = volumeSlider.value;
 menuVolume.addEventListener("input", () => {
   if (menuMuted && parseFloat(menuVolume.value) > 0) { menuMuted = false; menuMuteBtn.innerText = "OFF"; }
@@ -7164,9 +7214,11 @@ function readGamepad() {
     if (up) menuNav("ArrowUp");
     if (down) menuNav("ArrowDown");
     const el = document.activeElement;
-    if ((left || right) && el === menuVolume) {
-      menuVolume.value = Math.max(0, Math.min(1, parseFloat(menuVolume.value) + (right ? 0.05 : -0.05)));
-      menuVolume.dispatchEvent(new Event("input"));
+    if ((left || right) && el && el.tagName === "INPUT" && el.type === "range") {
+      const step = parseFloat(el.step) || 0.05;
+      const lo = parseFloat(el.min), hi = parseFloat(el.max);
+      el.value = Math.max(lo, Math.min(hi, parseFloat(el.value) + (right ? step : -step)));
+      el.dispatchEvent(new Event("input"));
     }
     return { x: 0, y: 0 };
   }
@@ -7242,6 +7294,25 @@ document.getElementById("menu-endings-btn").addEventListener("click", () => show
 document.getElementById("menu-quit-btn").addEventListener("click", () => {
   if (!gameOver && runTime > 20) { try { localStorage.setItem(NOTICE_QUITS_KEY, String((parseInt(localStorage.getItem(NOTICE_QUITS_KEY), 10) || 0) + 1)); } catch (e) {} }
 });
+// ---- Separate music / sound effect volume, colorblind mode ----
+(function () {
+  const musicSlider = document.getElementById("menu-music-vol");
+  const sfxSlider = document.getElementById("menu-sfx-vol");
+  const num = (k, d) => { try { const v = parseFloat(localStorage.getItem(k)); return isNaN(v) ? d : Math.max(0, Math.min(1, v)); } catch (e) { return d; } };
+  musicSlider.value = num("eden_abyss_setting_music", 1);
+  sfxSlider.value = num("eden_abyss_setting_sfx", 1);
+  AudioEngine.setMusicLevel(musicSlider.value);
+  AudioEngine.setSfxLevel(sfxSlider.value);
+  musicSlider.addEventListener("input", () => { AudioEngine.setMusicLevel(musicSlider.value); saveSetting("eden_abyss_setting_music", musicSlider.value); });
+  sfxSlider.addEventListener("input", () => { AudioEngine.setSfxLevel(sfxSlider.value); saveSetting("eden_abyss_setting_sfx", sfxSlider.value); });
+  sfxSlider.addEventListener("change", () => { try { AudioEngine.tone(440, 440, 0.12, 0.05, "sine", 0, false, 0); } catch (e) {} });
+
+  const cbBtn = document.getElementById("menu-cb-btn");
+  let cbOn = loadSetting("eden_abyss_setting_colorblind", false);
+  const applyCb = () => { document.body.classList.toggle("cb", cbOn); cbBtn.innerText = cbOn ? "ON" : "OFF"; };
+  applyCb();
+  cbBtn.addEventListener("click", () => { cbOn = !cbOn; saveSetting("eden_abyss_setting_colorblind", cbOn); applyCb(); });
+})();
 const menuVibBtn = document.getElementById("menu-vib-btn");
 menuVibBtn.innerText = settingVibe ? "ON" : "OFF";
 if (!navigator.vibrate) document.getElementById("menu-vib-row").style.display = "none";
