@@ -4663,6 +4663,36 @@ function asciiSprite(key, rows, pal, outline) {
   return spriteCache[key];
 }
 
+// ===== Forest art: trees, bushes and small rocks traced from the sprite sheets =====
+// Grids are drawn at 2px per art pixel so they sit on the same chunky grid as the rest of the game.
+const FOREST_ART = {"rocks":{"pal":{"d":"#484a4f","m":"#616267","l":"#818185","h":"#9b9b9e"},"sprites":{"pebbles":["....ll......","...lhhhm....","...mhhmd....",".lmmlmmd.ll.","lhhmmmddlllm","mlldmmml.md.",".mdmllhm....",".....mdd...."],"scatter":[".....ll....","...hhhhll..",".lhmlllllm.","mhhmdmllmd.","mlddlmdddlm",".dddmdhmhdm","......mm..."],"cluster":["...llll...","..lhhhll..",".lhhhhhmm.",".dlhlmmmd.",".mmmdllmlm","mlmddlmdmd",".md.mmdmm."],"slab":["..lllhll..",".hhhhhhhhl","lhhhhhlhhm","mmlhhhlmdd","dmmmlmdddd",".mdmmdddd.","...dmd...."],"flat":["....lhl....","..lhhhhll..","..lhhhllmd.",".mmlhlmddl.","lhlmlddmllm","mlmdmdllddd",".md...mdd.."],"spike":["....l.....","...lhh....","...lhhl...","..mhhhmm..","..llhmmmh.",".llllmmhl.","llmllmmmdm","mmllmdhmdd",".mmmdllddd",".....mmd.."],"round":["...hhhl..",".lhhhhhl.",".hhhhhhm.","mllhhhmmm","mlmllmddm","mlmlmmdmd","mmmlmmddd",".ddmdddd.","...ddd..."],"boulder":["....llll...","...hhhhhll.","..lllhhhhd.",".hhhhllhmdd","mhhhhllmddd","mlllhhldmdd","dlmmlmddddd","mmmmmmdddd.",".mdmmdddd..","...mmdm...."]}},"bushes":{"pal":{"a":"#37560f","b":"#325815","c":"#378d30","d":"#1e9a61","e":"#1a9c67","f":"#ba313e","g":"#3fac86","h":"#6bc29c","i":"#e98869","j":"#9cdbbc"},"sprites":{"flower":["g...............","h.....ff........","...fffiif.......","..fiifiif.......","..fiiiffff.ff...",".fffiiifiifiif..",".fiifiifiiiiiif.",".fiififfffiifff.","..ffbffbiiifiif.",".aheeaadfiifiif.",".adhdabbbffaffe.",".jbbabheeabbbbde","..eeahehebdeehae","...hbdhdbebdhda.",".....aaaedeaaa..",".......aa...g..."],"leaf":["...g.hhgc...g...",".gh..hgcjch....g",".gcccggjjcgaca..",".ejjjccjhcajjjag",".hejjjchhaghjacg","..hehhhcgaggccg.",".eeecchcccgbaaa.","cjjjhcchagaghhha","gcjhhgccaaggggag",".gcggggaacccaacc","..gccaaaaaaaaccg",".gchhgacaacggage",".chhgccccacccgae","gcaaaagggcaaaaac","ggccccagcacccccc","..ggcccaacccgg.."]}},"tree":{"pal":{"a":"#0e3b2c","b":"#075540","c":"#156749","d":"#2c5d44","e":"#2f754e","f":"#388453","t":"#8a5a3a","u":"#5e3a22"},"pal_light":{"a":"#18856b","b":"#0d9a7a","c":"#0ea87f","d":"#267e5d","e":"#48b97a","f":"#52c87e","t":"#9a6a44","u":"#6a4228"},"rows":["...........e..........","..........fe..........",".......cbeffdbd.......","......cccfffeccd......","........fffffe........","......ffffffeeee......",".....ecffeffeeeed.....","....bceeeeeeeeeebb....","...bbceceeeeeceebbb...","...ccbbbbceecbbbbbbd..","..dcccbbbbbbbbccbbbd..","...cecbbbbcbbccecba...","...ccbbbbbbbbceccbb...","..abbbbbbbbbbcecbbba..","..aaabbbbbbbbbcbaaba..",".aabbbbbbbbbbbbbbbaad.","..abbbbbbbbbbbabbbbb..","..abbbbbbbbbbbbbbbaa..",".aabbbbbbbbbbbbbbbaaa.",".aaabbbbbbbbbbbbbaaaa.",".aaaaabbabbbbabbaaaaa.","aaaaaaaaabbbaaaaaaaaaa",".aaaaaaaaabbaaaaaaaad.",".aaaaaaaaabaaaaaaaaad.","aaaaaaaaaaaaaaaaaaaaaa",".aaaaaaaaaaaaaaaaaaad.","..daaaaaaaaaaaaaaaaff.",".........tuut.........",".........tuut.........","........ttuutt........",".......ttuuuutt......."]}};
+function artTone(hex, t, kind) {
+  if (t <= 0.01) return hex;
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const l = r * 0.3 + g * 0.59 + b * 0.11;
+  let tr;
+  if (kind === "rock") tr = [l * 0.78, l * 0.8, l * 0.84];
+  else if (kind === "bush") tr = [l * 0.85 + 18, l * 0.72 + 12, l * 0.45 + 6];
+  else tr = [l * 0.55 + 6, l * 0.7 + 8, l * 0.62 + 6];
+  const m = (a, c) => Math.round(a + (c - a) * t);
+  return "rgb(" + m(r, tr[0]) + ", " + m(g, tr[1]) + ", " + m(b, tr[2]) + ")";
+}
+function artSprite(key, rows, pal, t, kind) {
+  const ck = key + "|" + Math.round(t * 10);
+  if (spriteCache[ck]) return spriteCache[ck];
+  const U = 2, h = rows.length;
+  let w = 0; for (const r of rows) w = Math.max(w, r.length);
+  spriteCache[ck] = pxMake(w * U, h * U, (g) => {
+    for (let y = 0; y < h; y++) for (let x = 0; x < rows[y].length; x++) {
+      const ch = rows[y][x];
+      if (ch === "." || !pal[ch]) continue;
+      g.fillStyle = artTone(pal[ch], t, kind);
+      g.fillRect(x * U, y * U, U, U);
+    }
+  });
+  return spriteCache[ck];
+}
+
 // Low-res pass: everything drawn so far snaps to a chunky 2px pixel grid
 const pxLow = document.createElement("canvas");
 pxLow.width = 300;
@@ -4682,10 +4712,11 @@ function drawGrassGround(rot, flick) {
   const key = "grass" + Math.round(rot * 10) + (flick ? "f" : "");
   if (!spriteCache[key]) {
     const c = (a, b, f) => flick ? f : lerpColor(a, b, rot);
-    const base = c("#88d070", "#34423b", "#2a0606");
-    const alt = c("#80c868", "#2f3c36", "#240505");
-    const dark = c("#48a048", "#27322c", "#190303");
-    const light = c("#b8e890", "#475950", "#5e0c0c");
+    // forest floor: mint-green ground that matches the tree, bush and rock sprites (was #88d070 / #80c868 / #48a048 / #b8e890)
+    const base = c("#75c7a1", "#34423b", "#2a0606");
+    const alt = c("#6dbf99", "#2f3c36", "#240505");
+    const dark = c("#4aa27a", "#27322c", "#190303");
+    const light = c("#9be0bd", "#475950", "#5e0c0c");
     spriteCache[key] = pxMake(128, 128, (g) => {
       const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
       for (let ty = 0; ty < 4; ty++) for (let tx = 0; tx < 4; tx++) {
@@ -4745,72 +4776,22 @@ function drawSheolFloor(abyss) {
   ctx.fillRect(0, 0, 600, 400);
 }
 
-function treeSprite(style, tint, luminous) {
-  const key = "tree" + style + Math.round(tint * 10) + (luminous ? "L" : "");
-  if (spriteCache[key]) return spriteCache[key];
-  const P = luminous
-    ? { base: "#e0b030", light: "#ffe680", dark: "#b07c10", out: "#5c3d04" }
-    : { base: lerpColor("#38a850", "#2a3b34", tint), light: lerpColor("#90e068", "#40564c", tint), dark: lerpColor("#207848", "#1a2622", tint), out: lerpColor("#184830", "#0d1311", tint) };
-  const trunk = lerpColor("#6b4423", "#1a1412", tint);
-  const trunkDark = lerpColor("#4a2d14", "#0f0b09", tint);
-  spriteCache[key] = pxMake(48, 50, (g) => {
-    const U = 2;
-    const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * U, y * U, w * U, h * U); };
-    R(7, 13, 9, 11, P.out);
-    R(8, 14, 7, 9, trunk);
-    R(12, 14, 3, 9, trunkDark);
-    R(6, 22, 3, 2, trunk); R(15, 22, 3, 2, trunkDark);
-    const rows = [];
-    if (style === "boxy") {
-      for (let i = 0; i < 17; i++) {
-        const tier = Math.floor(i / 6);
-        const t = i - tier * 6;
-        rows.push(Math.min(9, 1 + t + tier * 2));
-      }
-    } else {
-      for (let dy = -9; dy <= 9; dy++) rows.push(Math.floor(Math.sqrt(9.5 * 9.5 - dy * dy)));
-    }
-    const top = style === "boxy" ? 1 : 1;
-    const cx = 11;
-    rows.forEach((hw, i) => R(cx - hw - 1, top + i, hw * 2 + 3, 1, P.out));
-    R(cx - rows[0], top - 1, rows[0] * 2 + 1, 1, P.out);
-    R(cx - rows[rows.length - 1], top + rows.length, rows[rows.length - 1] * 2 + 1, 1, P.out);
-    rows.forEach((hw, i) => {
-      const y = top + i;
-      R(cx - hw, y, hw * 2 + 1, 1, P.base);
-      if (i < rows.length * 0.55) R(cx - hw + 1, y, Math.max(1, Math.floor(hw * 0.55)), 1, P.light);
-      if (i > rows.length * 0.4) R(cx + Math.floor(hw * 0.2), y, Math.max(1, Math.ceil(hw * 0.8)), 1, P.dark);
-    });
-    if (tint < 0.4) {
-      for (const [lx, ly] of [[7, 5], [13, 4], [10, 9], [5, 11], [15, 10], [9, 15]]) {
-        R(lx, ly, 3, 1, P.light); R(lx - 1, ly + 1, 1, 1, P.light); R(lx, ly + 2, 3, 1, P.dark);
-      }
-    }
-    const r = pxRand(3);
-    for (let i = 0; i < 16; i++) {
-      const i2 = Math.floor(r() * rows.length), hw = rows[i2];
-      R(cx - hw + 1 + Math.floor(r() * Math.max(1, hw * 2 - 1)), top + i2, 1, 1, r() < 0.5 ? P.dark : P.light);
-    }
-  });
-  return spriteCache[key];
+function treeSprite(style, tint) {
+  // "round" trees use the deep-green pine, "boxy" trees the lighter one, so a grove has two tones of canopy
+  const light = style === "boxy";
+  const T = FOREST_ART.tree;
+  return artSprite("pine" + (light ? "L" : "D"), T.rows, light ? T.pal_light : T.pal, tint, "tree");
 }
 
 function drawTree(x, y, style = "round", rot = 0, isWise = false) {
-  const luminous = false;
-  const paleHaunt = !isUpsideDown && hauntedBySheolThisRun && rot < 0.2 && !luminous ? 0.28 : 0;
-  if (luminous) {
-    const pulse = (Math.sin(glitchTimer * 0.08) + 1) / 2;
-    ctx.fillStyle = `rgba(255, 215, 0, ${0.18 + pulse * 0.14})`;
-    ctx.beginPath();
-    ctx.arc(x + 22.5, y + 16, 26 + pulse * 3, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  const paleHaunt = !isUpsideDown && hauntedBySheolThisRun && rot < 0.2 ? 0.28 : 0;
   const tint = Math.round(Math.max(rot, paleHaunt) * 10) / 10;
-  ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
-  ctx.fillRect(x + 4, y + 38, 38, 6);
-  ctx.fillRect(x + 8, y + 36, 30, 2);
-  ctx.fillRect(x + 8, y + 44, 30, 2);
-  ctx.drawImage(treeSprite(style, tint, luminous), Math.round(x - 1), Math.round(y - 5));
+  // pooled shadow under the canopy
+  ctx.fillStyle = "rgba(0, 28, 20, 0.26)";
+  ctx.fillRect(x + 2, y + 42, 42, 5);
+  ctx.fillRect(x + 6, y + 40, 34, 2);
+  ctx.fillRect(x + 6, y + 47, 34, 2);
+  ctx.drawImage(treeSprite(style, tint), Math.round(x + 1), Math.round(y - 17));
 }
 
 function drawPixelFruit(x, y, rot, forbidden) {
@@ -5949,27 +5930,66 @@ const EDEN_BLOOM = {};
 function edenBloomFor(key) {
   if (EDEN_BLOOM[key]) return EDEN_BLOOM[key];
   const sc = EDEN_SCREENS[key] || {};
-  const rects = [];
-  for (const t of (key === "0,0" ? MEADOW_TREES : (sc.trees || []))) rects.push([t.x - 4, t.y - 6, 54, 56]);
-  for (const s of sc.solids || []) rects.push([s.x - 6, s.y - 6, s.w + 12, s.h + 12]);
-  for (const p of sc.place || []) rects.push([p[1] - 6, p[2] - 6, 57, 57]);
-  if (key === "0,0") rects.push([245, 105, 44, 38]);
-  if (key === "1,-1") rects.push([510, 190, 44, 36]);
+  const trees = key === "0,0" ? MEADOW_TREES : (sc.trees || []);
+  const hard = [];   // things nothing should grow on: water, objects, people, chests
+  for (const s of sc.solids || []) hard.push([s.x - 6, s.y - 6, s.w + 12, s.h + 12]);
+  for (const p of sc.place || []) hard.push([p[1] - 6, p[2] - 6, 57, 57]);
+  for (const n of sc.talk || []) if (typeof n.x === "number" && typeof n.y === "number") hard.push([n.x - 14, n.y - 14, 50, 50]);
+  if (key === "0,0") hard.push([245, 105, 44, 38]);
+  if (key === "1,-1") hard.push([510, 190, 44, 36]);
+  const treeRects = trees.map((t) => [t.x - 4, t.y - 6, 54, 56]);
   let seed = 17; for (const ch of key) seed = (seed * 33 + ch.charCodeAt(0)) >>> 0;
   const r = pxRand(seed);
   const petals = ["#ff8fb3", "#ffffff", "#ffe066", "#b39ddb", "#ff6b6b", "#7ec8ff", "#ffb74d"];
   const fruits = ["#8e3a8e", "#d8402f", "#e8a020", "#6b2f6b", "#c0392b"];
-  const free = (x, y, w, h) => !rects.some((q) => x < q[0] + q[2] && x + w > q[0] && y < q[1] + q[3] && y + h > q[1]);
+  const hit = (q, x, y, w, h) => x < q[0] + q[2] && x + w > q[0] && y < q[1] + q[3] && y + h > q[1];
+  const clear = (rs, x, y, w, h) => !rs.some((q) => hit(q, x, y, w, h));
+  const free = (x, y, w, h) => clear(hard, x, y, w, h) && clear(treeRects, x, y, w, h);
   const list = [];
+  const rockNames = Object.keys(FOREST_ART.rocks.sprites);
+  const dimsOf = (k, name) => {
+    const rows = (k === "rock" ? FOREST_ART.rocks : FOREST_ART.bushes).sprites[name];
+    return [rows[0].length * 2, rows.length * 2];
+  };
+  // bushes and rocks sit on the 2px grid, stay on screen, and claim their space so nothing else piles on top
+  const addProp = (k, name, x, y, underTree) => {
+    const [w, h] = dimsOf(k, name);
+    x = Math.round(x / 2) * 2; y = Math.round(y / 2) * 2;
+    if (x < 4 || y < 18 || x + w > 596 || y + h > 396) return false;
+    if (!(underTree ? clear(hard, x, y, w, h) : free(x, y, w, h))) return false;
+    if (list.some((p) => (p.k === "bush" || p.k === "rock") && hit([p.x - 2, p.y - 2, p.w + 4, p.h + 4], x, y, w, h))) return false;
+    list.push({ k, name, x, y, w, h, fl: r() < 0.5 });
+    return true;
+  };
+  const pickBush = () => (r() < 0.72 ? "leaf" : "flower");
+  const pickRock = () => rockNames[Math.floor(r() * rockNames.length)];
+  // undergrowth huddles around the trunks: a bush at the side of most trees, a few stones at the roots
+  for (const t of trees) {
+    if (r() < 0.62) {
+      const left = r() < 0.5;
+      addProp("bush", pickBush(), left ? t.x - 26 : t.x + 38, t.y + 12 + Math.floor(r() * 12), true);
+    }
+    if (r() < 0.45) addProp("rock", pickRock(), t.x - 6 + Math.floor(r() * 44), t.y + 44 + Math.floor(r() * 4), true);
+  }
+  // then loose bushes, boulders and pebbles scattered through the clearings
   let tries = 0;
-  for (const [k, n] of [["flower", 46], ["tuft", 18], ["fruit", 8]]) {
+  for (const [k, n] of [["bush", 4], ["rock", 9]]) {
+    let c = 0;
+    while (c < n && tries < 1500) {
+      tries++;
+      if (addProp(k, k === "bush" ? pickBush() : pickRock(), 8 + r() * 560, 24 + r() * 340, false)) c++;
+    }
+  }
+  const spots = hard.concat(treeRects, list.map((p) => [p.x - 2, p.y - 2, p.w + 4, p.h + 4]));
+  tries = 0;
+  for (const [k, n] of [["flower", 34], ["tuft", 26], ["fruit", 6]]) {
     let c = 0;
     while (c < n && tries < 3000) {
       tries++;
-      const w = k === "bush" ? 18 : 9, h = k === "bush" ? 14 : 9;
+      const w = 9, h = 9;
       const x = 8 + Math.floor(r() * (584 - w)), y = 8 + Math.floor(r() * (384 - h));
-      if (!free(x, y, w, h)) continue;
-      list.push({ k, x, y, c: (k === "fruit" || k === "bush") ? fruits[Math.floor(r() * fruits.length)] : petals[Math.floor(r() * petals.length)] });
+      if (!clear(spots, x, y, w, h)) continue;
+      list.push({ k, x, y, c: k === "fruit" ? fruits[Math.floor(r() * fruits.length)] : petals[Math.floor(r() * petals.length)] });
       c++;
     }
   }
@@ -5982,8 +6002,20 @@ function drawEdenBloom() {
   const wilt = dark ? 0.8 : Math.min(0.85, rot * 1.1);
   const tone = (c) => wilt > 0.02 ? lerpColor(c, dark ? "#3a3a3a" : "#6b5a3a", wilt) : c;
   const tt = performance.now() / 700;
+  // props first so flowers and tufts never end up under a bush
+  for (const f of list) {
+    if (f.k !== "bush" && f.k !== "rock") continue;
+    const isRock = f.k === "rock";
+    const set = isRock ? FOREST_ART.rocks : FOREST_ART.bushes;
+    const spr = artSprite((isRock ? "rock_" : "bush_") + f.name, set.sprites[f.name], set.pal, isRock ? Math.min(0.6, wilt) : wilt, isRock ? "rock" : "bush");
+    ctx.fillStyle = "rgba(0, 28, 20, 0.2)";
+    ctx.fillRect(f.x + 2, f.y + f.h - 3, f.w - 4, 4);
+    if (f.fl) { ctx.save(); ctx.translate(f.x + f.w, f.y); ctx.scale(-1, 1); ctx.drawImage(spr, 0, 0); ctx.restore(); }
+    else ctx.drawImage(spr, f.x, f.y);
+  }
   for (const f of list) {
     const x = f.x, y = f.y;
+    if (f.k === "bush" || f.k === "rock") continue;
     if (f.k === "tuft") {
       ctx.fillStyle = tone("#3f7f34"); ctx.fillRect(x + 3, y, 1, 6); ctx.fillRect(x + 1, y + 2, 1, 4); ctx.fillRect(x + 5, y + 1, 1, 5);
     } else if (f.k === "flower") {
@@ -5992,11 +6024,6 @@ function drawEdenBloom() {
       ctx.fillStyle = tone(f.c);
       ctx.fillRect(x + 3 + sw, y, 3, 2); ctx.fillRect(x + 1 + sw, y + 2, 2, 3); ctx.fillRect(x + 6 + sw, y + 2, 2, 3); ctx.fillRect(x + 3 + sw, y + 5, 3, 1);
       ctx.fillStyle = tone("#ffd23a"); ctx.fillRect(x + 3 + sw, y + 2, 3, 3);
-    } else if (f.k === "bush") {
-      ctx.fillStyle = "#161616"; ctx.fillRect(x - 1, y + 1, 20, 14);
-      ctx.fillStyle = tone("#3a7d2e"); ctx.fillRect(x, y + 3, 18, 11);
-      ctx.fillStyle = tone("#4c9a3f"); ctx.fillRect(x + 2, y + 1, 14, 5);
-      ctx.fillStyle = tone(f.c); ctx.fillRect(x + 3, y + 6, 3, 3); ctx.fillRect(x + 10, y + 4, 3, 3); ctx.fillRect(x + 13, y + 9, 3, 3); ctx.fillRect(x + 6, y + 10, 3, 3);
     } else {
       ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(x, y + 7, 8, 2);
       ctx.fillStyle = "#161616"; ctx.fillRect(x, y + 1, 8, 7);
@@ -6614,7 +6641,7 @@ function edenGo(gx, gy) {
   edenGX = gx; edenGY = gy;
   edenFade = 1;
   edenMarkVisited(edenKey(gx, gy));
-  edenBanner.t = 2.4; edenBanner.text = edenBannerText(gx, gy);
+  edenBanner.t = 0; // place-name banner turned off
   for (const t of EDEN_SCREENS[edenKey(gx, gy)].talk || []) { t.cool = 1.2; if (t.npc) { t.x = t.hx; t.y = t.hy; t.tx = t.hx; t.ty = t.hy; } }
 }
 
