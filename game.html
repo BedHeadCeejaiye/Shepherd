@@ -4295,8 +4295,54 @@ window.addEventListener("keyup", (e) => {
   keys[e.key.toLowerCase()] = false;
 });
 
+// ===== The harvest is spread over the whole garden =====
+// There is one fruit at a time, but it ripens on a different screen of Eden each time (never the one you are standing in),
+// so gathering twenty means walking the whole garden: meadow, river, hill, fold, gate, orchard and the Wise Tree's grove.
+const EDEN_FRUIT_KEYS = ["0,0", "0,-2", "0,-1", "1,-1", "1,0", "2,0", "0,1"];
+let edenFruitKey = "0,0", edenFruitPos = { x: 300, y: 200 }, edenFruitBag = [];
+// the fruit is only on the screen that holds it; everywhere else it is parked off-screen
+function edenSyncFruit() {
+  if (isUpsideDown) return;
+  if (edenKey(edenGX, edenGY) === edenFruitKey) { item.x = edenFruitPos.x; item.y = edenFruitPos.y; }
+  else { item.x = -1000; item.y = -1000; }
+}
+function edenFruitSpotOk(key, x, y) {
+  const S = item.size, m = 7, home = key === "0,0", sc = EDEN_SCREENS[key];
+  if (x < 190 && y < 70) return false; // under the fruit counter
+  const hit = (bx, by, bw, bh) => checkCollision(x - m, y - m, S + m * 2, S + m * 2, bx, by, bw, bh);
+  const trees = home ? (edenAway ? (edenHomeTrees || []) : forestTrees) : ((sc && sc.trees) || []);
+  for (const t of trees) if (hit(t.x, t.y, t.width, t.height)) return false;
+  if (sc && sc.solids) for (const s of sc.solids) if (hit(s.x, s.y, s.w, s.h)) return false;
+  const objs = [];
+  if (home) { for (const o of [wiseTree, anomaly, codexChest]) { const sv = edenAway ? edenSaved.find((e) => e[0] === o) : null; objs.push([o, sv ? sv[1] : o.x, sv ? sv[2] : o.y]); } }
+  else if (sc && sc.place) objs.push(...sc.place);
+  for (const [o, ox, oy] of objs) if (hit(ox, oy, o.width || 20, o.height || 20)) return false;
+  if (sc) for (const t of sc.talk || []) {
+    const tx = t.hx !== undefined ? t.hx : t.x, ty = t.hy !== undefined ? t.hy : t.y;
+    if (Math.hypot(x - tx, y - ty) < (t.npc ? 42 : 52)) return false;
+  }
+  if (key === edenKey(edenGX, edenGY) && Math.hypot(x - player.x, y - player.y) < 90) return false;
+  return true;
+}
+function edenSpawnFruit() {
+  const here = edenKey(edenGX, edenGY);
+  // a shuffled bag, so every screen of Eden gets its turn before any repeats
+  if (edenFruitBag.length < 3) edenFruitBag.push(...EDEN_FRUIT_KEYS.slice().sort(() => Math.random() - 0.5));
+  for (let n = 0; n < 40; n++) {
+    const bi = edenFruitBag.findIndex((k) => k !== edenFruitKey && k !== here);
+    if (bi < 0) { edenFruitBag.length = 0; edenFruitBag.push(...EDEN_FRUIT_KEYS.slice().sort(() => Math.random() - 0.5)); continue; }
+    const key = edenFruitBag.splice(bi, 1)[0];
+    for (let a = 0; a < 120; a++) {
+      const x = 40 + Math.floor(Math.random() * (canvas.width - 100)), y = 40 + Math.floor(Math.random() * (canvas.height - 90));
+      if (edenFruitSpotOk(key, x, y)) { edenFruitKey = key; edenFruitPos = { x, y }; edenSyncFruit(); return true; }
+    }
+  }
+  return false;
+}
+
 function spawnItem() {
   if (isEmptySheolActive()) return;
+  if (!isUpsideDown && !inRtuClassroom) { try { if (edenSpawnFruit()) return; } catch (e) {} }
   let attempts = 0;
   while (attempts < 200) {
     attempts++;
@@ -4326,6 +4372,7 @@ function spawnItem() {
     }
     if (valid) break;
   }
+  if (!isUpsideDown) { try { edenFruitKey = edenKey(edenGX, edenGY); edenFruitPos = { x: item.x, y: item.y }; } catch (e) {} }
 }
 
 function spawnPhantomItem() {
@@ -6872,6 +6919,7 @@ function edenRestore() {
 function edenReturnHome() {
   edenRestore();
   edenGX = 0; edenGY = 0; edenFade = 0; edenBanner.t = 0;
+  edenSyncFruit();
 }
 
 function edenGo(gx, gy) {
@@ -6883,6 +6931,7 @@ function edenGo(gx, gy) {
     edenPlaceObjects(EDEN_SCREENS[edenKey(gx, gy)]);
   }
   edenGX = gx; edenGY = gy;
+  edenSyncFruit();
   edenFade = 1;
   edenMarkVisited(edenKey(gx, gy));
   edenBanner.t = 0; // place-name banner turned off
