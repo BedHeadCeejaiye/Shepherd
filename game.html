@@ -6162,7 +6162,7 @@ function edenMark(id) {
   edenMarks[id] = true;
   try { localStorage.setItem(MARK_KEY, JSON.stringify(edenMarks)); } catch (e) {}
 }
-const CHILDREN = ["DAISY", "CLOVER", "TUP", "PIP", "BRAM", "FERN", "FIG", "SAGE", "LARK"];
+const CHILDREN = ["LOUISE", "CJ", "CLARK", "RJ", "LANZ", "ARNEL", "MOISES", "OVUVUEVUEVUE ENYETUENWUEVUE UGBEMUGBEM OSAS", "JUGEMU-JUGEMU GOKŌNOSURIKIRE KAIJARISUIGYO-NO SUIGYŌMATSU UNRAIMATSU FŪRAIMATSU KŪNERUTOKORONI-SUMUTOKORO YABURAKŌJINO-BURAKŌJI PAIPOPAIPO-PAIPONOSHŪRINGAN SHŪRINGANNO-GŪRINDAI GŪRINDAINO-PONPOKOPĪNO-PONPOKONĀNO CHŌKYŪMEINO-CHŌSUKE"];
 let mapObtained = (function () { try { return localStorage.getItem(MAP_KEY) === "true"; } catch (e) { return false; } })();
 let edenVisited = (function () { try { return JSON.parse(localStorage.getItem(VISIT_KEY)) || {}; } catch (e) { return {}; } })();
 edenVisited["0,0"] = true;
@@ -6545,15 +6545,15 @@ const EDEN_SCREENS = {
     trees: edenTrees([[20, 30], [95, 75, "boxy"], [170, 35], [395, 40, "boxy"], [470, 75], [535, 30], [25, 170, "boxy"], [545, 165], [60, 300], [150, 335, "boxy"], [440, 325], [530, 290, "boxy"]]),
     solids: [],
     talk: [
-      edenNpc("FERN", 180, 200, "npcLamb", 50, [
-        "Fern: The tree at the head of the garden is the oldest thing here. The shepherds call it the Tree of Life. The flock only calls it Wise.",
-        "§Fern: Everything in the garden flows down from here: the river, the roots, the questions. If you want an answer, you climb to the source.",
-        "Fern: The tree in the east is the one that goes bad. Keep the two apart in your head. They look like cousins and they are not."
+      edenNpc("ARNEL", 180, 200, "npcLamb", 50, [
+        "Arnel: The tree at the head of the garden is the oldest thing here. The shepherds call it the Tree of Life. The flock only calls it Wise.",
+        "§Arnel: Everything in the garden flows down from here: the river, the roots, the questions. If you want an answer, you climb to the source.",
+        "Arnel: The tree in the east is the one that goes bad. Keep the two apart in your head. They look like cousins and they are not."
       ], [
-        "Fern: It is looking at me from the north. Not the tree. Whatever the tree was holding back.",
-        "Fern will not step into the light the tree casts."
+        "Arnel: It is looking at me from the north. Not the tree. Whatever the tree was holding back.",
+        "Arnel will not step into the light the tree casts."
       ], {
-        after: ["Fern: Fern. That is a plant, isn't it. I had a surname once, and a student number, and a seat. I would trade the grass for them."]
+        after: ["Arnel: I had a surname once, and a student number, and a seat. I would trade the grass for them."]
       }),
       edenSpot(150, 130, 52, [
         "A ring of pale stones, worn smooth. Cut into the rim: THE RIVER BEGINS HERE AND PARTS INTO FOUR. You can hear it somewhere under your feet.",
@@ -6579,15 +6579,15 @@ const EDEN_SCREENS = {
     trees: edenTrees([[30, 45], [120, 60, "boxy"], [40, 325], [150, 335, "boxy"], [300, 45], [330, 335, "boxy"], [555, 40], [555, 330]]),
     solids: [{ x: 436, y: 104, w: 34, h: 56, k: "pillar" }, { x: 436, y: 250, w: 34, h: 56, k: "pillar" }],
     talk: [
-      edenNpc("LARK", 300, 250, "npcLamb", 50, [
-        "Lark: See the sword? It turns every way. It is not there to hurt you. It keeps the way, and the way is not for us.",
-        "Lark: The tree at the edge went rotten the day the garden closed. Don't eat what falls from it. Don't even look at it fondly.",
-        "Lark: East of here the world just stops being finished."
+      edenNpc("JUGEMU-JUGEMU GOKŌNOSURIKIRE KAIJARISUIGYO-NO SUIGYŌMATSU UNRAIMATSU FŪRAIMATSU KŪNERUTOKORONI-SUMUTOKORO YABURAKŌJINO-BURAKŌJI PAIPOPAIPO-PAIPONOSHŪRINGAN SHŪRINGANNO-GŪRINDAI GŪRINDAINO-PONPOKOPĪNO-PONPOKONĀNO CHŌKYŪMEINO-CHŌSUKE", 300, 250, "npcLamb", 50, [
+        "Jugemu-jugemu: See the sword? It turns every way. It is not there to hurt you. It keeps the way, and the way is not for us.",
+        "Jugemu-jugemu: The tree at the edge went rotten the day the garden closed. Don't eat what falls from it. Don't even look at it fondly.",
+        "Jugemu-jugemu: East of here the world just stops being finished."
       ], [
-        "Lark: The sword stopped turning. That is worse.",
-        "Lark faces the gate, ears flat."
+        "Jugemu-jugemu: The sword stopped turning. That is worse.",
+        "Jugemu-jugemu faces the gate, ears flat."
       ], {
-        after: ["Lark: I tried to leave class early once, before the bell. Maybe this is where early leads. Don't leave anything unfinished, you."]
+        after: ["Jugemu-jugemu: I tried to leave class early once, before the bell. Maybe this is where early leads. Don't leave anything unfinished, you."]
       }),
       edenSpot(452, 205, 46, [
         "Two stone cherubim flank the gap. Between them a flaming sword turns, slowly, every way at once. Cut into the left pillar: TO KEEP THE WAY OF THE TREE OF LIFE.",
@@ -6629,17 +6629,17 @@ const EDEN_SCREENS = {
   "0,0": {
     name: "EDEN: THE MEADOW", solids: [],
     talk: [
-      edenNpc("DAISY", 350, 232, "npcEwe", 36, [
-        "Daisy: Gather twenty fruits and you're free. That's what the grove says. Everyone says it.",
-        "Daisy: There's a river north, an orchard south, and the old fold to the east. Walk far enough north and you'll find the tree. Walk far enough east and you'll wish you hadn't.",
-        "Daisy: If the Wise Tree asks you something, answer it properly. It remembers."
+      edenNpc("LOUISE", 350, 232, "npcEwe", 36, [
+        "Louise: Gather twenty fruits and you're free. That's what the grove says. Everyone says it.",
+        "Louise: There's a river north, an orchard south, and the old fold to the east. Walk far enough north and you'll find the tree. Walk far enough east and you'll wish you hadn't.",
+        "Louise: If the Wise Tree asks you something, answer it properly. It remembers."
       ], [
-        "Daisy: Twenty. It said twenty. Why did it say twenty?",
-        "Daisy: Don't stand still. It listens when you stand still.",
-        "Daisy keeps counting under her breath, and the numbers don't match."
+        "Louise: Twenty. It said twenty. Why did it say twenty?",
+        "Louise: Don't stand still. It listens when you stand still.",
+        "Louise keeps counting under her breath, and the numbers don't match."
       ], {
-        late: ["Daisy: You unsaid it. The Tree only speaks that way to ones who listen to the dark. Be careful who else is listening."],
-        after: ["Daisy: You have seen the board in Room 304. Daisy is not the name beside my seat. The grove only had flowers to call us by.", "Daisy: Somebody was written into the pasture, and now he has a name again. Count us. It's forty. It was always forty."]
+        late: ["Louise: You unsaid it. The Tree only speaks that way to ones who listen to the dark. Be careful who else is listening."],
+        after: ["Louise: You have seen the board in Room 304. That is my name beside my seat. In the grove it only comes out as a bleat.", "Louise: Somebody was written into the pasture, and now he has a name again. Count us. It's forty. It was always forty."]
       })
     ],
     ground() {}
@@ -6649,19 +6649,19 @@ const EDEN_SCREENS = {
     trees: edenTrees([[30, 36, "boxy"], [530, 30], [60, 308], [500, 300, "boxy"], [140, 40], [420, 36, "boxy"], [200, 330], [390, 335, "boxy"]]),
     solids: [{ x: 0, y: 150, w: 260, h: 80, k: "water" }, { x: 340, y: 150, w: 260, h: 80, k: "water" }],
     talk: [
-      edenNpc("CLOVER", 150, 300, "npcEwe", 40, [
-        "Clover: The water remembers everyone who crossed. It is very polite about it.",
-        "§Clover: Water shows you the truth first, then shows you what it wants. Trust the first ripple. Never the second.",
-        "Clover: Pip says the fruit counts you, not the other way around. Pip says a lot of things.",
-        "§Clover: One river leaves the garden and parts into four heads: Pishon, Gihon, Hiddekel, Euphrates. Only the first one runs over gold.",
-        "Clover: The path east climbs to a pile of stones. Don't take any. They're counted."
+      edenNpc("CJ", 150, 300, "npcEwe", 40, [
+        "CJ: The water remembers everyone who crossed. It is very polite about it.",
+        "§CJ: Water shows you the truth first, then shows you what it wants. Trust the first ripple. Never the second.",
+        "CJ: RJ says the fruit counts you, not the other way around. RJ says a lot of things.",
+        "§CJ: One river leaves the garden and parts into four heads: Pishon, Gihon, Hiddekel, Euphrates. Only the first one runs over gold.",
+        "CJ: The path east climbs to a pile of stones. Don't take any. They're counted."
       ], [
-        "Clover does not look at you. \"You smell like somewhere else.\"",
-        "Clover: Don't say its name by the water.",
-        "Clover: Look at the reflection. No, don't. Look at mine."
+        "CJ does not look at you. \"You smell like somewhere else.\"",
+        "CJ: Don't say its name by the water.",
+        "CJ: Look at the reflection. No, don't. Look at mine."
       ], {
-        late: ["Clover: The dark speaks in numbers because numbers can't lie. They can only be miscounted."],
-        after: ["Clover: Before the wool I had a laptop bag and a ride home waiting. Nobody waits at the water for me now. I still look.", "Clover: The bridge sign says ONE WAY again. It is the only honest thing left on this side of the water."]
+        late: ["CJ: The dark speaks in numbers because numbers can't lie. They can only be miscounted."],
+        after: ["CJ: Before the wool I had a laptop bag and a ride home waiting. Nobody waits at the water for me now. I still look.", "CJ: The bridge sign says ONE WAY again. It is the only honest thing left on this side of the water."]
       }),
       edenSpot(300, 190, 70, [
         "A sign on the bridge: ONE WAY. Someone has scratched out ONE and written THIS.",
@@ -6714,15 +6714,15 @@ const EDEN_SCREENS = {
     trees: edenTrees([[40, 48], [510, 56, "boxy"], [70, 296, "boxy"], [490, 300], [150, 40, "boxy"], [395, 40], [160, 335], [410, 325, "boxy"], [550, 110]]),
     solids: [{ x: 272, y: 158, w: 56, h: 58, k: "cairn" }, { x: 520, y: 200, w: 24, h: 18, k: "mapchest" }],
     talk: [
-      edenNpc("BRAM", 180, 262, "npcRam", 34, [
-        "Bram: Gold in the dirt, onyx in the stone. The old book says the gold of this land is good. I have never been tempted. Sheep cannot spend it.",
-        "§Bram: There is a chest at the far end of the hill, past the flat stones. It holds something torn. Torn things are honest: they show you what is missing.",
-        "Bram: Three stones and a fourth place. Somebody always forgets the fourth."
+      edenNpc("LANZ", 180, 262, "npcRam", 34, [
+        "Lanz: Gold in the dirt, onyx in the stone. The old book says the gold of this land is good. I have never been tempted. Sheep cannot spend it.",
+        "§Lanz: There is a chest at the far end of the hill, past the flat stones. It holds something torn. Torn things are honest: they show you what is missing.",
+        "Lanz: Three stones and a fourth place. Somebody always forgets the fourth."
       ], [
-        "Bram: The gold is cold today. So is the chest. So am I.",
-        "Bram: Don't open it while it's watching."
+        "Lanz: The gold is cold today. So is the chest. So am I.",
+        "Lanz: Don't open it while it's watching."
       ], {
-        after: ["Bram: I sat by the window in Room 304. I remember the sun crossing the desks. Then I remember wool. Nobody told me the sun would be the thing I'd miss."]
+        after: ["Lanz: I sat by the window in Room 304. I remember the sun crossing the desks. Then I remember wool. Nobody told me the sun would be the thing I'd miss."]
       }),
       edenSpot(532, 209, 46, [
         "A small chest with a gold clasp sits at the end of the path. The lid is warm, the way a hand is warm.",
@@ -6773,28 +6773,28 @@ const EDEN_SCREENS = {
       { x: 246, y: 146, w: 60, h: 56, k: "well" }
     ],
     talk: [
-      edenNpc("TUP", 180, 240, "npcRam", 34, [
-        "Tup: This was a fold once. Forty sheep. We counted every night and the number was always right.",
-        "Tup: A tree at the far north of the garden asks questions. Be kind to it. It has been waiting a long time.",
-        "§Tup: When the roll is called, don't answer and don't move. Count nine slow breaths and it passes over whoever is still. It never works in the meadow. The grass listens too hard.",
-        "Tup: Some doors open only for those who have seen how it all ends. More than once."
+      edenNpc("CLARK", 180, 240, "npcRam", 34, [
+        "Clark: This was a fold once. Forty sheep. We counted every night and the number was always right.",
+        "Clark: A tree at the far north of the garden asks questions. Be kind to it. It has been waiting a long time.",
+        "§Clark: When the roll is called, don't answer and don't move. Count nine slow breaths and it passes over whoever is still. It never works in the meadow. The grass listens too hard.",
+        "Clark: Some doors open only for those who have seen how it all ends. More than once."
       ], [
-        "Tup: Forty. Forty. Thirty-nine. Did you count the one that left?",
-        "Tup: The well was dry before. Now it breathes.",
-        "Tup will not turn around. \"It's behind you, isn't it. It's always behind someone.\""
+        "Clark: Forty. Forty. Thirty-nine. Did you count the one that left?",
+        "Clark: The well was dry before. Now it breathes.",
+        "Clark will not turn around. \"It's behind you, isn't it. It's always behind someone.\""
       ], {
-        late: ["Tup: Whoever wrote the pasture wrote us a shepherd to count us. Then he forgot to write himself out."],
-        after: ["Tup: I was the loud one in the back row. Now I am the loud one in the fold. Some things carry over.", "Tup: Forty. Thirty-nine, and one. The count is right again, and I finally slept."]
+        late: ["Clark: Whoever wrote the pasture wrote us a shepherd to count us. Then he forgot to write himself out."],
+        after: ["Clark: I was the loud one in the back row. Now I am the loud one in the fold. Some things carry over.", "Clark: Forty. Thirty-nine, and one. The count is right again, and I finally slept."]
       }),
-      edenNpc("SAGE", 390, 130, "npcRam", 30, [
-        "Sage: They say a man kept sheep here, east of the garden, before the first fold fell. We only kept the ruin.",
-        "Sage: The east wall has a gap. Past it the ground is scorched and a sword turns in the air. Walk toward the tree, not the blade.",
-        "§Sage: Nine missing from one classroom, and the garden holds only seven rooms. Count where each of us stands. That is the map's real riddle."
+      edenNpc("OVUVUEVUEVUE ENYETUENWUEVUE UGBEMUGBEM OSAS", 390, 130, "npcRam", 30, [
+        "Ovuvuevuevue: They say a man kept sheep here, east of the garden, before the first fold fell. We only kept the ruin.",
+        "Ovuvuevuevue: The east wall has a gap. Past it the ground is scorched and a sword turns in the air. Walk toward the tree, not the blade.",
+        "§Ovuvuevuevue: Nine missing from one classroom, and the garden holds only seven rooms. Count where each of us stands. That is the map's real riddle."
       ], [
-        "Sage: I counted the wall stones. There is one more than yesterday.",
-        "Sage keeps looking at the well, then at you, then at the well."
+        "Ovuvuevuevue: I counted the wall stones. There is one more than yesterday.",
+        "Ovuvuevuevue keeps looking at the well, then at you, then at the well."
       ], {
-        after: ["Sage: We are the nine from Room 304 that the roll stopped counting. The grove is not a prison. It is an unfinished attendance sheet."]
+        after: ["Ovuvuevuevue: We are the nine from Room 304 that the roll stopped counting. The grove is not a prison. It is an unfinished attendance sheet."]
       }),
       edenSpot(276, 174, 58, [
         "A dry well. Far below, chairs scrape across a floor. A bell rings, once, in a room that isn't here.",
@@ -6826,28 +6826,28 @@ const EDEN_SCREENS = {
     trees: edenTrees([[60, 100], [160, 100], [260, 100, "boxy"], [360, 100], [460, 100], [110, 250], [210, 250], [310, 250, "boxy"], [410, 250], [510, 250], [20, 20], [540, 25, "boxy"], [110, 335], [220, 340, "boxy"], [330, 335], [440, 340, "boxy"], [20, 180], [550, 175]]),
     solids: [],
     talk: [
-      edenNpc("FIG", 480, 185, "npcLamb", 40, [
-        "Fig: Every tree here is pleasant to look at and good to eat. Every tree except the one at the eastern edge.",
-        "§Fig: Nine names on the roll, nine of us in the garden. The tenth is in pencil. The pencil one is how the roll gets to be whole.",
-        "Fig: Pip eats the windfalls. I count them. We both pretend that is a different job."
+      edenNpc("MOISES", 480, 185, "npcLamb", 40, [
+        "Moises: Every tree here is pleasant to look at and good to eat. Every tree except the one at the eastern edge.",
+        "§Moises: Nine names on the roll, nine of us in the garden. The tenth is in pencil. The pencil one is how the roll gets to be whole.",
+        "Moises: RJ eats the windfalls. I count them. We both pretend that is a different job."
       ], [
-        "Fig: The fruit is counting us now.",
-        "Fig has stopped eating. That has never happened."
+        "Moises: The fruit is counting us now.",
+        "Moises has stopped eating. That has never happened."
       ], {
-        after: ["Fig: My face was on a poster once. MISSING: last seen leaving class. The poster is wrong. I did not leave. I was kept."]
+        after: ["Moises: My face was on a poster once. MISSING: last seen leaving class. The poster is wrong. I did not leave. I was kept."]
       }),
-      edenNpc("PIP", 300, 190, "npcLamb", 56, [
-        "Pip: I found a fruit that fell all by itself! It was looking at me, so I gave it back.",
-        "§Pip: There are nine of us on the list and one more in pencil. If a door ever asks how many, answer for the one in pencil.",
-        "Pip: The big sheep say don't go west when the board is lit. I don't know what a board is.",
-        "Pip: Do you hear the bell? Nobody rings it. It rings anyway."
+      edenNpc("RJ", 300, 190, "npcLamb", 56, [
+        "RJ: I found a fruit that fell all by itself! It was looking at me, so I gave it back.",
+        "§RJ: There are nine of us on the list and one more in pencil. If a door ever asks how many, answer for the one in pencil.",
+        "RJ: The big sheep say don't go west when the board is lit. I don't know what a board is.",
+        "RJ: Do you hear the bell? Nobody rings it. It rings anyway."
       ], [
-        "Pip: Where did everyone go? They were just here. They were just here.",
-        "Pip: There's a room under the grass, and it has my name on a desk.",
-        "Pip is very quiet today. That is the worst part."
+        "RJ: Where did everyone go? They were just here. They were just here.",
+        "RJ: There's a room under the grass, and it has my name on a desk.",
+        "RJ is very quiet today. That is the worst part."
       ], {
-        late: ["Pip: The dark counts from eleven. It skips ten on purpose. Ten is saved for somebody."],
-        after: ["Pip: I was the youngest in the class. They said I would only be gone until the bell. That was a very long bell ago.", "Pip: The pencil name has ink now. He says thank you, but quietly, like he is still in the room."]
+        late: ["RJ: The dark counts from eleven. It skips ten on purpose. Ten is saved for somebody."],
+        after: ["RJ: I was the youngest in the class. They said I would only be gone until the bell. That was a very long bell ago.", "RJ: The pencil name has ink now. He says thank you, but quietly, like he is still in the room."]
       })
     ],
     ground(dark) {
@@ -7057,6 +7057,7 @@ function drawEdenScreenGround() {
   if (sc.wash) { ctx.fillStyle = sc.wash; ctx.fillRect(-20, -20, 640, 440); }
 }
 
+function edenLabel(n) { return n.length > 16 ? n.split(" ")[0].replace(/\b\w/g,(c)=>c) : n; }
 function drawEdenFlock() {
   const sc = edenScreenNow();
   if (!sc || !sc.talk) return;
@@ -7075,8 +7076,8 @@ function drawEdenFlock() {
     if (Math.hypot(pcx - (t.x + 10), pcy - (t.y + 10)) < 90) {
       if (!renNamed) continue;
       ctx.font = "bold 9px Courier New"; ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillText(t.name, t.x + 11, t.y - 5);
-      ctx.fillStyle = edenDark() ? "#ff8a80" : "#fff6c8"; ctx.fillText(t.name, t.x + 10, t.y - 6);
+      ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillText(edenLabel(t.name), t.x + 11, t.y - 5);
+      ctx.fillStyle = edenDark() ? "#ff8a80" : "#fff6c8"; ctx.fillText(edenLabel(t.name), t.x + 10, t.y - 6);
       ctx.textAlign = "left";
     }
   }
