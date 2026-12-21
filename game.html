@@ -5951,8 +5951,8 @@ const RTU_HALL_ROOMS = [
   { y: 1760, n: "305", clue: "Nine chairs are full. You are here too.", key: "n2", line: "ROOM 305. Chairs are stacked on the desks. One desk was left down, and a torn sheet is lying on it." },
   { y: 1460, n: "306", clue: "Don't trust what changes when you look away.", key: "n1", line: "ROOM 306. The board is wiped clean except for one corner. A desk lid has been scratched from underneath." },
   { y: 1160, n: "307", clue: "Seat 9 was told to wait.", key: "n3", line: "ROOM 307. One chair is pulled out, as if somebody was told to wait here." },
-  { y: 860, n: "308", clue: "Each note pressed one letter. Read Seats 3, 7 and 9.", line: "ROOM 308. The chairs face the wrong way, toward the back wall. Nothing has been left on the desks." },
-  { y: 560, n: "309", clue: "Read them in the order the seats are numbered.", line: "ROOM 309. Somebody has counted the windows on the board. The number keeps changing." },
+  { y: 860, n: "308", line: "ROOM 308. The chairs face the wrong way, toward the back wall. Nothing has been left on the desks." },
+  { y: 560, n: "309", line: "ROOM 309. Somebody has counted the windows on the board. The number keeps changing." },
   { y: 260, n: "310", clue: "TEN CHAIRS. NINE NAMES. The board only answers to a name.", line: "ROOM 310. The last room. The attendance sheet on the teacher's desk is blank, and every chair is pushed in." }
 ];
 // Room 304, then two doors in the corridor wall for every other room; each one is its own door into that room
@@ -5982,7 +5982,7 @@ function rtuHallTakeNote(key) {
 // ---- hallway rooms: blackouts with watching eyes, a note that hops in 306, a note that only shows itself to someone who waits in 307 ----
 function rtuNewHallRoomState(room) {
   let dread = null;
-  if (!settingCalm) { dread = newRtuDread(); dread.seats = rtuPickSeats(2); dread.nextDark = 4 + Math.random() * 2; }
+  if (!settingCalm) { dread = newRtuDread(); dread.seats = rtuPickSeats(2); dread.nextDark = room.clue || room.key ? 4 + Math.random() * 2 : 2 + Math.random(); }
   return { t: 0, wait: 0, hinted: false, hopped: false, dread: dread, vanishLine: "There was someone in that chair. ...The chair is still warm.",
     noteDesk: room.key ? RTU_HALL_NOTE_DESK[room.key] : null };
 }
@@ -6029,8 +6029,38 @@ function updateRtuHallRoom(h, dt) {
   updateRtuDread(h.rs, dt); // blackouts + eyes, the same machinery as Room 304
 }
 
+// ---- the corridor's own lights: they die, something looks out of a door window, they come back ----
+function rtuHallCorridorLights(h, dt) {
+  if (settingCalm) { h.fx = null; return; }
+  const fx = h.fx || (h.fx = { t: 0, nextDark: 5 + Math.random() * 3, dark: -1, darkLen: 1.7, changed: false, count: 0, eye: null });
+  fx.t += dt;
+  if (fx.dark < 0 && fx.t >= fx.nextDark) {
+    fx.dark = 0; fx.changed = false;
+    rtuSound(() => AudioEngine.tone(120, 30, 0.35, 0.06, "square", 0, false, 0)); // the tube dies
+  }
+  if (fx.dark >= 0) {
+    fx.dark += dt;
+    if (!fx.changed && fx.dark >= fx.darkLen * 0.55) {
+      fx.changed = true; fx.count++;
+      const py = player.y + player.size / 2;
+      const near = RTU_HALL_DOORS.filter((q) => { const dy = q.y + 32 - py; return dy > -190 && dy < 130 && Math.abs(dy) > 90; });
+      fx.eye = near.length ? near[Math.floor(Math.random() * near.length)] : null;
+      rtuSound(() => AudioEngine.noise(0.2, 700, "bandpass", 0.06, 6, 0, -0.7)); // a door handle, somewhere
+      if (fx.count === 1) rtuSay("The corridor lights die. Past the railing nothing changes. It was always this dark down there.");
+      else if (fx.count === 2 && fx.eye) rtuSay("One of the door windows had a face in it. The doors are all shut. They were all shut.", true);
+      else if (fx.count === 4) rtuSay("Don't stop to look. Whatever it is only stands in the windows while it thinks nobody is looking.", true);
+    }
+    if (fx.dark >= fx.darkLen) { fx.dark = -1; fx.nextDark = fx.t + 6 + Math.random() * 5; }
+  }
+  if (fx.eye && Math.abs(fx.eye.y + 32 - (player.y + player.size / 2)) < 60) { // walk up to the window and nobody is there
+    fx.eye = null;
+    rtuSound(() => AudioEngine.noise(0.35, 420, "lowpass", 0.035, 1, 0, 0));
+  }
+}
+
 function updateRtuHall(dt) {
   const h = rtuHall, d = player.speed * dt;
+  if (!h.room) rtuHallCorridorLights(h, dt);
   let nx = player.x, ny = player.y;
   if (keys["a"] || keys["arrowleft"]) nx -= d;
   if (keys["d"] || keys["arrowright"]) nx += d;
@@ -6055,7 +6085,7 @@ function updateRtuHall(dt) {
     if (!hit(nx, player.y)) player.x = nx;
     if (!hit(player.x, ny)) player.y = ny;
     const cd = rtuStudentDesks[RTU_HALL_CLUE_DESK];
-    if (player.x + player.size > cd.x - 8 && player.x < cd.x + cd.width + 8 && player.y + player.size > cd.y - 8 && player.y < cd.y + cd.height + 18 && !(h.room.key && rtuStudentDesks[RTU_HALL_NOTE_DESK[h.room.key]] === cd)) rtuHallTakeClue(h.room);
+    if (player.x + player.size > cd.x - 8 && player.x < cd.x + cd.width + 8 && player.y + player.size > cd.y - 8 && player.y < cd.y + cd.height + 18 && h.room.clue && !(h.room.key && rtuStudentDesks[RTU_HALL_NOTE_DESK[h.room.key]] === cd)) rtuHallTakeClue(h.room);
     const dk = h.room.key ? rtuStudentDesks[rtuHallNoteDesk(h)] : null;
     if (dk && player.x + player.size > dk.x - 8 && player.x < dk.x + dk.width + 8 && player.y + player.size > dk.y - 8 && player.y < dk.y + dk.height + 18) {
       if (rtuHallNoteReady(h, dt)) rtuHallTakeNote(h.room.key);
@@ -6111,7 +6141,7 @@ function drawRtuHallRoom(h) {
   }
   { // plain props on the desks: no glow, no animation
     const cd = rtuStudentDesks[RTU_HALL_CLUE_DESK];
-    ctx.fillStyle = "rgba(235,235,225,0.5)"; ctx.fillRect(cd.x + 10, cd.y + 6, 30, 2); ctx.fillRect(cd.x + 14, cd.y + 12, 20, 2); // chalk
+    if (h.room.clue) { ctx.fillStyle = "rgba(235,235,225,0.5)"; ctx.fillRect(cd.x + 10, cd.y + 6, 30, 2); ctx.fillRect(cd.x + 14, cd.y + 12, 20, 2); } // chalk
     if (h.room.key) { // the note: an ordinary sheet of paper
       const dk = rtuStudentDesks[rtuHallNoteDesk(h)];
       ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(dk.x + 21, dk.y + 8, 14, 12);
@@ -6275,6 +6305,18 @@ function drawRtuHall() {
   drawPlayerWatcherRings(player.x, player.y, player.size);
   drawPlayerSprite(godMode ? "god" : (hasCrownEquipped() ? "crown" : "normal"));
   ctx.restore();
+  const fx = h.fx;
+  if (fx) {
+    const black = rtuDarkness(fx);
+    if (black > 0) { ctx.fillStyle = "rgba(3, 6, 14, " + (black * 0.88).toFixed(2) + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+    const vis = Math.max(0, Math.min(1, (black - 0.4) / 0.5));
+    if (fx.eye && vis > 0 && (now / 1000 + fx.eye.y) % 6 > 0.13) { // eyes in the window: only ever seen while the lights are out
+      const ey = fx.eye.y + 14 - cam;
+      ctx.save(); ctx.globalAlpha = vis; ctx.shadowColor = "rgba(255,255,255,0.9)"; ctx.shadowBlur = 6;
+      [11, 16].forEach((ex) => { ctx.fillStyle = "#14141c"; ctx.fillRect(ex - 1, ey - 1, 5, 5); ctx.fillStyle = "#ffffff"; ctx.fillRect(ex, ey, 3, 3); });
+      ctx.restore();
+    }
+  }
   ctx.textAlign = "left";
 }
 
