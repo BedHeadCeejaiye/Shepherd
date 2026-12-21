@@ -1708,6 +1708,7 @@ function rtuDarkness(dr) {
 
 // Everything that changes, changes while you can't see it
 function rtuWhileDark(dr) {
+  if (rtuHall && rtuHall.room) { rtuHallWhileDark(rtuHall, dr); return; }
   dr.count++;
   if (rtuVisits < 2) {
     // the one pair of eyes is somewhere else when the lights come back
@@ -1786,7 +1787,7 @@ function drawRtuDreadOverlay() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
   // a laptop that is asleep in the light wakes up when the room goes dark
-  if (black > 0.4) {
+  if (black > 0.4 && !(rtuHall && rtuHall.room)) {
     const lp = rtuLaptopPos();
     ctx.save();
     ctx.globalAlpha = Math.min(1, (black - 0.4) / 0.5) * 0.95;
@@ -5951,7 +5952,7 @@ const RTU_HALL_ROOMS = [
   { y: 1460, n: "306", clue: "Don't trust what changes when you look away.", key: "n1", line: "ROOM 306. The board is wiped clean except for one corner. A desk lid has been scratched from underneath." },
   { y: 1160, n: "307", clue: "Seat 9 was told to wait.", key: "n3", line: "ROOM 307. One chair is pulled out, as if somebody was told to wait here." },
   { y: 860, n: "308", clue: "Each note pressed one letter. Read Seats 3, 7 and 9.", line: "ROOM 308. The chairs face the wrong way, toward the back wall. Nothing has been left on the desks." },
-  { y: 560, n: "309", clue: "Seat 3's letter first, then Seat 7's, then Seat 9's.", line: "ROOM 309. Somebody has counted the windows on the board. The number keeps changing." },
+  { y: 560, n: "309", clue: "Read them in the order the seats are numbered.", line: "ROOM 309. Somebody has counted the windows on the board. The number keeps changing." },
   { y: 260, n: "310", clue: "TEN CHAIRS. NINE NAMES. The board only answers to a name.", line: "ROOM 310. The last room. The attendance sheet on the teacher's desk is blank, and every chair is pushed in." }
 ];
 // Room 304, then two doors in the corridor wall for every other room; each one is its own door into that room
@@ -5978,6 +5979,56 @@ function rtuHallTakeNote(key) {
   loreBox.style.color = "#e3f2fd";
   setLore(n.text);
 }
+// ---- hallway rooms: blackouts with watching eyes, a note that hops in 306, a note that only shows itself to someone who waits in 307 ----
+function rtuNewHallRoomState(room) {
+  let dread = null;
+  if (!settingCalm) { dread = newRtuDread(); dread.seats = rtuPickSeats(2); dread.nextDark = 4 + Math.random() * 2; }
+  return { t: 0, wait: 0, hinted: false, hopped: false, dread: dread, vanishLine: "There was someone in that chair. ...The chair is still warm.",
+    noteDesk: room.key ? RTU_HALL_NOTE_DESK[room.key] : null };
+}
+function rtuHallNoteDesk(h) { return h.rs && h.rs.noteDesk != null ? h.rs.noteDesk : RTU_HALL_NOTE_DESK[h.room.key]; }
+function rtuWaitNeeded() { return settingCalm ? 1.2 : 3.5; }
+function rtuPlayerMoving() { return ["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].some((k) => keys[k]); }
+// Room 307 only gives its note to someone who stops and waits beside the desk
+function rtuHallNoteReady(h, dt) {
+  const rs = h.rs;
+  if (h.room.key !== "n3" || rtuNotesFound[h.room.key] || !rs) return true;
+  if (!rs.hinted) { rs.hinted = true; rtuSay("The chair has been pulled out for someone. Whoever sat here was told to wait.", true); }
+  if (rtuPlayerMoving()) {
+    if (rs.wait > 0.8) rtuSay("...Not yet. It wants you to stop.", true);
+    rs.wait = 0;
+    return false;
+  }
+  rs.wait += dt;
+  if (rs.wait > 1.2 && !rs.said) { rs.said = true; rtuSay("...Someone is on the stairs.", true); }
+  return rs.wait >= rtuWaitNeeded();
+}
+function rtuHallWhileDark(h, dr) {
+  dr.count++;
+  // eyes that were walked up to come back to their chairs, and an empty chair gets someone in it
+  dr.seats.forEach((st, i) => { if (st.here && st.gone && rtuDist(rtuSeatPoint(i)) > 130) { st.gone = false; st.a = 1; st.seen = false; } });
+  const open = [0, 1, 3, 4, 6, 7].filter((i) => !dr.seats[i].here && rtuDist(rtuSeatPoint(i)) > 130);
+  if (open.length && dr.seats.filter((st) => st.here).length < 4) {
+    const pick = open[Math.floor(Math.random() * open.length)];
+    dr.seats[pick].here = true; dr.seats[pick].gone = false; dr.seats[pick].a = 1; dr.seats[pick].seen = false;
+  }
+  rtuSound(() => AudioEngine.noise(0.28, 500, "bandpass", 0.07, 6, 0, Math.random() * 1.4 - 0.7)); // chair scrape
+  const rs = h.rs;
+  if (h.room.key === "n1" && !settingCalm && !rtuNotesFound.n1 && rs) { // 306: what you were looking at is not where it was
+    const cand = [0, 1, 2, 3, 5, 6, 7, 8].filter((i) => i !== rs.noteDesk && rtuDist(rtuSeatPoint(i)) > 110);
+    if (cand.length) rs.noteDesk = cand[Math.floor(Math.random() * cand.length)];
+    if (!rs.hopped) { rs.hopped = true; rtuSay("The lights came back. The paper isn't where it was. I only looked away for a second.", true); return; }
+  }
+  if (dr.count === 1) rtuSay("The tube dies, and comes back. Everything is where it was. ...Isn't it?");
+  else if (dr.count === 2) rtuSay("Someone is looking at us from a chair that was empty. I didn't hear anyone sit down.", true);
+  else if (dr.count === 3) rtuSay("Don't count them. I think counting is how it keeps us here.", true);
+}
+function updateRtuHallRoom(h, dt) {
+  if (!h.rs) h.rs = rtuNewHallRoomState(h.room);
+  h.rs.t += dt;
+  updateRtuDread(h.rs, dt); // blackouts + eyes, the same machinery as Room 304
+}
+
 function updateRtuHall(dt) {
   const h = rtuHall, d = player.speed * dt;
   let nx = player.x, ny = player.y;
@@ -6005,8 +6056,11 @@ function updateRtuHall(dt) {
     if (!hit(player.x, ny)) player.y = ny;
     const cd = rtuStudentDesks[RTU_HALL_CLUE_DESK];
     if (player.x + player.size > cd.x - 8 && player.x < cd.x + cd.width + 8 && player.y + player.size > cd.y - 8 && player.y < cd.y + cd.height + 18 && !(h.room.key && rtuStudentDesks[RTU_HALL_NOTE_DESK[h.room.key]] === cd)) rtuHallTakeClue(h.room);
-    const dk = h.room.key ? rtuStudentDesks[RTU_HALL_NOTE_DESK[h.room.key]] : null;
-    if (dk && player.x + player.size > dk.x - 8 && player.x < dk.x + dk.width + 8 && player.y + player.size > dk.y - 8 && player.y < dk.y + dk.height + 18) rtuHallTakeNote(h.room.key);
+    const dk = h.room.key ? rtuStudentDesks[rtuHallNoteDesk(h)] : null;
+    if (dk && player.x + player.size > dk.x - 8 && player.x < dk.x + dk.width + 8 && player.y + player.size > dk.y - 8 && player.y < dk.y + dk.height + 18) {
+      if (rtuHallNoteReady(h, dt)) rtuHallTakeNote(h.room.key);
+    } else if (h.rs) h.rs.wait = 0;
+    updateRtuHallRoom(h, dt);
     return;
   }
   ny = Math.max(40, ny);
@@ -6022,7 +6076,7 @@ function updateRtuHall(dt) {
       return;
     }
     if (dr && dr.room) {
-      h.room = dr.room; const bd = RTU_ROOM_DOORS[dr.side];
+      h.room = dr.room; h.rs = rtuNewHallRoomState(dr.room); const bd = RTU_ROOM_DOORS[dr.side];
       player.x = canvas.width - player.size - 22; player.y = bd.y + (bd.h - player.size) / 2;
       loreBox.style.color = "#e3f2fd"; setLore(dr.room.line);
       return;
@@ -6059,7 +6113,7 @@ function drawRtuHallRoom(h) {
     const cd = rtuStudentDesks[RTU_HALL_CLUE_DESK];
     ctx.fillStyle = "rgba(235,235,225,0.5)"; ctx.fillRect(cd.x + 10, cd.y + 6, 30, 2); ctx.fillRect(cd.x + 14, cd.y + 12, 20, 2); // chalk
     if (h.room.key) { // the note: an ordinary sheet of paper
-      const dk = rtuStudentDesks[RTU_HALL_NOTE_DESK[h.room.key]];
+      const dk = rtuStudentDesks[rtuHallNoteDesk(h)];
       ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(dk.x + 21, dk.y + 8, 14, 12);
       ctx.fillStyle = "#e8e0c4"; ctx.fillRect(dk.x + 19, dk.y + 6, 14, 12);
       ctx.fillStyle = "#6b5a44"; ctx.fillRect(dk.x + 21, dk.y + 9, 10, 1); ctx.fillRect(dk.x + 21, dk.y + 12, 8, 1); ctx.fillRect(dk.x + 21, dk.y + 15, 6, 1);
@@ -6067,6 +6121,16 @@ function drawRtuHallRoom(h) {
   }
   drawPlayerWatcherRings(player.x, player.y, player.size);
   drawPlayerSprite(godMode ? "god" : (hasCrownEquipped() ? "crown" : "normal"));
+  if (h.rs && h.rs.wait > 0) { // waiting in 307: the room slowly goes dark around you
+    ctx.fillStyle = "rgba(4, 4, 10, " + Math.min(0.6, h.rs.wait / rtuWaitNeeded() * 0.6).toFixed(3) + ")";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  if (h.rs && h.rs.dread) {
+    const savedScene = rtuScene;
+    rtuScene = Object.assign({}, savedScene || {}, { dread: h.rs.dread });
+    drawRtuDreadOverlay();
+    rtuScene = savedScene;
+  }
   ctx.textAlign = "left";
 }
 function drawRtuHall() {
@@ -6085,10 +6149,13 @@ function drawRtuHall() {
     ctx.beginPath(); ctx.rect(X1, 0, W - X1, canvas.height); ctx.clip();
     const vx = (X1 + W) / 2, vy = canvas.height / 2, hw = (W - X1) * 0.62, hh = canvas.height * 0.62;
     const travel = cam / 140, base = Math.floor(travel), frac = travel - base;
+    // The left wall is a tall stack of floors (WALL_FLOORS of them), so even far down the shaft, where perspective
+    // shrinks everything, the wall still runs off the top and bottom of the screen: nothing is cut short.
+    const WALL_FLOORS = 28, CW = 2 / WALL_FLOORS, hhWall = canvas.height * 4.4, H = canvas.height;
     const pt = (side, u, z) => { // u runs -1..1 along one wall
       const x = side === 0 ? u * hw : (side === 1 ? hw : (side === 2 ? -u * hw : -hw));
-      const y = side === 0 ? -hh : (side === 1 ? u * hh : (side === 2 ? hh : -u * hh));
-      return [vx + x / z, side === 3 ? vy + y : vy + y / z]; // left wall keeps full height
+      const y = side === 0 ? -hh : (side === 1 ? u * hh : (side === 2 ? hh : -u * hhWall));
+      return [vx + x / z, vy + y / z];
     };
     const quad = (side, u0, u1, z0, z1, color) => {
       ctx.fillStyle = color; ctx.beginPath();
@@ -6100,12 +6167,15 @@ function drawRtuHall() {
       const fade = Math.max(0, 1 - d / 17);
       for (const side of [3]) // left wall only; use [0, 1, 2, 3] for all four
         {
-        for (let c = 0; c < 4; c++) {
+        for (let c = 0; c < WALL_FLOORS; c++) {
+          const u0 = -1 + c * CW, u1 = u0 + CW;
+          const yA = pt(side, u0, z0)[1], yB = pt(side, u1, z0)[1], yC = pt(side, u0, z1)[1], yD = pt(side, u1, z1)[1];
+          if (Math.min(yA, yB, yC, yD) > H + 4 || Math.max(yA, yB, yC, yD) < -4) continue; // this floor is off screen
+          const tiny = Math.abs(yA - yB) < 12; // far, small floors: skip the fine detail nobody can see
           const v = Math.sin((base + d) * 91.7 + side * 37.3 + c * 17.1) * 43758.5453, r = v - Math.floor(v);
-          const u0 = -1 + c * 0.5, u1 = u0 + 0.5;
           const rgb = (c3, al) => "rgba(" + c3 + "," + (al * fade).toFixed(3) + ")", L = z1 - z0;
           // modelled on the real RTU building: white floors, blue lattice balconies, red doors, grilled windows
-          const along = (a) => (side === 3 || side === 2) ? u0 + a * 0.5 : u1 - a * 0.5; // each wall turned a quarter
+          const along = (a) => (side === 3 || side === 2) ? u0 + a * CW : u1 - a * CW; // each wall turned a quarter
           const deep = (h) => side === 2 ? z0 + L * h : z1 - L * h; // h: 0 = floor, 1 = ceiling
           const box = (h0, h1, a, b, col) => quad(side, along(a), along(b), deep(h0), deep(h1), col);
           box(0, 1, 0, 1, rgb("202,206,208", 1)); // wall
@@ -6114,14 +6184,17 @@ function drawRtuHall() {
           const edge = (h0, h1, a, b) => { ctx.strokeStyle = rgb("40,32,40", 1); ctx.lineWidth = Math.max(1, 5 / z0); ctx.beginPath();
             [[a, h0], [b, h0], [b, h1], [a, h1]].forEach(([u, v], n) => { const q = pt(side, along(u), deep(v)); n ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); });
             ctx.closePath(); ctx.stroke(); };
-          edge(0, 0.74, 0.08, 0.32);
+          if (!tiny) edge(0, 0.74, 0.08, 0.32);
           box(0.42, 0.68, 0.44, 0.92, r < 0.18 ? rgb("240,226,168", 1) : rgb("60,72,92", 1)); // window
-          box(0.54, 0.56, 0.44, 0.92, rgb("230,232,232", 1));
-          for (let m = 1; m < 4; m++) box(0.42, 0.68, 0.44 + m * 0.12, 0.455 + m * 0.12, rgb("230,232,232", 1)); // grille
+          if (!tiny) {
+            box(0.54, 0.56, 0.44, 0.92, rgb("230,232,232", 1));
+            for (let m = 1; m < 4; m++) box(0.42, 0.68, 0.44 + m * 0.12, 0.455 + m * 0.12, rgb("230,232,232", 1)); // grille
+          }
           box(-0.02, 0.36, 0, 1, rgb("244,246,246", 1)); // balcony
           for (let m = 0; m < 3; m++) {
             const a = 0.04 + m * 0.33;
             box(0.07, 0.29, a, a + 0.27, rgb("32,86,190", 1)); // blue lattice
+            if (tiny) continue;
             box(0.17, 0.19, a, a + 0.27, rgb("244,246,246", 0.8));
             box(0.07, 0.29, a + 0.13, a + 0.145, rgb("244,246,246", 0.8));
             edge(0.07, 0.29, a, a + 0.27);
@@ -6130,9 +6203,10 @@ function drawRtuHall() {
         // depth: each side lit differently, grain, a balcony ledge that juts out, its shadow, a corner beam
         const L = z1 - z0;
         quad(side, -1, 1, z0, z1, "rgba(0,0,8," + [0.38, 0.12, 0.5, 0.04][side] + ")");
-        for (let m = 0; m < 14; m++) {
+        for (let m = 0; m < 40; m++) {
           const q = Math.sin((base + d) * 12.9 + side * 7.7 + m * 3.1) * 43758.5453, r1 = q - Math.floor(q), r2 = (r1 * 57.31) % 1;
-          quad(side, r1 * 1.96 - 1, r1 * 1.96 - 0.96, z0 + L * r2 * 0.9, z0 + L * (r2 * 0.9 + 0.06), "rgba(20,18,16," + (0.35 * fade).toFixed(3) + ")");
+          const sw = side === 3 ? CW / 12 : 0.04; // a speck is a sliver of one floor on the tall wall
+          quad(side, r1 * 1.96 - 1, r1 * 1.96 - 1 + sw, z0 + L * r2 * 0.9, z0 + L * (r2 * 0.9 + 0.06), "rgba(20,18,16," + (0.35 * fade).toFixed(3) + ")");
         }
         const zl = side === 2 ? z0 + L * 0.36 : z1 - L * 0.36, dir = side === 2 ? -1 : 1;
         quad(side, -1, 1, zl, zl - dir * L * 0.2, "rgba(0,0,0," + (0.45 * fade).toFixed(3) + ")"); // shadow
@@ -6149,6 +6223,10 @@ function drawRtuHall() {
     const deepX = ctx.createLinearGradient(X1, 0, W, 0); // darkness only off to the side
     deepX.addColorStop(0.2, "rgba(0,0,0,0)"); deepX.addColorStop(0.65, "#000");
     ctx.fillStyle = deepX; ctx.fillRect(X1, 0, W - X1, canvas.height);
+    const deepY = ctx.createLinearGradient(0, 0, 0, canvas.height); // the shaft also falls away into dark above and below
+    deepY.addColorStop(0, "rgba(0,0,0,0.92)"); deepY.addColorStop(0.3, "rgba(0,0,0,0)");
+    deepY.addColorStop(0.7, "rgba(0,0,0,0)"); deepY.addColorStop(1, "rgba(0,0,0,0.92)");
+    ctx.fillStyle = deepY; ctx.fillRect(X1, 0, W - X1, canvas.height);
     // pixelate: shrink the pit, then blow it back up with hard edges
     const PX = 4, pw = W - X1, ph = canvas.height;
     const small = drawRtuHall.small || (drawRtuHall.small = document.createElement("canvas"));
