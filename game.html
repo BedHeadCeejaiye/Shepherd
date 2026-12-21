@@ -6021,7 +6021,7 @@ function rtuHallTakeNote(key) {
 function rtuNewHallRoomState(room) {
   let dread = null;
   if (!settingCalm) { dread = newRtuDread(); dread.seats = rtuPickSeats(2); dread.nextDark = room.clue || room.key ? 4 + Math.random() * 2 : 2 + Math.random(); }
-  return { t: 0, wait: 0, hinted: false, hopped: false, dread: dread, vanishLine: "There was someone in that chair. ...The chair is still warm.",
+  return { t: 0, wait: 0, near: 0, hint: 0, hinted: false, hopped: false, dread: dread, vanishLine: "There was someone in that chair. ...The chair is still warm.",
     noteDesk: room.key ? RTU_HALL_NOTE_DESK[room.key] : null };
 }
 function rtuHallNoteDesk(h) { return h.rs && h.rs.noteDesk != null ? h.rs.noteDesk : RTU_HALL_NOTE_DESK[h.room.key]; }
@@ -6035,6 +6035,10 @@ function rtuHallNoteReady(h, dt) {
   if (rtuPlayerMoving()) {
     if (rs.wait > 0.8) rtuSay("...Not yet. It wants you to stop.", true);
     rs.wait = 0;
+    rs.near += dt; // time spent fumbling around the desk: the hints get plainer the longer it takes
+    const t1 = settingCalm ? 2 : 5, t2 = settingCalm ? 4 : 11;
+    if (rs.near > t2 && rs.hint < 2) { rs.hint = 2; rtuSay("Stop moving. Stand still beside the desk and let it come to you.", true); }
+    else if (rs.near > t1 && rs.hint < 1) { rs.hint = 1; rtuSay("Whoever sat here was told to wait. Maybe the paper only shows itself to someone who does the same.", true); }
     return false;
   }
   rs.wait += dt;
@@ -6183,6 +6187,11 @@ function drawRtuHallRoom(h) {
     if (h.room.key) { // the note: an ordinary sheet of paper
       const dk = rtuStudentDesks[rtuHallNoteDesk(h)];
       ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(dk.x + 21, dk.y + 8, 14, 12);
+      if (h.room.key === "n3" && !rtuNotesFound.n3 && h.rs) { // 307's paper: a faint pulse that grows while you stand still
+        const a = 0.12 + 0.08 * Math.sin(performance.now() / 400) + 0.55 * Math.min(1, h.rs.wait / rtuWaitNeeded());
+        ctx.save(); ctx.shadowColor = "rgba(255,243,196,0.9)"; ctx.shadowBlur = 10; ctx.fillStyle = "rgba(255,243,196," + a.toFixed(3) + ")";
+        ctx.fillRect(dk.x + 18, dk.y + 5, 16, 14); ctx.restore();
+      }
       ctx.fillStyle = "#e8e0c4"; ctx.fillRect(dk.x + 19, dk.y + 6, 14, 12);
       ctx.fillStyle = "#6b5a44"; ctx.fillRect(dk.x + 21, dk.y + 9, 10, 1); ctx.fillRect(dk.x + 21, dk.y + 12, 8, 1); ctx.fillRect(dk.x + 21, dk.y + 15, 6, 1);
     }
