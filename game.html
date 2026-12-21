@@ -4034,6 +4034,7 @@ function processCommand(cmd) {
     localStorage.removeItem("eden_abyss_children_met");
     treeClues = [];
     rtuNotesFound = {};
+    rtuRerollLayout();
     renNamed = false;
     localStorage.removeItem("eden_abyss_quits");
     localStorage.removeItem("eden_abyss_sessions");
@@ -4649,6 +4650,7 @@ function respawnAfterRunEnd() {
   if (riddleModalOpen) closeRiddleModal();
 
   discoverRealmPage("eden", false);
+  if (Object.keys(rtuNotesFound).length === 0) rtuRerollLayout(); // a fresh playthrough gets a fresh layout
 
   inRtuClassroom = false;
   isUpsideDown = false;
@@ -5946,18 +5948,54 @@ function rtuHallTakeClue(room) {
   setLore("CHALK ON THE DESK, ROOM " + room.n + ": '" + room.clue + "'");
 }
 const RTU_ROOM_DOORS = [{ y: 44, h: 64, side: 0 }, { y: 292, h: 64, side: 1 }];
-const RTU_HALL_NOTE_DESK = { n1: 6, n2: 2, n3: 8 }; // the same desks the notes used to sit on
-const RTU_HALL_ROOMS = [
-  { y: 1760, n: "305", clue: "Nine chairs are full. You are here too.", key: "n2", line: "ROOM 305. Chairs are stacked on the desks. One desk was left down, and a torn sheet is lying on it." },
-  { y: 1460, n: "306", clue: "Don't trust what changes when you look away.", key: "n1", line: "ROOM 306. The board is wiped clean except for one corner. A desk lid has been scratched from underneath." },
-  { y: 1160, n: "307", clue: "Seat 9 was told to wait.", key: "n3", line: "ROOM 307. One chair is pulled out, as if somebody was told to wait here." },
-  { y: 860, n: "308", line: "ROOM 308. The chairs face the wrong way, toward the back wall. Nothing has been left on the desks." },
-  { y: 560, n: "309", line: "ROOM 309. Somebody has counted the windows on the board. The number keeps changing." },
-  { y: 260, n: "310", clue: "TEN CHAIRS. NINE NAMES. The board only answers to a name.", line: "ROOM 310. The last room. The attendance sheet on the teacher's desk is blank, and every chair is pushed in." }
+const RTU_HALL_NOTE_DESK = { n1: 6, n2: 2, n3: 8 }; // overwritten by the layout below
+// Six rooms along the corridor. WHAT is in each one (a note, a chalk clue, or nothing) is shuffled every playthrough.
+const RTU_ROOM_SLOTS = [{ y: 1760, n: "305" }, { y: 1460, n: "306" }, { y: 1160, n: "307" }, { y: 860, n: "308" }, { y: 560, n: "309" }, { y: 260, n: "310" }];
+const RTU_ROOM_CONTENT = [
+  { key: "n2", clue: "Nine chairs are full. You are here too.", text: "Chairs are stacked on the desks. One desk was left down, and a torn sheet is lying on it." },
+  { key: "n1", clue: "Don't trust what changes when you look away.", text: "The board is wiped clean except for one corner. A desk lid has been scratched from underneath." },
+  { key: "n3", clue: "Seat 9 was told to wait.", text: "One chair is pulled out, as if somebody was told to wait here." },
+  { text: "The chairs face the wrong way, toward the back wall. Nothing has been left on the desks." },
+  { text: "Somebody has counted the windows on the board. The number keeps changing." },
+  { clue: "TEN CHAIRS. NINE NAMES. The board only answers to a name.", text: "The attendance sheet on the teacher's desk is blank, and every chair is pushed in." }
 ];
+const RTU_NOTE_DESK_CHOICES = [0, 1, 2, 3, 5, 6, 7, 8]; // every desk but the middle one, which holds the chalk
+const RTU_LAYOUT_KEY = "eden_abyss_rtu_layout";
+const RTU_HALL_ROOMS = RTU_ROOM_SLOTS.map((q) => ({ y: q.y, n: q.n }));
+function rtuShuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function rtuMakeLayout() {
+  const pick = () => RTU_NOTE_DESK_CHOICES[Math.floor(Math.random() * RTU_NOTE_DESK_CHOICES.length)];
+  return { order: rtuShuffle([0, 1, 2, 3, 4, 5]), desks: { n1: pick(), n2: pick(), n3: pick() } };
+}
+function rtuLayoutValid(l) {
+  return !!l && Array.isArray(l.order) && l.order.length === 6 && new Set(l.order).size === 6 && l.order.every((i) => Number.isInteger(i) && i >= 0 && i < 6) &&
+    !!l.desks && ["n1", "n2", "n3"].every((k) => RTU_NOTE_DESK_CHOICES.includes(l.desks[k]));
+}
+function rtuApplyLayout(l) {
+  RTU_HALL_ROOMS.forEach((room, i) => {
+    const c = RTU_ROOM_CONTENT[l.order[i]];
+    room.key = c.key; room.clue = c.clue; room.line = "ROOM " + room.n + ". " + c.text;
+  });
+  ["n1", "n2", "n3"].forEach((k) => { RTU_HALL_NOTE_DESK[k] = l.desks[k]; });
+}
+function rtuRerollLayout() {
+  const l = rtuMakeLayout();
+  try { localStorage.setItem(RTU_LAYOUT_KEY, JSON.stringify(l)); } catch (e) {}
+  try { localStorage.removeItem("eden_abyss_rtu_clues"); } catch (e) {}
+  rtuCluesFound = {};
+  rtuApplyLayout(l);
+}
+// Keep the layout while a playthrough is in progress (a note found); otherwise every fresh start deals a new one
+function rtuLoadLayout() {
+  let l = null;
+  try { l = JSON.parse(localStorage.getItem(RTU_LAYOUT_KEY)); } catch (e) {}
+  if (rtuLayoutValid(l) && Object.keys(rtuNotesFound).length > 0) rtuApplyLayout(l);
+  else rtuRerollLayout();
+}
 // Room 304, then two doors in the corridor wall for every other room; each one is its own door into that room
 const RTU_HALL_DOORS = [{ y: 2060, n: "304", home: true, side: 0 }, { y: 2060 + RTU_HALL_GAP, n: "304", home: true, side: 1 }].concat(
   RTU_HALL_ROOMS.flatMap((r) => [{ y: r.y, n: r.n, room: r, side: 0 }, { y: r.y + RTU_HALL_GAP, n: r.n, room: r, side: 1 }]));
+rtuLoadLayout();
 function enterRtuHall(side) {
   rtuHall = { room: null, seed: Math.random() * 1000 }; // new damage every trip out of 304
   player.x = 70; player.y = 2060 + (side ? RTU_HALL_GAP : 0) + 20;
