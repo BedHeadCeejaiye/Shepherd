@@ -742,13 +742,13 @@
   #codex-overlay .codex-page-btn { background: #2a0f0c; border: 1px solid #c9a24a; border-radius: 4px; color: #ffe6a0; }
   #codex-overlay .codex-page-btn:hover:not(:disabled) { background: #c9a24a; color: #2a0f0c; }
   #codex-overlay #codex-content, #codex-overlay #codex-page-notes-main {
-    color: #3b2412;
-    background: radial-gradient(ellipse at center, #f7ecc8 55%, #dcc58c 100%);
-    border: 1px solid #8c6d2a;
+    color: #e3cf9e !important;
+    background: radial-gradient(ellipse at center, #3d2e1a 55%, #2a1f11 100%) !important;
+    border: 1px solid #6e5521 !important;
     border-radius: 3px 10px 10px 3px;
-    box-shadow: inset 14px 0 16px -12px rgba(80,45,10,0.6), 3px 0 0 #d8c490, 5px 0 0 #8c6d2a;
+    box-shadow: inset 14px 0 16px -12px rgba(0,0,0,0.6), 3px 0 0 #54411d, 5px 0 0 #6e5521 !important;
     padding: 10px 14px 10px 20px;
-    font-weight: bold;
+    font-weight: normal !important;
     scrollbar-color: #8c6d2a transparent;
   }
   #codex-overlay .codex-side-col { border-left: none; background: rgba(15,5,4,0.55); border-radius: 6px; padding: 8px 4px; width: 56px; }
@@ -1219,7 +1219,8 @@ const CODEX_PAGES = [
 const rtuWhiteboard = { x: 185, y: 12, width: 230, height: 14 };
 const rtuWhiteboardNote = { x: 424, y: 12, width: 14, height: 14 };
 const rtuTeacherDesk = { x: 245, y: 48, width: 110, height: 28 };
-const rtuClassroomDoor = { x: 584, y: 165, width: 16, height: 70 };
+const rtuClassroomDoor = { x: 584, y: 44, width: 16, height: 64 };
+const rtuClassroomDoor2 = { x: 584, y: 292, width: 16, height: 64 };
 const rtuStudentDesks = [
   // Row 1
   { x: 115, y: 118, width: 54, height: 28 },
@@ -1658,9 +1659,15 @@ function drawRtuRoom() {
   wall(canvas.width - 12, rtuClassroomDoor.y + rtuClassroomDoor.height, 12, canvas.height);
   // exit mat and doorway
   rtuBlock(canvas.width - 40, rtuClassroomDoor.y + 12, 28, 46, "#c85048", "#f08878", "#903830");
-  ctx.fillStyle = "#58b858"; ctx.fillRect(canvas.width - 12, rtuClassroomDoor.y, 12, rtuClassroomDoor.height);
+  ctx.fillStyle = "#7a5a34"; ctx.fillRect(canvas.width - 12, rtuClassroomDoor.y, 12, rtuClassroomDoor.height);
   ctx.fillStyle = "#282028"; ctx.fillRect(canvas.width - 12, rtuClassroomDoor.y, 12, 2);
   ctx.fillRect(canvas.width - 12, rtuClassroomDoor.y + rtuClassroomDoor.height - 2, 12, 2);
+  { // the second door
+    const d2 = rtuClassroomDoor2;
+    rtuBlock(canvas.width - 40, d2.y + 9, 28, 46, "#c85048", "#f08878", "#903830");
+    ctx.fillStyle = "#7a5a34"; ctx.fillRect(canvas.width - 12, d2.y, 12, d2.height);
+    ctx.fillStyle = "#282028"; ctx.fillRect(canvas.width - 12, d2.y, 12, 2); ctx.fillRect(canvas.width - 12, d2.y + d2.height - 2, 12, 2);
+  }
 }
 
 // ===== RTU dread: the lights, the class, and whoever teaches it =====
@@ -1887,6 +1894,7 @@ function rtuAfterExit(taken) {
 
 function enterRtuClassroom() {
   inRtuClassroom = true;
+  rtuHall = null;
   rtuVisits++;
   try { localStorage.setItem(RTU_VISITS_KEY, String(rtuVisits)); } catch (e) {}
   rtuScene = null;
@@ -1921,6 +1929,7 @@ function enterRtuClassroom() {
 function exitRtuClassroom(taken) {
   if (!inRtuClassroom) return;
   inRtuClassroom = false;
+  rtuHall = null;
   const wasRevisit = rtuVisits >= 2;
   rtuScene = null;
   // The way back is sealed until the password is entered again
@@ -3975,6 +3984,11 @@ function processCommand(cmd) {
       " - godmode: Toggles invulnerability against The Watcher\n" +
       " - speed <val>: Sets player speed (default: 360)\n" +
       " - teleport: Warps player to a safe random location\n" +
+      " - rtu: Warps straight into Room 304 (RTU)\n" +
+      " - hall: Warps into the RTU hallway\n" +
+      " - notes: Collects all 3 RTU notes\n" +
+      " - named: Toggles the name riddle as solved (shows sheep names + roster)\n" +
+      " - grove <x> <y>: Warps to a grove room, e.g. grove 0 -2\n" +
       " - clear: Clears console terminal log"
     );
   } else if (baseCmd === "revive") {
@@ -4011,6 +4025,7 @@ function processCommand(cmd) {
     localStorage.removeItem("eden_abyss_egg_logo");
     localStorage.removeItem("eden_abyss_ren_named");
     localStorage.removeItem("eden_abyss_rtu_notes");
+    localStorage.removeItem("eden_abyss_rtu_clues"); rtuCluesFound = {};
     localStorage.removeItem(RTU_LOOP_KEY);
     localStorage.removeItem("eden_abyss_tree_clues");
     localStorage.removeItem("eden_abyss_map_obtained");
@@ -4205,6 +4220,36 @@ function processCommand(cmd) {
     }
     logToConsole(`[SYS]: Teleported player to (${Math.round(player.x)}, ${Math.round(player.y)}).`);
     toggleConsole();
+  } else if (baseCmd === "rtu" || baseCmd === "hall") {
+    if (isUpsideDown || gameOver) { logToConsole("[ERROR]: Can't warp to RTU from here. Leave Sheol/Abaddon first."); }
+    else {
+      markCheatUsed();
+      if (!inRtuClassroom) enterRtuClassroom();
+      if (baseCmd === "hall") enterRtuHall();
+      logToConsole(baseCmd === "hall" ? "[SYS]: Warped to the RTU hallway." : "[SYS]: Warped to Room 304 (RTU).");
+      toggleConsole();
+    }
+  } else if (baseCmd === "notes") {
+    markCheatUsed();
+    for (const n of RTU_NOTES) rtuNotesFound[n.key] = true;
+    try { localStorage.setItem("eden_abyss_rtu_notes", JSON.stringify(rtuNotesFound)); } catch (e) {}
+    logToConsole("[SYS]: All 3 RTU notes collected. Walk out Room 304's east door to start the door loop.");
+  } else if (baseCmd === "named") {
+    markCheatUsed();
+    renNamed = !renNamed;
+    try { localStorage.setItem("eden_abyss_ren_named", renNamed ? "true" : "false"); } catch (e) {}
+    logToConsole(`[SYS]: Name riddle ${renNamed ? "SOLVED (sheep names and Codex roster shown)" : "UNSOLVED (sheep unnamed)"}.`);
+  } else if (baseCmd === "grove") {
+    const gx = parseInt(parts[1], 10), gy = parseInt(parts[2], 10);
+    if (isUpsideDown || inRtuClassroom || gameOver) logToConsole("[ERROR]: You can only warp within the grove from the grove.");
+    else if (isNaN(gx) || isNaN(gy) || !EDEN_SCREENS[edenKey(gx, gy)] && !(gx === 0 && gy === 0)) logToConsole("[ERROR]: Usage: grove <x> <y>  (rooms: 0 0, 0 -1, 0 -2, 1 -1, 1 0, 2 0, 0 1)");
+    else {
+      markCheatUsed();
+      edenGo(gx, gy);
+      player.x = 290; player.y = 190;
+      logToConsole(`[SYS]: Warped to grove room ${gx},${gy}.`);
+      toggleConsole();
+    }
   } else if (baseCmd === "clear") {
     consoleLog.innerText = "SYS_CONSOLE v2.0 [EDEN_ABYSS KERNEL]";
   } else if (baseCmd !== "") {
@@ -5180,8 +5225,9 @@ function codexPageOrder() {
 }
 var rtuNotesFound = (function () { try { return JSON.parse(localStorage.getItem("eden_abyss_rtu_notes")) || {}; } catch (e) { return {}; } })();
 function drawRtuSecretNote() {
+  return; // the notes are scattered through the hallway rooms now
   const g = (Math.sin(performance.now() / 500) + 1) / 2;
-  for (const n of RTU_NOTES) {
+  for (const n of []) { // desk notes moved to the hallway rooms
     const d = rtuStudentDesks[n.desk];
     const nx = d.x + n.dx, ny = d.y + 8;
     ctx.fillStyle = "#e8dcb8";
@@ -5197,6 +5243,7 @@ function drawRtuSecretNote() {
 }
 
 function drawRtuClassroom() {
+  if (rtuHall) { drawRtuHall(); return; }
   ctx.imageSmoothingEnabled = false;
   drawRtuRoom();
 
@@ -5698,8 +5745,9 @@ const RTU_LOOP_KEY = "eden_abyss_rtu_loop_done";
 const RTU_WAIT_SECONDS = 9;
 var rtuLoop = null;
 
-function rtuLoopDone() { try { return localStorage.getItem(RTU_LOOP_KEY) === "true"; } catch (e) { return false; } }
-function rtuLoopNeeded() { return !renNamed && !rtuLoopDone() && RTU_NOTES.every((n) => rtuNotesFound[n.key]); }
+// The three-door loop is gone: with all three notes found, Room 304 goes straight to its locked door and the whiteboard waiting for a name.
+function rtuLoopDone() { return RTU_NOTES.every((n) => rtuNotesFound[n.key]); }
+function rtuLoopNeeded() { return false; }
 
 // Chalk hints along the floor: gentle first, plain after a while or a few wrong tries
 var rtuFails = [0, 0, 0, 0];
@@ -5802,7 +5850,7 @@ function rtuLoopStage(stage, line) {
 
 // In the door rooms both doors are on the east wall: one near the top (N), one near the bottom (S)
 const RTU_LOOP_DOORS = [ { side: "W", y: 44, height: 64 }, { side: "E", y: 292, height: 64 } ];
-function rtuDoorBands() { return rtuLoop ? RTU_LOOP_DOORS : [{ side: "E", y: rtuClassroomDoor.y, height: rtuClassroomDoor.height }]; }
+function rtuDoorBands() { return rtuLoop ? RTU_LOOP_DOORS : [{ side: "E", y: rtuClassroomDoor.y, height: rtuClassroomDoor.height }, { side: "E", y: rtuClassroomDoor2.y, height: rtuClassroomDoor2.height }]; }
 function rtuDoorAt(y) { return rtuDoorBands().find((b) => y >= b.y && y + player.size <= b.y + b.height) || null; }
 
 function rtuDoorsOpen() {
@@ -5882,8 +5930,216 @@ function drawRtuLoop() {
   }
 }
 
+
+// ===== RTU hallway: a corridor climbing past Room 304, numbered doors in the left wall, a railing, and a pit that never ends =====
+var rtuHall = null;
+const RTU_HALL_GAP = 200, RTU_HALL_H = 2400, RTU_HALL_X0 = 24, RTU_HALL_X1 = 172;
+var rtuCluesFound = (function () { try { return JSON.parse(localStorage.getItem("eden_abyss_rtu_clues")) || {}; } catch (e) { return {}; } })();
+const RTU_HALL_CLUE_DESK = 4; // the middle desk of every room
+function rtuHallTakeClue(room) {
+  if (!rtuCluesFound[room.n]) {
+    rtuCluesFound[room.n] = true;
+    try { localStorage.setItem("eden_abyss_rtu_clues", JSON.stringify(rtuCluesFound)); } catch (e) {}
+    AudioEngine.tone(260, 200, 0.3, 0.04, "triangle", 0);
+  }
+  loreBox.style.color = "#e3f2fd";
+  setLore("CHALK ON THE DESK, ROOM " + room.n + ": '" + room.clue + "'");
+}
+const RTU_ROOM_DOORS = [{ y: 44, h: 64, side: 0 }, { y: 292, h: 64, side: 1 }];
+const RTU_HALL_NOTE_DESK = { n1: 6, n2: 2, n3: 8 }; // the same desks the notes used to sit on
+const RTU_HALL_ROOMS = [
+  { y: 1760, n: "305", clue: "Nine chairs are full. You are here too.", key: "n2", line: "ROOM 305. Chairs are stacked on the desks. One desk was left down, and a torn sheet is lying on it." },
+  { y: 1460, n: "306", clue: "Don't trust what changes when you look away.", key: "n1", line: "ROOM 306. The board is wiped clean except for one corner. A desk lid has been scratched from underneath." },
+  { y: 1160, n: "307", clue: "Seat 9 was told to wait.", key: "n3", line: "ROOM 307. One chair is pulled out, as if somebody was told to wait here." },
+  { y: 860, n: "308", clue: "Each note pressed one letter. Read Seats 3, 7 and 9.", line: "ROOM 308. The chairs face the wrong way, toward the back wall. Nothing has been left on the desks." },
+  { y: 560, n: "309", clue: "Seat 3's letter first, then Seat 7's, then Seat 9's.", line: "ROOM 309. Somebody has counted the windows on the board. The number keeps changing." },
+  { y: 260, n: "310", clue: "TEN CHAIRS. NINE NAMES. The board only answers to a name.", line: "ROOM 310. The last room. The attendance sheet on the teacher's desk is blank, and every chair is pushed in." }
+];
+// Room 304, then two doors in the corridor wall for every other room; each one is its own door into that room
+const RTU_HALL_DOORS = [{ y: 2060, n: "304", home: true, side: 0 }, { y: 2060 + RTU_HALL_GAP, n: "304", home: true, side: 1 }].concat(
+  RTU_HALL_ROOMS.flatMap((r) => [{ y: r.y, n: r.n, room: r, side: 0 }, { y: r.y + RTU_HALL_GAP, n: r.n, room: r, side: 1 }]));
+function enterRtuHall(side) {
+  rtuHall = { room: null };
+  player.x = 70; player.y = 2060 + (side ? RTU_HALL_GAP : 0) + 20;
+  playerStillTimer = performance.now(); lastPlayerX = player.x; lastPlayerY = player.y;
+  loreBox.style.color = "#e3f2fd";
+  setLore("The corridor outside Room 304. A railing runs along the right side. Past it there is no floor at all, only dark, going down for ever. The doors keep going up.");
+}
+function rtuHallTakeNote(key) {
+  const n = RTU_NOTES.find((q) => q.key === key);
+  if (!rtuNotesFound[key]) {
+    rtuNotesFound[key] = true;
+    try { localStorage.setItem("eden_abyss_rtu_notes", JSON.stringify(rtuNotesFound)); } catch (e) {}
+    AudioEngine.tone(330, 260, 0.4, 0.05, "triangle", 0);
+    buzz(60);
+    const c = Object.keys(rtuNotesFound).length;
+    if (c === 1 && codexObtained) setTimeout(() => setLore("A page in the Codex feels heavier than it did."), 5200);
+    if (c === RTU_NOTES.length) setTimeout(() => setLore("The handwriting on all three notes is the same. It gets smaller each time. Go back to Room 304."), 5200);
+  }
+  loreBox.style.color = "#e3f2fd";
+  setLore(n.text);
+}
+function updateRtuHall(dt) {
+  const h = rtuHall, d = player.speed * dt;
+  let nx = player.x, ny = player.y;
+  if (keys["a"] || keys["arrowleft"]) nx -= d;
+  if (keys["d"] || keys["arrowright"]) nx += d;
+  if (keys["w"] || keys["arrowup"]) ny -= d;
+  if (keys["s"] || keys["arrowdown"]) ny += d;
+  if (h.room) { // a classroom off the corridor: two doors in the east wall, upper one to the corridor, lower one to the neighbouring room
+    const wallX = canvas.width - 12 - player.size;
+    const band = RTU_ROOM_DOORS.find((q) => player.y > q.y && player.y + player.size < q.y + q.h);
+    if (band && nx > canvas.width - player.size) {
+      const R = h.room; h.room = null;
+      player.x = RTU_HALL_X0 + 8; player.y = R.y + band.side * RTU_HALL_GAP + 20;
+      loreBox.style.color = "#e3f2fd"; setLore("Back in the corridor.");
+      return;
+    }
+    nx = Math.max(12, nx);
+    if (!band) nx = Math.min(wallX, nx);
+    ny = Math.max(32, Math.min(canvas.height - 12 - player.size, ny));
+    if (player.x > wallX) { const bd = RTU_ROOM_DOORS.find((q) => player.y + 10 > q.y && player.y + 10 < q.y + q.h) || RTU_ROOM_DOORS[0]; ny = Math.max(bd.y, Math.min(bd.y + bd.h - player.size, ny)); }
+    const hit = (x, y) => checkCollision(x, y, player.size, player.size, rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height + 4) ||
+      checkCollision(x, y, player.size, player.size, rtuTeacherDesk.x, rtuTeacherDesk.y, rtuTeacherDesk.width, rtuTeacherDesk.height) ||
+      rtuStudentDesks.some((dk) => checkCollision(x, y, player.size, player.size, dk.x, dk.y, dk.width, dk.height + 8));
+    if (!hit(nx, player.y)) player.x = nx;
+    if (!hit(player.x, ny)) player.y = ny;
+    const cd = rtuStudentDesks[RTU_HALL_CLUE_DESK];
+    if (player.x + player.size > cd.x - 8 && player.x < cd.x + cd.width + 8 && player.y + player.size > cd.y - 8 && player.y < cd.y + cd.height + 18 && !(h.room.key && rtuStudentDesks[RTU_HALL_NOTE_DESK[h.room.key]] === cd)) rtuHallTakeClue(h.room);
+    const dk = h.room.key ? rtuStudentDesks[RTU_HALL_NOTE_DESK[h.room.key]] : null;
+    if (dk && player.x + player.size > dk.x - 8 && player.x < dk.x + dk.width + 8 && player.y + player.size > dk.y - 8 && player.y < dk.y + dk.height + 18) rtuHallTakeNote(h.room.key);
+    return;
+  }
+  ny = Math.max(40, ny);
+  if (ny > RTU_HALL_H - 22) { rtuHall = null; exitRtuClassroom(); return; } // stairs down: out of RTU
+  nx = Math.min(RTU_HALL_X1 - player.size, nx); // the railing
+  if (nx < RTU_HALL_X0) {
+    const dr = RTU_HALL_DOORS.find((q) => player.y + 10 > q.y && player.y + 10 < q.y + 64);
+    if (dr && dr.home) {
+      rtuHall = null;
+      player.x = canvas.width - player.size - 22;
+      player.y = RTU_ROOM_DOORS[dr.side].y + (RTU_ROOM_DOORS[dr.side].h - player.size) / 2;
+      setLore("Room 304 again. The door shuts behind you without a sound.");
+      return;
+    }
+    if (dr && dr.room) {
+      h.room = dr.room; const bd = RTU_ROOM_DOORS[dr.side];
+      player.x = canvas.width - player.size - 22; player.y = bd.y + (bd.h - player.size) / 2;
+      loreBox.style.color = "#e3f2fd"; setLore(dr.room.line);
+      return;
+    }
+    nx = RTU_HALL_X0;
+  }
+  player.x = nx; player.y = ny;
+  if (player.y < 110) { loreBox.style.color = "#e3f2fd"; setLore("Chalk on the last wall: 'THE ROOMS ARE NOT IN ORDER. NEITHER WERE WE.'"); }
+}
+function drawRtuHallRoom(h) {
+  ctx.imageSmoothingEnabled = false;
+  const savedLoop = rtuLoop; rtuLoop = { stage: 0 }; drawRtuRoom(); rtuLoop = savedLoop; // same room as 304, but with a solid east wall
+  for (const q of RTU_ROOM_DOORS) { // two doors in the east wall
+    ctx.fillStyle = "#7a5a34"; ctx.fillRect(canvas.width - 12, q.y, 12, q.h);
+    ctx.fillStyle = "#282028"; ctx.fillRect(canvas.width - 12, q.y, 12, 2); ctx.fillRect(canvas.width - 12, q.y + q.h - 2, 12, 2);
+    ctx.fillStyle = "#f0e2a8"; ctx.font = "7px Courier New"; ctx.textAlign = "right";
+    ctx.fillText(h.room.n, canvas.width - 16, q.y + q.h / 2 + 3);
+  }
+  rtuBlock(rtuWhiteboard.x - 4, rtuWhiteboard.y - 4, rtuWhiteboard.width + 8, rtuWhiteboard.height + 10, "#b07840", "#d8a868", "#805028");
+  ctx.fillStyle = "#f8f8f8"; ctx.fillRect(rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height);
+  ctx.fillStyle = "#1565c0"; ctx.font = "bold 8px Courier New"; ctx.textAlign = "center";
+  ctx.fillText("ROOM " + h.room.n, rtuWhiteboard.x + rtuWhiteboard.width / 2, rtuWhiteboard.y + 10);
+  const t = rtuTeacherDesk;
+  rtuBlock(t.x, t.y, t.width, t.height, "#a86838", "#d89860", "#784020");
+  rtuBlock(t.x + 16, t.y + 4, 22, 16, "#8898a8", "#c0d0e0", "#586878");
+  rtuBlock(t.x + 72, t.y + 6, 18, 14, "#f0f0e8", "#ffffff", "#c0c0b8");
+  for (const desk of rtuStudentDesks) {
+    rtuBlock(desk.x + 14, desk.y + desk.height - 2, 26, 12, "#5878a8", "#88a8d0", "#385078");
+    ctx.fillStyle = "rgba(40, 32, 40, 0.25)"; ctx.fillRect(desk.x + 4, desk.y + 6, desk.width, desk.height - 2);
+    rtuBlock(desk.x, desk.y, desk.width, desk.height, "#c88848", "#f0c078", "#905828");
+    ctx.fillStyle = "#b07438"; ctx.fillRect(desk.x + 8, desk.y + 9, 20, 2); ctx.fillRect(desk.x + 26, desk.y + 15, 18, 2);
+  }
+  { // plain props on the desks: no glow, no animation
+    const cd = rtuStudentDesks[RTU_HALL_CLUE_DESK];
+    ctx.fillStyle = "rgba(235,235,225,0.5)"; ctx.fillRect(cd.x + 10, cd.y + 6, 30, 2); ctx.fillRect(cd.x + 14, cd.y + 12, 20, 2); // chalk
+    if (h.room.key) { // the note: an ordinary sheet of paper
+      const dk = rtuStudentDesks[RTU_HALL_NOTE_DESK[h.room.key]];
+      ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(dk.x + 21, dk.y + 8, 14, 12);
+      ctx.fillStyle = "#e8e0c4"; ctx.fillRect(dk.x + 19, dk.y + 6, 14, 12);
+      ctx.fillStyle = "#6b5a44"; ctx.fillRect(dk.x + 21, dk.y + 9, 10, 1); ctx.fillRect(dk.x + 21, dk.y + 12, 8, 1); ctx.fillRect(dk.x + 21, dk.y + 15, 6, 1);
+    }
+  }
+  drawPlayerWatcherRings(player.x, player.y, player.size);
+  drawPlayerSprite(godMode ? "god" : (hasCrownEquipped() ? "crown" : "normal"));
+  ctx.textAlign = "left";
+}
+function drawRtuHall() {
+  const h = rtuHall, now = performance.now();
+  ctx.imageSmoothingEnabled = false; ctx.textAlign = "left";
+  if (h.room) { drawRtuHallRoom(h); return; }
+  const cam = Math.max(0, Math.min(RTU_HALL_H - canvas.height, player.y - 240));
+  const W = canvas.width, X1 = RTU_HALL_X1;
+  // ---- the pit: deep gradient, receding floors, parallax girders and cables, drifting dust ----
+  const g = ctx.createLinearGradient(X1, 0, W, 0);
+  g.addColorStop(0, "#161d2b"); g.addColorStop(0.25, "#0a0e17"); g.addColorStop(1, "#010204");
+  ctx.fillStyle = g; ctx.fillRect(X1, 0, W - X1, canvas.height);
+  for (let layer = 0; layer < 4; layer++) {            // slabs of floors far below, smaller and dimmer each layer
+    const sp = 0.5 - layer * 0.11, gap = 150 + layer * 40, a = 0.16 - layer * 0.035;
+    for (let i = -1; i < 4; i++) {
+      const y = ((i * gap - cam * sp) % (gap * 4) + gap * 4) % (gap * 4) - gap;
+      const x0 = X1 + 14 + layer * 46, w = Math.max(30, 120 - layer * 28);
+      ctx.fillStyle = "rgba(110,140,190," + a.toFixed(3) + ")"; ctx.fillRect(x0, y, w, 4);
+      ctx.fillStyle = "rgba(110,140,190," + (a * 0.6).toFixed(3) + ")"; ctx.fillRect(x0 + w, y - 40, 2, 40);
+    }
+  }
+  for (let i = 0; i < 9; i++) {                         // far cables / girders
+    const sp = 0.25 + (i % 3) * 0.08, x = X1 + 40 + (i * 61) % 380;
+    ctx.fillStyle = "rgba(90,110,150," + (0.07 - (i % 3) * 0.02).toFixed(3) + ")";
+    ctx.fillRect(x, 0, 2 + (i % 2) * 2, canvas.height);
+    const y = ((i * 77 - cam * sp) % 420 + 420) % 420; ctx.fillRect(x - 10, y, 22, 3);
+  }
+  for (let i = 0; i < 30; i++) {                        // dust sinking into it
+    const x = X1 + 12 + (i * 83) % 410, y = ((i * 47 + now * (0.012 + (i % 4) * 0.006)) % 420);
+    ctx.fillStyle = "rgba(170,190,230," + (0.06 + (i % 3) * 0.03).toFixed(2) + ")"; ctx.fillRect(x, y, 2, 2);
+  }
+  const fog = ctx.createLinearGradient(0, canvas.height - 120, 0, canvas.height); fog.addColorStop(0, "rgba(1,2,4,0)"); fog.addColorStop(1, "rgba(1,2,4,0.55)");
+  ctx.fillStyle = fog; ctx.fillRect(X1, canvas.height - 120, W - X1, 120);
+  ctx.save();
+  ctx.translate(0, -cam);
+  // ---- left wall (cream, blue band), floor tiles ----
+  ctx.fillStyle = "#d8caa0"; ctx.fillRect(0, 0, RTU_HALL_X0, RTU_HALL_H);
+  ctx.fillStyle = "#2a4a8a"; ctx.fillRect(0, 0, 5, RTU_HALL_H);
+  ctx.fillStyle = "#3a4256"; ctx.fillRect(RTU_HALL_X0, 0, X1 - RTU_HALL_X0, RTU_HALL_H);
+  for (let y = 0; y < RTU_HALL_H; y += 37) for (let x = RTU_HALL_X0; x < X1; x += 37) { if (((x - RTU_HALL_X0) / 37 + y / 37) % 2 === 0) { ctx.fillStyle = "#434c62"; ctx.fillRect(x, y, 37, 37); } }
+  ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(RTU_HALL_X0, 0, 5, RTU_HALL_H); // skirting shadow
+  for (let y = 70; y < RTU_HALL_H; y += 230) { // ceiling lights spill onto the floor
+    ctx.fillStyle = "rgba(255,248,210,0.07)"; ctx.fillRect(RTU_HALL_X0, y - 20, X1 - RTU_HALL_X0, 80);
+    ctx.fillStyle = "#f5eec0"; ctx.fillRect(10, y, 8, 22);
+  }
+  // doors, number plates, bulletin boards
+  for (const d of RTU_HALL_DOORS) {
+    ctx.fillStyle = "#7a5a34"; ctx.fillRect(5, d.y, RTU_HALL_X0 - 5, 64);
+    ctx.fillStyle = "#1a1510"; ctx.fillRect(5, d.y, 2, 64);
+    ctx.fillStyle = "#a8c4d8"; ctx.fillRect(9, d.y + 8, 10, 16); // door window
+    ctx.fillStyle = "#14203c"; ctx.fillRect(2, d.y - 14, 20, 11);
+    ctx.fillStyle = "#f0e2a8"; ctx.font = "bold 7px Courier New"; ctx.fillText(d.n, 3, d.y - 6);
+  }
+  for (let y = 300; y < RTU_HALL_H - 300; y += 520) { ctx.fillStyle = "#6b4a2a"; ctx.fillRect(RTU_HALL_X0 + 2, y, 3, 52); ctx.fillStyle = "#e8dcb8"; ctx.fillRect(RTU_HALL_X0 + 5, y + 6, 2, 40); }
+  // ---- railing on the right: top rail, posts, lamp glow ----
+  ctx.fillStyle = "#12151d"; ctx.fillRect(X1, 0, 8, RTU_HALL_H);
+  ctx.fillStyle = "#9aa4b8"; ctx.fillRect(X1 + 1, 0, 3, RTU_HALL_H);
+  for (let y = 0; y < RTU_HALL_H; y += 44) { ctx.fillStyle = "#6c7688"; ctx.fillRect(X1 - 3, y, 7, 5); ctx.fillStyle = "#1c202b"; ctx.fillRect(X1 + 4, y + 5, 2, 39); }
+  // ---- stairs down + 304 sign ----
+  ctx.fillStyle = "#c9b27a"; ctx.font = "8px Courier New";
+  for (let i = 0; i < 4; i++) { ctx.fillStyle = "rgba(20,24,34," + (0.2 + i * 0.15).toFixed(2) + ")"; ctx.fillRect(RTU_HALL_X0, RTU_HALL_H - 40 + i * 10, X1 - RTU_HALL_X0, 10); }
+  ctx.fillStyle = "#c9b27a"; ctx.fillText("STAIRS DOWN v", 40, RTU_HALL_H - 46);
+  ctx.fillText("^ UP ^", 70, RTU_HALL_H - 420);
+  drawPlayerWatcherRings(player.x, player.y, player.size);
+  drawPlayerSprite(godMode ? "god" : (hasCrownEquipped() ? "crown" : "normal"));
+  ctx.restore();
+  ctx.textAlign = "left";
+}
+
 function updateClassroom(dt) {
   if (rtuTrans) { updateRtuTrans(dt); return; }
+  if (rtuHall) { updateRtuHall(dt); return; }
   updateRtuLoop(dt);
   updateRtuScene(dt);
   if (!inRtuClassroom) return; // it took you
@@ -5904,7 +6160,7 @@ function updateClassroom(dt) {
     if (rtuLoop) rtuLoopChoose(doorHere.side);
     else if (rtuLoopNeeded()) rtuGo("ROOM 304", "room 1 of 3", () => rtuLoopStage(0, "You walked out... into Room 304. Every chair is taken. Two doors. Somewhere on these desks, someone left you a way out."));
     else if (rtuHintStage() === 3) rtuDoorLocked();
-    else exitRtuClassroom();
+    else enterRtuHall(doorHere.y > 150 ? 1 : 0);
     return;
   }
   nextX = Math.max(12, nextX);
@@ -6291,9 +6547,6 @@ function edenNotesText() {
   ];
   let t = "\n--- NOTES ON THE GARDEN ---\n";
   for (const [k, note] of N) t += " * " + (edenVisited[k] ? note : "[ a place you have not walked yet ]") + "\n";
-  if (mapObtained) {
-    t += "\n[ THE TORN MAP ]: Found in the gold-clasped chest on Havilah's Hill. Press [M] to read it. It starts blank. Rooms are drawn in as you walk them, and landmarks are marked only once you have touched or opened them.\n";
-  }
   if (renNamed) {
     t += "\n[ THE NINE ]: The flock are the missing children of Room 304 at RTU Pasig. Nine seats, nine names on the roll, one in pencil.\n";
     t += CHILDREN.map((n) => "   - " + n + (childrenMet.includes(n) ? "  (heard)" : "  (not yet found)")).join("\n") + "\n";
@@ -6998,6 +7251,19 @@ function edenTalk(t) {
     playTrueEndingSound();
   }
   if (line.charAt(0) === "§") { line = line.slice(1); outskirtsKeep(line); }
+  if (t.npc) {
+    const first = t.name.split(" ")[0];
+    const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    line = line.replace(new RegExp("^(The baaas settle into words, as if they were always words\\. )?" + esc(first) + ":\\s*", "i"), "$1");
+    if (renNamed) {
+      line = "[ " + t.name + " ]  " + line;
+    } else {
+      // before the classroom is solved the flock has no names
+      line = line.replace(new RegExp("\\b" + esc(first) + "\\b", "gi"), "This sheep");
+      line = line.replace(/\b(Louise|CJ|Clark|RJ|Lanz|Arnel|Moises|Ovuvuevuevue|Jugemu-jugemu)\b/gi, "another sheep");
+      line = "[ SHEEP ]  " + line;
+    }
+  }
   setLore(line);
 }
 
@@ -7057,7 +7323,7 @@ function drawEdenScreenGround() {
   if (sc.wash) { ctx.fillStyle = sc.wash; ctx.fillRect(-20, -20, 640, 440); }
 }
 
-function edenLabel(n) { return n.length > 16 ? n.split(" ")[0].replace(/\b\w/g,(c)=>c) : n; }
+function edenLabel(n) { if (!renNamed) return "SHEEP"; return n.length > 16 ? n.split(" ")[0] : n; }
 function drawEdenFlock() {
   const sc = edenScreenNow();
   if (!sc || !sc.talk) return;
@@ -7073,13 +7339,6 @@ function drawEdenFlock() {
       continue;
     }
     drawEdenNpc(t);
-    if (Math.hypot(pcx - (t.x + 10), pcy - (t.y + 10)) < 90) {
-      if (!renNamed) continue;
-      ctx.font = "bold 9px Courier New"; ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillText(edenLabel(t.name), t.x + 11, t.y - 5);
-      ctx.fillStyle = edenDark() ? "#ff8a80" : "#fff6c8"; ctx.fillText(edenLabel(t.name), t.x + 10, t.y - 6);
-      ctx.textAlign = "left";
-    }
   }
 }
 
