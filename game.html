@@ -2568,6 +2568,16 @@ const AudioEngine = (() => {
     const now = ctx.currentTime;
     const pan = computeWatcherPan();
 
+    if (inRtuClassroom && rtuHall && !rtuHall.room) { // corridor: low hum, pit wind rising toward the railing
+      const near = Math.max(0, Math.min(1, (player.x - RTU_HALL_X0) / (RTU_HALL_X1 - player.size - RTU_HALL_X0)));
+      edenBreezeGain.gain.setTargetAtTime(0.0001, now, 0.15);
+      edenRotGain.gain.setTargetAtTime(0.006, now, 0.15);
+      droneGain.gain.setTargetAtTime(0.022, now, 0.3);
+      abyssWindGain.gain.setTargetAtTime(0.004 + 0.05 * near * near, now, 0.25);
+      proximityStaticGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      return;
+    }
+
     if (inRtuClassroom) {
       edenBreezeFilter.frequency.setTargetAtTime(220, now, 0.15);
       edenBreezeGain.gain.setTargetAtTime(0.007, now, 0.15);
@@ -4234,7 +4244,7 @@ function processCommand(cmd) {
     markCheatUsed();
     for (const n of RTU_NOTES) rtuNotesFound[n.key] = true;
     try { localStorage.setItem("eden_abyss_rtu_notes", JSON.stringify(rtuNotesFound)); } catch (e) {}
-    logToConsole("[SYS]: All 3 RTU notes collected. Walk out Room 304's east door to start the door loop.");
+    logToConsole("[SYS]: All 3 RTU notes collected. Room 304's locked door and whiteboard are next.");
   } else if (baseCmd === "named") {
     markCheatUsed();
     renNamed = !renNamed;
@@ -5965,10 +5975,11 @@ const RTU_HALL_ROOMS = RTU_ROOM_SLOTS.map((q) => ({ y: q.y, n: q.n }));
 function rtuShuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function rtuMakeLayout() {
   const pick = () => RTU_NOTE_DESK_CHOICES[Math.floor(Math.random() * RTU_NOTE_DESK_CHOICES.length)];
-  return { order: rtuShuffle([0, 1, 2, 3, 4, 5]), desks: { n1: pick(), n2: pick(), n3: pick() } };
+  let order; do { order = rtuShuffle([0, 1, 2, 3, 4, 5]); } while (order[5] !== 3 && order[5] !== 4);
+  return { order, desks: { n1: pick(), n2: pick(), n3: pick() } };
 }
 function rtuLayoutValid(l) {
-  return !!l && Array.isArray(l.order) && l.order.length === 6 && new Set(l.order).size === 6 && l.order.every((i) => Number.isInteger(i) && i >= 0 && i < 6) &&
+  return !!l && Array.isArray(l.order) && l.order.length === 6 && (l.order[5] === 3 || l.order[5] === 4) && new Set(l.order).size === 6 && l.order.every((i) => Number.isInteger(i) && i >= 0 && i < 6) &&
     !!l.desks && ["n1", "n2", "n3"].every((k) => RTU_NOTE_DESK_CHOICES.includes(l.desks[k]));
 }
 function rtuApplyLayout(l) {
@@ -6065,9 +6076,58 @@ function rtuHallWhileDark(h, dr) {
   else if (dr.count === 2) rtuSay("Someone is looking at us from a chair that was empty. I didn't hear anyone sit down.", true);
   else if (dr.count === 3) rtuSay("Don't count them. I think counting is how it keeps us here.", true);
 }
+// ---- Room 310: the wrecked classroom behind a censor. Nobody can get close to it ----
+const RTU_WRECK_EDGE = 470; // the player cannot go left of this
+function rtuWrecked(h) { return !!h.room && h.room.n === "310" && !settingCalm; }
+function drawRtuWreck() {
+  const box = (x, y, w, hh, c, a) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a || 0); ctx.fillStyle = c; ctx.fillRect(-w / 2, -hh / 2, w, hh); ctx.restore(); };
+  const rnd = (i) => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); }; // fixed, so nothing shimmers
+  const blood = (x, y, r, i) => {
+    box(x, y, r, r * 0.6, "#5c0a0e", rnd(i));
+    for (let k = 0; k < 9; k++) box(x + (rnd(i + k) - 0.5) * r * 2.4, y + (rnd(i + k + 40) - 0.5) * r * 1.8, 3 + rnd(k + i) * 6, 3 + rnd(k) * 4, k % 2 ? "#7a0f14" : "#420609");
+  };
+  for (let i = 0; i < 16; i++) blood(30 + rnd(i + 3) * 500, 45 + rnd(i + 90) * 340, 14 + rnd(i + 7) * 30, i);
+  for (let k = 0; k < 14; k++) box(462 + k * 6, 215 + Math.sin(k) * 5, 9, 7 - k * 0.3, "#5c0a0e", 0.1); // drag mark toward the door
+  for (let i = 0; i < 24; i++) { // overturned desks and chairs, every which way
+    const edge = i % 4, x = edge === 0 ? 40 : edge === 1 ? 490 + rnd(i) * 40 : 40 + rnd(i) * 470;
+    const y = edge === 2 ? 52 : edge === 3 ? 368 : 60 + rnd(i + 20) * 310, a = rnd(i + 55) * 6.28;
+    if (i % 2) { box(x, y, 48, 26, "#905828", a); box(x, y, 40, 18, "#c88848", a); }
+    else { box(x, y, 24, 14, "#385078", a); box(x + 10, y + 8, 4, 24, "#282028", a); box(x - 6, y + 10, 4, 20, "#282028", a + 0.4); }
+  }
+  [[140, 355, 0.3], [330, 358, -0.5], [462, 120, 1.7]].forEach(([x, y, a]) => { box(x, y, 12, 34, "#2c3550", a); box(x - Math.sin(a) * 20, y + Math.cos(a) * 20, 16, 10, "#0c0a0c", a); });
+  [[62, 130], [64, 285]].forEach(([x, y]) => { box(x, y, 26, 10, "#b9b0a6", 0.2); for (let k = 0; k < 4; k++) box(x - 16, y - 8 + k * 4, 10, 2, "#b9b0a6", 0.2); });
+  // the black screen: no words. Now and then something behind it hits it, and it gives a little
+  const now = performance.now();
+  if (!drawRtuWreck.next || now - drawRtuWreck.next > 2000) drawRtuWreck.next = now + 3000; // just walked in
+  if (now >= drawRtuWreck.next) {
+    drawRtuWreck.hit = now; drawRtuWreck.next = now + 3500 + Math.random() * 4000;
+    rtuSound(() => { AudioEngine.noise(0.25, 180, "lowpass", 0.2, 1, 0, -0.5); AudioEngine.noise(0.6, 1400, "bandpass", 0.04, 5, 0.5, -0.4); });
+  }
+  drawRtuWreck.last = now;
+  const since = now - (drawRtuWreck.hit || -9999), jolt = since < 250 ? Math.round(Math.sin(since / 18) * 6) : 0;
+  [130, 205, 262, 355, 420].forEach((x, i) => { // blood creeping out from under it, slowly
+    const len = 8 + ((now / (260 + i * 70) + i * 17) % 34);
+    box(x, 340 + len / 2, 3 + (i % 3) * 2, len, "#5c0a0e"); box(x, 340 + len, 7 + (i % 3) * 2, 5, "#7a0f14");
+  });
+  ctx.fillStyle = "#000"; ctx.fillRect(68 + jolt, 72, 388, 268);
+  if (since < 700 && since > 250) { // for a moment, fingers come round the edge
+    for (let k = 0; k < 4; k++) box(455, 168 + k * 9, 20 - k * 2, 4, "#b9b0a6", 0.1);
+  }
+}
+const RTU_DESK_FINDS = {
+  "305": "A stick of chalk worn down on one side only.",
+  "306": "An eraser, still warm.",
+  "307": "A wall clock lies face down in the drawer. It is still ticking.",
+  "308": "A seating plan. Every square has been rubbed out and redrawn many times.",
+  "309": "A ring of keys. None of them has teeth.",
+  "310": "A cold cup of coffee. The ripples in it have not stopped."
+};
 function updateRtuHallRoom(h, dt) {
   if (!h.rs) h.rs = rtuNewHallRoomState(h.room);
   h.rs.t += dt;
+  const d = rtuTeacherDesk, s = player.size;
+  const atDesk = player.x + s > d.x - 8 && player.x < d.x + d.width + 8 && player.y + s > d.y - 8 && player.y < d.y + d.height + 8;
+  if (atDesk && !h.rs.searched) { h.rs.searched = true; rtuSay("You search the teacher's desk. " + RTU_DESK_FINDS[h.room.n]); }
   updateRtuDread(h.rs, dt); // blackouts + eyes, the same machinery as Room 304
 }
 
@@ -6103,6 +6163,10 @@ function rtuHallCorridorLights(h, dt) {
 function updateRtuHall(dt) {
   const h = rtuHall, d = player.speed * dt;
   if (!h.room) rtuHallCorridorLights(h, dt);
+  if (!h.room && player.x + player.size > RTU_HALL_X1 - 60) { // something far down, heard only near the railing
+    h.deep = (h.deep === undefined ? 1.5 : h.deep) - dt;
+    if (h.deep <= 0) { h.deep = 6 + Math.random() * 6; rtuSound(() => AudioEngine.tone(95, 38, 1.8, 0.07, "sine", 0, false, 0.7)); }
+  }
   let nx = player.x, ny = player.y;
   if (keys["a"] || keys["arrowleft"]) nx -= d;
   if (keys["d"] || keys["arrowright"]) nx += d;
@@ -6121,6 +6185,11 @@ function updateRtuHall(dt) {
     if (!band) nx = Math.min(wallX, nx);
     ny = Math.max(32, Math.min(canvas.height - 12 - player.size, ny));
     if (player.x > wallX) { const bd = RTU_ROOM_DOORS.find((q) => player.y + 10 > q.y && player.y + 10 < q.y + q.h) || RTU_ROOM_DOORS[0]; ny = Math.max(bd.y, Math.min(bd.y + bd.h - player.size, ny)); }
+    if (rtuWrecked(h)) {
+      player.x = Math.max(RTU_WRECK_EDGE, nx); player.y = ny;
+      if (!h.rs.told) { h.rs.told = true; rtuSay("The desks and chairs are everywhere. There is so much blood. Your legs will not take you any closer.", true); }
+      return;
+    }
     const hit = (x, y) => checkCollision(x, y, player.size, player.size, rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height + 4) ||
       checkCollision(x, y, player.size, player.size, rtuTeacherDesk.x, rtuTeacherDesk.y, rtuTeacherDesk.width, rtuTeacherDesk.height) ||
       rtuStudentDesks.some((dk) => checkCollision(x, y, player.size, player.size, dk.x, dk.y, dk.width, dk.height + 8));
@@ -6171,6 +6240,12 @@ function drawRtuHallRoom(h) {
   ctx.fillStyle = "#f8f8f8"; ctx.fillRect(rtuWhiteboard.x, rtuWhiteboard.y, rtuWhiteboard.width, rtuWhiteboard.height);
   ctx.fillStyle = "#1565c0"; ctx.font = "bold 8px Courier New"; ctx.textAlign = "center";
   ctx.fillText("ROOM " + h.room.n, rtuWhiteboard.x + rtuWhiteboard.width / 2, rtuWhiteboard.y + 10);
+  if (rtuWrecked(h)) {
+    drawRtuWreck();
+    drawPlayerSprite(godMode ? "god" : (hasCrownEquipped() ? "crown" : "normal"));
+    ctx.textAlign = "left";
+    return;
+  }
   const t = rtuTeacherDesk;
   rtuBlock(t.x, t.y, t.width, t.height, "#a86838", "#d89860", "#784020");
   rtuBlock(t.x + 16, t.y + 4, 22, 16, "#8898a8", "#c0d0e0", "#586878");
@@ -6217,6 +6292,10 @@ function drawRtuHall() {
   const cam = Math.max(0, Math.min(RTU_HALL_H - canvas.height, player.y - 240));
   const W = canvas.width, X1 = RTU_HALL_X1;
   // ---- the pit: deep gradient, receding floors, parallax girders and cables, drifting dust ----
+  // the pit only changes when the camera moves, so redraw it then and reuse the picture otherwise
+  const pitCam = Math.round(cam / 3) * 3;
+  if (drawRtuHall.pitCam !== pitCam) {
+  drawRtuHall.pitCam = pitCam;
   const g = ctx.createLinearGradient(X1, 0, W, 0);
   g.addColorStop(0, "#161d2b"); g.addColorStop(0.25, "#0a0e17"); g.addColorStop(1, "#010204");
   ctx.fillStyle = g; ctx.fillRect(X1, 0, W - X1, canvas.height);
@@ -6225,7 +6304,7 @@ function drawRtuHall() {
     ctx.save();
     ctx.beginPath(); ctx.rect(X1, 0, W - X1, canvas.height); ctx.clip();
     const vx = (X1 + W) / 2, vy = canvas.height / 2, hw = (W - X1) * 0.62, hh = canvas.height * 0.62;
-    const travel = cam / 140, base = Math.floor(travel), frac = travel - base;
+    const travel = pitCam / 140, base = Math.floor(travel), frac = travel - base;
     // The left wall is a tall stack of floors (WALL_FLOORS of them), so even far down the shaft, where perspective
     // shrinks everything, the wall still runs off the top and bottom of the screen: nothing is cut short.
     const WALL_FLOORS = 28, CW = 2 / WALL_FLOORS, hhWall = canvas.height * 4.4, H = canvas.height;
@@ -6315,6 +6394,9 @@ function drawRtuHall() {
     ctx.drawImage(small, 0, 0, small.width, small.height, X1, 0, pw, ph);
     ctx.restore();
   }
+  }
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(drawRtuHall.small, X1, 0, W - X1, canvas.height);
   ctx.save();
   ctx.translate(0, -cam);
   // ---- corridor in the same classic tile style as the rooms ----
@@ -7588,6 +7670,25 @@ function drawEdenOutskirtsOverlay() {
   if (edenFade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, edenFade)})`; ctx.fillRect(-20, -20, 640, 440); }
 }
 
+// footsteps for the RTU scenes: hard concrete in the corridor, softer indoors
+const rtuFeet = { since: 0, run: 0 };
+function rtuStep(delay, gain) {
+  const hall = rtuHall && !rtuHall.room;
+  rtuSound(() => AudioEngine.noise(0.07, (hall ? 900 : 420) * (0.9 + Math.random() * 0.2), "lowpass", gain * (hall ? 1.3 : 1), 1, delay, 0));
+}
+function rtuFootsteps(x0, y0) {
+  const moved = Math.hypot(player.x - x0, player.y - y0);
+  if (moved > 30 || !inRtuClassroom) { rtuFeet.since = rtuFeet.run = 0; return; } // a door, not a step
+  if (moved > 0) {
+    rtuFeet.since += moved; rtuFeet.run += moved;
+    if (rtuFeet.since >= 34) { rtuFeet.since = 0; rtuStep(0, 0.07); }
+  } else {
+    // now and then, after a long walk, one more step that isn't yours
+    if (rtuFeet.run > 160 && !settingCalm && Math.random() < 0.15) rtuStep(0.5, 0.05);
+    rtuFeet.since = rtuFeet.run = 0;
+  }
+}
+
 function update(dt) {
   if (menuOpen || consoleOpen || codexOpen || riddleModalOpen || logoNoteOpen || mapOpen) {
     if (!menuOpen) stopAllAudio();
@@ -7633,7 +7734,9 @@ function update(dt) {
   }
 
   if (inRtuClassroom) {
+    const fx0 = player.x, fy0 = player.y;
     updateClassroom(dt);
+    rtuFootsteps(fx0, fy0);
     return;
   }
 
